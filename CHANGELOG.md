@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.64.0 — 2026-12-12
+
 - Added optional `review_prompts` to rendered JSON for two patterns found
   while reviewing ACT proposals. Identically named frames can load
   different sources, and painted images with alt text can explicitly hide
