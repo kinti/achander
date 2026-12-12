@@ -1,0 +1,3925 @@
+{
+ "format": "achander-act-review/1",
+ "revision": "1255390731136befaf5935642af5e53d778739df",
+ "reviewer": "agent",
+ "records": [
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/7dbc8fc06d40789fd72f5987a5fe5b4f6f19bb17.html",
+   "sha256": "0bf3836a60011fe5c52fac6d9a67ef57d86cb97edea367a3862acf9a78c977ab",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/9b25d8065dc0ba59bf1c282efb27dcd81298fed4.html",
+   "sha256": "1417293985a3fcc85708abe9d8397ff13269f3c75d699b8a8afb1c3417dd5f4b",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/f8146acb3179c3ac33f415443099748f7d859e29.html",
+   "sha256": "2939fbee62e86b58f844c67cbcb6d86ccfb737a4e11a0a8d5e7e59352210d4b1",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/929079705b1789667853e023b818eb4101630700.html",
+   "sha256": "48b90e5fc64052e4db00794544e2539eaf25189991dd788ee59e7a1eead55ecf",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The chapter heading is hidden from assistive technology or outside the visible viewport."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/4f112d2707661d579bb0e364ef6241ea6217d3e8.html",
+   "sha256": "60cf3b0c50da4e97a9f96dc4cf3e3f71dc8d290f2b4bdcc90c85e28fe10ca930",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter paragraph has no preceding repeated block."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/ecc29b73e37b6a125b3fd9767068dcaa368d467a.svg",
+   "sha256": "68dd5a7357c1a36079c198b6b6b14d127333b9c79d98a09bac0483c2c509befc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "This fixture is not an HTML page."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/81d501e52085d9e5712e241bdd24708e7cb4a301.html",
+   "sha256": "777059af3dfa7dda5ef7ad29efccf8eefc866e2ce0c6bb3ebec8082901449d0e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The chapter heading is hidden from assistive technology or outside the visible viewport."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/8b97b5f8afb0bc447ced6a081d3a9c1dd2152c67.html",
+   "sha256": "7a1cfbed4109d9a0652c5e865dc808686463664018f4f6efdf50954400e1807c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/c67821f1bd796c8dcabd5fd32c647780fa324e27.html",
+   "sha256": "847aa8a8e7f838169d1151563890502c82b1f58e0517dfc9abc04bb816f74fd5",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/7505d097f7d59d71dc7eb8f7ab82c5682def54d4.html",
+   "sha256": "b55244f5527a27a2e48ad9056e968ff6bb5e9e8d187060f7a1cf41652d61eb20",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The navigation is followed by chapter content without a chapter heading."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/33fcbdf68c75e943ae8d5de5263727aab10d69da.html",
+   "sha256": "c4842b8eebdb15f0eb20432784fb1f337db231731f118b6f7c2f946cd05c6d41",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/4e34cac08353c5383b8743bffada2aaf3a780149.html",
+   "sha256": "e84696f08aa1f9c6f0b1cb651690a73088c96fc2412134a5490e5cf4a67e5e25",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The navigation is followed by chapter content without a chapter heading."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/8e7af0a95841a94b2d1dbee0860b4719c2085945.html",
+   "sha256": "ed10888001cf3e4af6e25f753c79f98a5e7eeac4ed28b87eaedae2a58ec2eb61",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "047fe0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/047fe0/b1f24e66c3ddbef136ffacb10264a80109fa6d57.html",
+   "sha256": "f91244c89398edd513a3c4d8f0f8f5650bf4a3fe0a0b05d63324e646cc979b1e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter content has an exposed semantic heading after the repeated links."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/8ebc51b6599b22345051dc57d2c7649724f58f0b.html",
+   "sha256": "13b7b2764f60d81de55aef1c33e9b552aa518bcef078a461d3c451b83ba766fc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The inline or linked description follows the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/9f640c8743b6ebee3942fc833f106984b5ee49bb.html",
+   "sha256": "5e4752ce88eb01134b52c5f40b36d39a3a4e2115e1fb33e8376619d2bcab949a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Captions alone omit the visual action from a text transcript."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/5f361cfcf29c6c37a88c0fcdb4246fd8ec0a65c1.html",
+   "sha256": "6de61b48d171368118d467a5909c09c2b7168b342782b896bd4fe59144e74417",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The description replaces the rabbit with a dog."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/58833c5284a944298827df756cc31d10cea1f58f.html",
+   "sha256": "749bc6ab4d74bec9cad405829fd3b2df3294aa665d4ca52299ad00e54e032b8f",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The paragraph is hidden from the accessibility tree."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/07965ba721519d8e4c53bc91692db1f97b8d7575.html",
+   "sha256": "758bdf4330661a71fcacf47cdb9cee59a241d4f21a12d21fa3e913857a715726",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The inline or linked description follows the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/a4db5d80848f49290a026e2ee5c0fa7416f14dc6.html",
+   "sha256": "7970b36ce09bf99fc58af06b3f280f58e5868cca227495c8917a25cc8b41b8a7",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The paragraph includes the broken mouse and the person typing with a sling as well as narration."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/a96a4eb928454e8fbf06f6e7c6ef1269f30c77df.html",
+   "sha256": "83636db5be05afc902a47dd57f332f1195759be2617ebf2d58d5311a2ae94ca1",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The visually displaced description remains exposed to assistive technology."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/50ee346de986982007936f25602b28bf6929ea5d.html",
+   "sha256": "b6d38bcb0656c090721a02dace8d200103f14926789beadb2d57f4cd375c7f5f",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The description replaces the rabbit with a dog."
+   }
+  },
+  {
+   "rule": "1a02b0",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1a02b0/1594b82a7acb107fc96345b864d4c1fe92f4b165.html",
+   "sha256": "dbb949d135fdda3f8d3a34c666a62b096fc8b1f1ada5c119189465971d47bf10",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is removed from display."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/1b605662e74aa7411e29dc56dfa4530efe95ae67.html",
+   "sha256": "1b0568bd0a7d4fedf7d752eb0a2df4c5f85afd720ee31f6f467dfcae372cfa3d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or silent."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/4095c53d7b6550e5af6a9edf43ec7c803bc1e462.html",
+   "sha256": "3f18804a525769d9152291cc0143f825f5afb88342570101288908cfc42fb4eb",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/ecb1f00a8995a65865048e694d27515a7d7fc138.html",
+   "sha256": "a0c97d25178ee6d3acc66e8dcf14fcbdf23e864e06b67b1db0a57ab8e4d80d75",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/c98f35f1ae4f08f277beef585a48a7d7dfaa35ac.html",
+   "sha256": "b6e400419b78ee3f847fddb472458263c0b8d91e6e6439dde9e86af4d3db764d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/830584542b47beaac2df52e84ceff7530be043fb.html",
+   "sha256": "b8879256b46e7420da64abd3285b9e0b1dd0e3b6859a8d8d92e0b13264ee6401",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/8664da01669e891e6f0aa73cd85e71277961cc4c.html",
+   "sha256": "befe655f98ae3e26edacf5093bd8dcc98bb9d83052736f484bf86ff1a9641cb7",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or silent."
+   }
+  },
+  {
+   "rule": "1ea59c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ea59c/b0ac8ea6b081f130102db50c239cc7e44ea47ec8.html",
+   "sha256": "fba901e0ee62140e983804e1b6f0b92b8b91f78059946b6c00eb8393db81d1ca",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The original soundtrack lacks narration of the rabbit movements."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/91f5189004dff8c702eefb7214486bd18868fee1.html",
+   "sha256": "0de1aa95d234f8fe4acda142dfe0c4b459c54e99712f346488e417d00e59ee21",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The labeled keyboard video repeats the preceding explanation."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/1b605662e74aa7411e29dc56dfa4530efe95ae67.html",
+   "sha256": "1b0568bd0a7d4fedf7d752eb0a2df4c5f85afd720ee31f6f467dfcae372cfa3d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is hidden or silent."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/92f8362bf7b6778410dd0a0f660918794c85df27.html",
+   "sha256": "39e39c0981ef353bd2039a079eb7296cda787415b822cde54fc7c6e0ebb0627e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The descriptions track supplies timed descriptions of the rabbit."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "The descriptions file contains timed text only. The player supplies no speech rendering for it and no other qualifying alternative."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/4095c53d7b6550e5af6a9edf43ec7c803bc1e462.html",
+   "sha256": "3f18804a525769d9152291cc0143f825f5afb88342570101288908cfc42fb4eb",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/5168368fb6d8cc4ea41b679e312c84e283baea9f.html",
+   "sha256": "8adb8cb8d70fb08751ac5f600746320b1eff4ed6c917ae8e7c68ed0ecb6f779f",
+   "initial": {
+    "outcome": "failed",
+    "observation": "A transcript alone does not provide an audio description or label the video as its alternative."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/830584542b47beaac2df52e84ceff7530be043fb.html",
+   "sha256": "b8879256b46e7420da64abd3285b9e0b1dd0e3b6859a8d8d92e0b13264ee6401",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "1ec09b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/1ec09b/8664da01669e891e6f0aa73cd85e71277961cc4c.html",
+   "sha256": "befe655f98ae3e26edacf5093bd8dcc98bb9d83052736f484bf86ff1a9641cb7",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is hidden or silent."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/3a018f7d638bd2993d176f341edaee79fda3d55a.html",
+   "sha256": "01fbf9c390b8450e4035dfc9fe0a978d6a0a1e341564bafbf6e9b0ea1bfd7fd7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked or inline speech changes the destination of the moon mission."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/d24c583b4697496be0aba15c259714da93ac209c.html",
+   "sha256": "1bac6ef5afdf7ceff6552daa98b36ff373016cc2c4e8b3ca7ba3ab1b6d1b22c6",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The linked or inline text covers the moon speech through the closing challenge."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/ff5548c1341eb4edc32a87d9a018d425a5a065e3.html",
+   "sha256": "3fac2fbc837cb7090412b6af28db82c286cdc3d158188d823acedcfb525b87fe",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked or inline speech changes the destination of the moon mission."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/58cd3c1ef1ce88b7878c9e11c4f610486faefbf6.html",
+   "sha256": "4adcadd4bff404976ee758d191ccac7a5dcea0e0fcd562f5683aa91dcf8180c7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked or inline speech changes the destination of the moon mission."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/3d78bf5e3f2b717595db4df064b0ec542bae0d9b.html",
+   "sha256": "648f8c39530aba41a21c93b7bd2a368695e33bbce9fa9a10015b30c8fd6b3219",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The linked or inline text covers the moon speech through the closing challenge."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/d58c6252f96771666f71a65d199316108e709edd.html",
+   "sha256": "86c4b1ea71ad4d142f75d041c5d6df462903807626d5ebb929d2ae6d5d2630b9",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The text alternative is excluded from the accessibility tree."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/381f800e41c8f1e72f1164ff0877bbb8446dc55d.html",
+   "sha256": "89da58c2a55944ef62e9671db410b59191735f55f869785c2f493c8fd568179d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The audio is hidden or lacks a means of starting playback."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/85c98d1402dbc9c68ace2fbf5f063d145b8e5bd7.html",
+   "sha256": "953b73d9dfb5f2b9f9f97db527466b77291753e08dcde56cf25ef32ee5e8f633",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The linked or inline text covers the moon speech through the closing challenge."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/06b6ada6383efa2ffeaf67370b177090dfcdf5e1.html",
+   "sha256": "9df9e3089b559178787a7ee62da3b1496ac3ca6e84964d5cefaf859c57a847c0",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The transcript is displaced outside the viewport."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/7cdf59c28089794dbbd75d81f29fb9adb9327cb2.html",
+   "sha256": "cdefb130b0c75602caa9f42a335bd4c27fd1b3077045122b6d68181810b957d4",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The player has no accompanying speech text."
+   }
+  },
+  {
+   "rule": "2eb176",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2eb176/eba170767ac1de0092d33a9bee2c0ecf2ebdfd46.html",
+   "sha256": "e4e1e2d52e2f840aaa64e7f8adea072a075efe43f735d187ea0b396d926b32ff",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The audio is hidden or lacks a means of starting playback."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/34b98eee090db39d3c703d360e3b8c49d9b8acfa.html",
+   "sha256": "0d6c7d8bd3d621b1637e4c5dec7880eeb82aac260b1b3b4eec9836bc48f15b06",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The message names both missing values and asks for completion."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/e76345ab4164567a24c0dc9dece56cee1794dc0c.html",
+   "sha256": "45d82e8f8b0f4e08fd7e5623515f74f4af097f5689c202255c0b23bfe13c6880",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The explanatory text is not visible."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/baa48e5f5a149f6d4d8038b693477ec94176d5a0.html",
+   "sha256": "64a79be121b3400e8008788f5b7ebcc48f33a5ec1a56780d5603327eb62f5dae",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The filter permits an empty value and shows no error."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/a51e05dc7b64d927ff25bc493bb0aa069c963d29.html",
+   "sha256": "7332c5153ad6090b4b2c3307ca7c4d9bf1f7de9feace4c44896a659512acf991",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Invalid value gives neither cause nor correction."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/d7863608ff2aab99c43663cb3701c65c28b75c23.html",
+   "sha256": "78c6106fb748f6750ff0a6c0e6d45d3c04b9c03afdc692c83f43bc4a989263c4",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Name and Address recur in two groups without distinguishing which errors apply."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/e2cc934a42be5a597106214fa0fbcefd6ceac599.html",
+   "sha256": "9ce03e8d0c9358a9ac28ed765ab9cdeef21af0716e6eb054ce73a35dcaa33508",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Age and the minimum of one are both stated and exposed."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/ddcd6a3065a711139251df4ab4777ae096856c58.html",
+   "sha256": "b581817b5a960aaa4057f506b7d99506663c845cfabaffb40c43b77c723e18f5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visible minimum is hidden from assistive technology."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/ac63f6ffcb1831a5614e525627822e7a6f15343d.html",
+   "sha256": "d32b92da92acf0f7e3a49269272dc642c4fcd0ab06f7a3e4f8e65cb8361849e4",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No form field is present."
+   }
+  },
+  {
+   "rule": "36b590",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/36b590/3bb6b76d2dd823e02cace7c6be2a7ebe535d1d97.html",
+   "sha256": "e66e2ca5f1a4daf714329fe2cd0be4cef79f894bc0bee799bf07862523bb0e32",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The generic correction names neither age nor name."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/c1cc2a71e88c5fec2bc41175d63339404747bf00.html",
+   "sha256": "0222adf54e87f06b51da44a74c7de17694e6f8db4b2154ad841de49a9eb68563",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Matching contributor names embed a navigation page and a different page containing placeholder prose."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/ab3046bbe77ef23bb7b5ce9f79f53230e0a6a7d0.html",
+   "sha256": "0c85b28e46c2093743c74f7601475647209d5ad43083993bc08b78edef932bdc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Both frames are removed from display."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/4d33680e81b31e47fc46d3b6543cc050e369525b.html",
+   "sha256": "14135041184e34c22b40cf545edbd11fd0aec7d70b5aa3180917673b5f6e91f1",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Matching contributor names embed a navigation page and a different page containing placeholder prose."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/0b43ded650d5794255c23f97f2f1a39d9a19be4b.html",
+   "sha256": "29446491ec945da9d42ac02a175a5edc09ead5f2ed8151f9f2ce4317e5e04fc8",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both frames serve advertising even though the copy varies."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/21d4d4b931e9f06b5c4a008cb1989aa195c107b6.html",
+   "sha256": "3177c3e651c3252504dccc6b0c81ce5c348877cadb5429dd6bcd3cc9a2486d82",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed frames with matching names load the same navigation document."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/2c65e532caf63bbf142e3bb8310f282366343ebb.html",
+   "sha256": "446fca93749df2f3e6a617b790af453e46d54f4d9067104a9ee14f87223fe130",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The frame names distinguish the two resources."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/486f868f7a1f41507a2bc214eb94087a8e906b4c.html",
+   "sha256": "44d6fdb242b2b403a77b4ddf7be68b730fe566ff2cbdb22e565c127375361b71",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Matching contributor names embed a navigation page and a different page containing placeholder prose."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/380a799833429075d0e99667d1e0021008aab386.html",
+   "sha256": "50b45ba211d4922ba582a7d3d2d2162d6f2337fc920596c2882a1936703f414a",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Root and subdirectory versions offer the same Home and Contact navigation."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/f686e5e01a34866c49dabed05e5a840873c3c708.html",
+   "sha256": "5561f098d8addd8e6b94ff9d4297c81beab3c1d6d94dde3b720546331bb9a468",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "These objects are not frames."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/96600720258c71d467d82fda5d6d0037b7780ec3.html",
+   "sha256": "5b34dc7653e2c015356ccd2e6ddeac0bc4202023054fb0ce8b9e70d8cc15c147",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed frames with matching names load the same navigation document."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/40e3400d782be79d036ea5119ff231acb7884f21.html",
+   "sha256": "5b9a53e9a518cd7628500458fe098fdf8df3d02610d4f8acd1293e0477df7f90",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed frames with matching names load the same navigation document."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/5741786806bd13c329e3681a0e16f4ed326d7fee.html",
+   "sha256": "6255030b152ef36d65378f80c1a312069b4512e08d15aa89e54a358aade48ca0",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both paths target the same directory."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/497ad0044eedbb3a36326f153147a271f1619c71.html",
+   "sha256": "637eb78684095a3831c94cb9e4c3dce96b60386a9b5140b11fc94f678de65fe6",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No nonempty frame names form a group."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/1fe7e9b43510e6e25007a67611a5a0ace14c1fd0.html",
+   "sha256": "659862d8dd90f1ceb8d6c67ae7bfe0052eaa5fa1fb8b497c79343e632ddda4bd",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both resources provide the same Home and Contact choices."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/3482a8bfa5017d02f2fc3d8a01560837b23ee9dd.html",
+   "sha256": "732e881982e113998495737d2e252b259fda5aea8651d507b20ef18c968bd48b",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only one frame is exposed."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/8f35b76114d0dd59fcd78d46c7af113838cc99ea.html",
+   "sha256": "7a015165db38c4e691a4741e9c14b69163c0bb2001b28dbcf312a838f79009e4",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No nonempty frame names form a group."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/8d7d93263c8a22831292a0ac15ed4734d6c63b3b.html",
+   "sha256": "9eca77281947f68331e9d33706b9d0bd7891d79d670762ec9d531b1a8ae92ae0",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only one frame is exposed."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/72d5c95606c82e7570f3496c4cc02512b639aaf3.html",
+   "sha256": "c184bfbd0d2df3f20a08f02373464d6d4bf7a0956ae9365d1995328c2130e242",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both resources provide the same Home and Contact choices."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/5aae37ddb5b9d51a41f090581101c1e6a4ee1763.html",
+   "sha256": "dcc0eca5859186afa1ff75ae0ca37fecd8dc9a9bdc005daddaac7e4ee4c2cbc1",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The frame names distinguish the two resources."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/ac65ce86f38bce79d12b797567bb8d85875aab88.html",
+   "sha256": "e15709e1b000501aeb048bba164bd579a1f39f7a461388d15cbfa9a6b1b7d8e5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Matching contributor names embed a navigation page and a different page containing placeholder prose."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/bca9ffacff48445c9e4439b0611b4470c370e6ee.html",
+   "sha256": "e47d83e59dec2b729e62fc0f739afc2f98079d82f3548a66270856496ac6577c",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The frame names distinguish the two resources."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/08c5575023e8bf16caabcf01a1c8d40fe6ecaf94.html",
+   "sha256": "f7845e4ccdd8ef6af7a7f103cbe3294959cc6fd849a38a5ed1542e382c0892aa",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed frames with matching names load the same navigation document."
+   }
+  },
+  {
+   "rule": "4b1c6c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4b1c6c/f8d3c1afa946cf4fc97ef799aad6d9d090de6e8f.html",
+   "sha256": "f98e71dfdab15929f31d582894b7b08718f93f6757f069076bd550a1a595dbef",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed frames with matching names load the same navigation document."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/7c96453dfa5053b4a1b9ee1ed1270167522b1c37.html",
+   "sha256": "054d74786d2f71f52aca8254d3b1c7722db33cc28e51d050a11965f0fde619e7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The buttons are outside the accessibility tree."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/0d2dcde8931a9083e590034768ae2e0af747491c.html",
+   "sha256": "3235dc34361895acaf4f87ace0e3fcaef3c97da516317ad763eef65b7cd2cc73",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audible autoplay player includes native playback controls."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/3e93253107ce18a6170206bb287f03b1e3497c40.html",
+   "sha256": "5ccea527b4eb6c527e0989680cf111a52ea20eb4a075e24e47407943c6d6b90c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audible autoplay player includes native playback controls."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/7d3d7214d9fca81a8a09a819665871a474f85548.html",
+   "sha256": "6878941ef34173840cd4f362602a146fb7f6fc4cc232d70f8afd7de0bbfc5ea5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The media is silent, not autoplaying or muted."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/968b12b14eb008b424f050ab74277426b2ea81bf.html",
+   "sha256": "8babefa8d16736ba955162ec6f38e56d44456b810468c60b1d9bc821cfa62275",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The long audible autoplay resource has no playback control."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/53b7029c408c7c90f96555b1380dc40c01b8065e.html",
+   "sha256": "ba3f8cf7e3dcef2dc6a5fa2fd0f80a02fe777fdd0af4e4a69ae2fe8294c4724f",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The buttons are removed from display."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/b5c74f9ddba668623e33e33e3b8f773776f3177f.html",
+   "sha256": "c0a46795c2081b245130ae92bd718b0a856703e34bb37990b8af869205364925",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The media is silent, not autoplaying or muted."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/7304f139186bd32c195aac6201d64174c0063c64.html",
+   "sha256": "c2b11f01af9832e66fcd68c1b21cf08da3b557735831a531a2ec68abf2e04240",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The control buttons have empty names."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/ffa08bb05064fdf4005d0e3baff46b9f7de21336.html",
+   "sha256": "c543bdf29c54950e5620f97c8efb16fa58b27e5d96f84b6af655ab9c6c054b48",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The media is silent, not autoplaying or muted."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/b712209d068fff2878cceadf40efe21a3ec4f6d8.html",
+   "sha256": "ca85ff8fb1d10f36325e1b34fb354d22a862b93166b96a5bd58c85856342fae8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The long audible autoplay resource has no playback control."
+   }
+  },
+  {
+   "rule": "4c31df",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/4c31df/f9af87d3dbc0303b261e0552b32067a7513263cb.html",
+   "sha256": "d0ae9b3431c33ace00920b238227a5f0ded8ffda6b07e5bf0f62771800564eb6",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The custom player exposes Pause and Mute buttons."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/474db50232349ade7714e41c88af801d1f1e378b.html",
+   "sha256": "01a665a15fe79e341e357c3be6012743e6b199555b3483e52ff56c6f4b83e133",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The accessible name identifies the main content."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/c7661d61606728f898297f6e69f68af3d5b6c6d0.html",
+   "sha256": "08b02e81a69253d0ba57e543a553b2db56bcebbdc65c5d3be89f76ad4f4f438c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The link or its paragraph identifies a product description."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/45d884e81c4ef8234cfbd85d259dd6a64685c9d2.html",
+   "sha256": "0bca7b8d8f7b30f1c7ee57d2a0b1ebabaf154d123e2cf746820bf20c2d32ab6b",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The book title is in a separate data cell without a header association."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/43730455b69439980b95151be477ca594e0d7556.html",
+   "sha256": "399d481584191c98518d127e0fe8becf82c66fc0babe0c99d89620832dfb18c7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The separate bold paragraph is not a list ancestor."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/2eb4856e68c4cf8b3ed55f7d34b08ad4ae8b3fdd.html",
+   "sha256": "3a19b96cbf3defbcca504153a5c3d478616214940a9bea894af2de96e7ee9657",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The link or its paragraph identifies a product description."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/b130285915a8ca42926a11553a5791f44b65d487.html",
+   "sha256": "41b2ec7c9e34407b338c23ecb2a32161af00b79ec8840a516bdcc6009873390a",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The parent list item, table header or same cell identifies Ulysses."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/afcf56e62d62b8f69b4a2881475f625a1ed7ecf9.html",
+   "sha256": "6e7e4ea9a429152e71574df48fe5c22ad89d0c9f1bf13fe1adec7f2f3335bd75",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The anchor is hidden or lacks link semantics."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/98f0638a038a244b0bde70ff316cde1be7ce9a3b.html",
+   "sha256": "74666680ec50cea491381ea91b0c331916885b6fa8bbe838c1c25c945bd1de41",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Workshop does not identify the report as distinct from the event."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/bf3ba787eb7a6819ea1a6adccdfd1f30842ed788.html",
+   "sha256": "9282e5b8dd3ad42f4cd5e1dca0669f81c1a147b3b9c400f434cf39df72fa9297",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The generic action lacks a destination in its programmatic context."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/b2a671d96ac510ccc6e34dd58a141d13bb196508.html",
+   "sha256": "972f01c33ab8aa710c8d85c3be44cbf4a9a5b52bda3c3a7c6a78d7f64be027d2",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The generic action lacks a destination in its programmatic context."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/a1e9ff296f0728e180aeb920beacb26bf88ddb12.html",
+   "sha256": "bcf94aaa1a652484b434f9d913b9211b7c58ab7ca2641022c1b869fb19875e9c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The parent list item, table header or same cell identifies Ulysses."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/e64416f9e9792cd76b77ee209a26269d47c3ff97.html",
+   "sha256": "cd340eadb668adeec6aaaf8886911f30a088aba1472e7facc0b6578539c99696",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The anchor is hidden or lacks link semantics."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/e6a7c924092d2351c3a5b4361ccde7917ad23c66.html",
+   "sha256": "e2c24f7875f5e2f42b642696c90522eb18a7a092ab3580e0dd736792021f94fd",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The generic action lacks a destination in its programmatic context."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/9863e3ea603a1bdde28e5b94f8675579e33a16d7.html",
+   "sha256": "f163dd65d2d94e790cf6886e0f22e9e80dba3c862a44f2756ac7a3b22afbfc26",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The accessible name identifies the main content."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/e4f70ef2843c6239d0bebe46b97a682bd901e749.html",
+   "sha256": "f194fab19afb1728aa124fe0538157779aa1c0d1052e6ceea460dcae009af884",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The parent list item, table header or same cell identifies Ulysses."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/4e89fcc7903980482fe12350f864ca75963d6efd.html",
+   "sha256": "f3a7e7149cedb0aed75d026aadc2b9c2c73371287c11f3ca0c3462d4b29b4188",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Descriptions associate both links with the button rule."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/771c36b9967faec9926af86041d834b4a108a52e.html",
+   "sha256": "f5b5663f9b5974f0c6a06c67a76192665784eb526ce157cb8217019ab5e14945",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The link or its paragraph identifies a product description."
+   }
+  },
+  {
+   "rule": "5effbb",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/ca563b842b32b8fc79ac872f8fc4e799fcf76072.html",
+   "sha256": "f7b5dd859852a64fe8bde97dcf52c5caff424fdb0ae62ce39077d545b0bc915b",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The anchor is hidden or lacks link semantics."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/0c6bdb9bd6aa5ccc33b456cd8ca3ad6407ae7f2e.html",
+   "sha256": "118a009650501d258ca507e746cfcdab460f9f089c7d9d2fb6d7d5ef93d71d18",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No document change follows device motion. A private counter does not affect the page."
+   },
+   "revision": {
+    "outcome": "passed",
+    "observation": "The registered orientation listener increments only a private counter. No content changes, satisfying the no-change alternative."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/2694ab357e8e65b63d04049518396248d45b8091.html",
+   "sha256": "136524409d0137f2366f482e6aaabf69b600800d7648490de91ef94205c56772",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No document change follows device motion. A private counter does not affect the page."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/66dc2996d42b9dc2a5488716d8505186272d2a5b.html",
+   "sha256": "27a87fb2b519d75102388ede74dcfeada2ca8621fcb40256bcd23763c8e7e4b1",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The slider is disabled and the adjacent buttons have no registered click handler."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/491d1a634215dd07b1ac48d8e6edcf2aafff1d74.html",
+   "sha256": "57921cbfe68b7ef82c6519c2ec18b9eeff5db3d3da2a972ecc4f4b8351cf8659",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The controls register increase and decrease handlers for the motion-adjusted value."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/2cad7ce1a800c77cfe9cf5798f4fe842d01c8ac5.html",
+   "sha256": "be83f6448ff45520a2a2e8dd581523d5a26c937d858dbb6b308f4a612ccd7098",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The controls register increase and decrease handlers for the motion-adjusted value."
+   }
+  },
+  {
+   "rule": "7677a9",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/7677a9/97bfdaeddce617521aa5ea3e1f26449f21048685.html",
+   "sha256": "e01abc55efcce807705ac8a241756a5457f200c89a459134e27290a5cee355be",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The controls register increase and decrease handlers for the motion-adjusted value."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/f5ea9fd3b681971b2af4953fae9bb2d319a203c6.html",
+   "sha256": "0853dea90e5dcb3ec0d600b5bdc6840a236f2a86552e9c943cb92b69d53e6069",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The delayed blur handlers restore focus within the button group with no alternate exit."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/16dddd8ac5c419caba2c709b1b1f49cc5759e63c.html",
+   "sha256": "118f24d5b8b83341824cb54de6232ef26846a8638c3f9cb741c6a271536db157",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No available keyboard focus target."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/9d47dcc67abbcb177876ce082ae073947cc7135d.html",
+   "sha256": "1aa82545d7c518a394df0bf756908598b27f80ee7da41e024d34004bce47c47d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No available keyboard focus target."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/6e3dcc2f3612826dd3d8589c4e2951ad7a3e4dd7.html",
+   "sha256": "209967e1574084dab34e20121c6ff7fb237476f1a3df32e3b94a2d75c6c8b0e1",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No available keyboard focus target."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/fb76f71a94bf95f5cfef22f3db6655e7b0a57b0c.html",
+   "sha256": "351195778f111f8946b357e4991aa0bdaa4a88fec432f35eaa21f14f5adfd32c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The ordinary focusable elements have no intercepting handler."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/ab24c77ed9daefc8fa1650aedf0d1c6438460243.html",
+   "sha256": "379361a34a278d579536251d2558b589dfc72a0e3fe15c6d49637b23f7b5fffa",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Control plus M is documented directly or through help and the handler moves focus out."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/e3902f01b8589702925be6d97f9542895ef3c76d.html",
+   "sha256": "474e78065ae1df29a0bd8d7499695c121841cc2386f137711cf6e7179efac6ba",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Control plus M is documented directly or through help and the handler moves focus out."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/96eb4b26010e8c598cb659108dbc34ca0abd82f9.html",
+   "sha256": "4f97a98fbf24fd80deb48c2fc627e9087b15fabf331dd5e62ba3203a795aa90f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The ordinary focusable elements have no intercepting handler."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/b92b5214d2b2214b89fb9812b389536759701790.html",
+   "sha256": "52778893a3a568c98803a8d53708d4ef3d425d8925b272cc53d896507a5277ef",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Control plus M is documented directly or through help and the handler moves focus out."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/d2f5325f3fd5ddde38cd677a5ca36ba0d762fb84.html",
+   "sha256": "a41a9c921c352d1d18354b81b498eaae9a3fe06463bf5ecb109f2a5eb75e6711",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The delayed blur handlers restore focus within the button group with no alternate exit."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "In Chromium 147, reverse entry reached Button3 once, then Button2 and Button1 repeated, including after Escape. The page supplies no alternate exit."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/4b93a866e14ad4c9ed8efa13c080a1e05350fa2f.html",
+   "sha256": "a9204adb6cc1578d63588ba6e58518baedb4a764b55833783c03385d971dc2bd",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The ordinary focusable elements have no intercepting handler."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/7dcc4ae00712889d448ecbcba200e032dca59bf0.html",
+   "sha256": "b311bbfed248caf5558dd446b07ea5c41c7a12ccd98d57f76f2ee11370fc5606",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No instruction describes the Control plus M escape."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/8fba3918b361f251dab4c19bec8eddc5624218ee.html",
+   "sha256": "dd07678b977ac806f20c84867f1ac0d367f04f51afd12689434ec50c7a7bfe5c",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Go to the next element does not explain the required key combination."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/30ffb2991af4d1727223409c9f1235e44acc1c13.html",
+   "sha256": "e2ef81d06ec2890b334ff3bfb132612e26083b91ed921667d6504c56af320c98",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No available keyboard focus target."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/62fd24e73ea55f55ad45de392128a816a6f03526.html",
+   "sha256": "efecb177b4614f8e662332196cc7f1bd85c1651df5a748238d54298393abc3a0",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The instruction names Control plus M but the handler does not implement it."
+   }
+  },
+  {
+   "rule": "80af7b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80af7b/0ec0e93e7f8ffca39e1eb58a4a8503f1bd4cb145.html",
+   "sha256": "f8235037487dcfbb01de9249c446adb814c8bf9ab916267f8d982de681b87204",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The delayed blur handlers restore focus within the button group with no alternate exit."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/0d2dcde8931a9083e590034768ae2e0af747491c.html",
+   "sha256": "3235dc34361895acaf4f87ace0e3fcaef3c97da516317ad763eef65b7cd2cc73",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A native or custom pause control is available."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/e4d78b5074773ab0cbd8c72732e948c4608f5c9d.html",
+   "sha256": "397f29600bf8ace1d517f8d5002374365d36476fa6d913d250d4a81081d21b3e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Playback is limited to seconds eight through ten."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/29ea904ef03f14401a7b43a5ffc9b30271697bc7.html",
+   "sha256": "3d9fcbc7e95cfd9318ca01a80290a2c3b95ffe3749cee9b5d4f1ff914348c6a8",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A native or custom pause control is available."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/7d3d7214d9fca81a8a09a819665871a474f85548.html",
+   "sha256": "6878941ef34173840cd4f362602a146fb7f6fc4cc232d70f8afd7de0bbfc5ea5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is silent, manually started or muted."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/968b12b14eb008b424f050ab74277426b2ea81bf.html",
+   "sha256": "8babefa8d16736ba955162ec6f38e56d44456b810468c60b1d9bc821cfa62275",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Audible autoplay exceeds three seconds without an exposed playback control."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/b5c74f9ddba668623e33e33e3b8f773776f3177f.html",
+   "sha256": "c0a46795c2081b245130ae92bd718b0a856703e34bb37990b8af869205364925",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is silent, manually started or muted."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/ffa08bb05064fdf4005d0e3baff46b9f7de21336.html",
+   "sha256": "c543bdf29c54950e5620f97c8efb16fa58b27e5d96f84b6af655ab9c6c054b48",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is silent, manually started or muted."
+   }
+  },
+  {
+   "rule": "80f0bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/80f0bf/b712209d068fff2878cceadf40efe21a3ec4f6d8.html",
+   "sha256": "ca85ff8fb1d10f36325e1b34fb354d22a862b93166b96a5bd58c85856342fae8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Audible autoplay exceeds three seconds without an exposed playback control."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/e871d671f9e22112d76505e07c6297f1605a844d.html",
+   "sha256": "090e84265082a52608ba1ba46ae86cfc54627a3f3e7eab7a1fc4ff5786e11da4",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/d76ef447c5266fed36f05cbe00cf2a11b649f652.html",
+   "sha256": "0a02ea366be48fb5df5138b3c5c6e816afc2f62faccc32966b068ffe14efa06d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The wording does not identify a target solely by a visual property."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/83cffb1ea6a8411d7c4a021e64f4dead893f4875.html",
+   "sha256": "12c32f73e85363dad9cf7e1fc0f55b04e1ff835d9d6ca3b3801d0b7cd5c6929e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The right-hand navigation is not distinguished from another by a nonvisual identifier."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/4b4ad8012cb0399cf60658adbdfebfc09b5dbbf3.html",
+   "sha256": "142019c32d9abbb4c6768d4f51e2a82f6349d3ff15b5a244fd129314fd997e74",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The circle has no accessible counterpart."
+   },
+   "revision": {
+    "outcome": "passed",
+    "observation": "The circle is mentioned as an opinion, without any instruction requiring its identification."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/432e113b02825ed7fcfaac362f32aa6daa44a915.html",
+   "sha256": "170738a802bc380f69da36b42d8cfc79c263252a9b7b5c1c00ca94287ea19eed",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The tilted instruction identifies its own text."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/5c97d7f0e034132669260719d7ea5ae899990ad4.html",
+   "sha256": "24c764556470911e8a57088534bc3c21bfc7557ee5b9ae8a1cbbc446e7c87d4e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/dcc4ce96f7930eae43e20af69cb33038b64a2f4d.html",
+   "sha256": "2af154eccd818c954056d0707b32d34e1b691b0ea4207688c83d2f96963c4570",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/d9e9bc689ec574b6788279af9e433a0abd4a2c62.html",
+   "sha256": "2c9120d48087e861105e157659c4f150e2eb113b2a31d82f9c8ab63a972a6cf0",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The image alternatives distinguish wide and narrow."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/f435059abb93ebf8727962b7601eae3cacad532b.html",
+   "sha256": "3a6bb173042a9c2182ac27ea9ce4fb01437228b1ae0d487a2e6d4f327adc2631",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/1f4772b7324aedad632f34d1158f349f00812db0.html",
+   "sha256": "3d656e6770c6c2e0ad6d1e47723e223760e99f68b883845b8ee9b91e7f9510bb",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The wording does not identify a target solely by a visual property."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/82e2fbab97b00d55b198c4a2b8914341a2ea1131.html",
+   "sha256": "41bbf3d5e67900eecba6434f567835879d0dd848c437963f32cb3ec7b3eea689",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/b98e3574a99c86e8cc5b63c6f85868ab4427f4e9.html",
+   "sha256": "59256e112a413e7ea8be7653928656313fb2459f0071f507bddc567535f6d17d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The star alone locates the examples."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/09eef7b7b29e82e2902cb09afe8102af365276d4.html",
+   "sha256": "867561e02a0066b2437709101dfea97ad598a5d7dae83d831643687560bb8847",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The linked page identifies the menu by a heading."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/b1ea0d4d1bb1b2edc85aa84e424b57d5545c705d.html",
+   "sha256": "8c8669a5d81722522fdbe29893f0992d9e31116e9723ec1e9bda053da87b7446",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The wording does not identify a target solely by a visual property."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/1527ef77130c2971dc36758bdc903e4f469715a5.html",
+   "sha256": "9e38f63300367b046ff7d66ff479770909cd38244ef1f55c2996ddf25b719ada",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked page lacks an equivalent menu identifier."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/e25c4256ff639ea16f196a9b9fedcdabba540125.html",
+   "sha256": "a2b04ad397d91bdeb13104ede7975b142c91fb2583ba040414dbc63f1339bc75",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Only position identifies the unmarked group of links."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/547eb8bf40d515cb7e8f35259af350bd7a92019c.html",
+   "sha256": "c35ec4ce9eccae30210c9cf8abc47d6010d7f1b2ac6a3eac312c48544a532ed2",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No exposed text node contains an instruction."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/8ffada5cb337c6481f65a1b0c0fc318f0695fd56.html",
+   "sha256": "d808b6f918971a487a324ddbb784400cd418d3e2e73546dd82f01a95de23e9d5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No exposed text node contains an instruction."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/4be9e2292ade4f8d8c3eae6f6765ac365a9eba74.html",
+   "sha256": "df22449d9a7798d28cf0d16e9b61957dd023f5b00f994a53aafba15add0bd16f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/6edd8b8ec9bb14d8f35763e549f01cc21b3ef161.html",
+   "sha256": "eafafa0ef89d22b094a3e55cc16666b5894463a2a62055d394042faf268d2918",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "9bd38c",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9bd38c/ba67863826af41061dd4e55c5ad1fe4a5d741092.html",
+   "sha256": "fb66f96b39853e3bd1368d0d4aa33bfd87f66f2e6f59814a1d64d8385fa9b1ba",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Text or semantic context also identifies the requested control or region."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/e4d78b5074773ab0cbd8c72732e948c4608f5c9d.html",
+   "sha256": "397f29600bf8ace1d517f8d5002374365d36476fa6d913d250d4a81081d21b3e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The selected interval is two seconds or the last two seconds of a 27 second recording."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/7d3d7214d9fca81a8a09a819665871a474f85548.html",
+   "sha256": "6878941ef34173840cd4f362602a146fb7f6fc4cc232d70f8afd7de0bbfc5ea5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No audible autoplay due to silence, manual start or muting."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/0d2dcde8931a9083e590034768ae2e0af747491c.html",
+   "sha256": "9593eda6102b4348dba83a99ad6f7ea556c19c97f905b1c7ea7cee2abc5da5c7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The full speech or rabbit soundtrack runs longer than three seconds."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/2b0af09bd403a24ec65f43c1483c1ecee7107d60.html",
+   "sha256": "af13881246a7bf2f22a575e4f549e09187c537e78d4f265bdef61ee156f80fd6",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The selected interval is two seconds or the last two seconds of a 27 second recording."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/b5c74f9ddba668623e33e33e3b8f773776f3177f.html",
+   "sha256": "c0a46795c2081b245130ae92bd718b0a856703e34bb37990b8af869205364925",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No audible autoplay due to silence, manual start or muting."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/ffa08bb05064fdf4005d0e3baff46b9f7de21336.html",
+   "sha256": "c543bdf29c54950e5620f97c8efb16fa58b27e5d96f84b6af655ab9c6c054b48",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No audible autoplay due to silence, manual start or muting."
+   }
+  },
+  {
+   "rule": "aaa1bf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aaa1bf/b712209d068fff2878cceadf40efe21a3ec4f6d8.html",
+   "sha256": "ca85ff8fb1d10f36325e1b34fb354d22a862b93166b96a5bd58c85856342fae8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The full speech or rabbit soundtrack runs longer than three seconds."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/5e5b75bd2156520a747ba7eae4042bf22e0eaac7.html",
+   "sha256": "0083a0da14c7702b65b05d8ad472754c58dac9492cb427c0a0487300a367e267",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The alternative announcement is absent or not visible."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/91f5189004dff8c702eefb7214486bd18868fee1.html",
+   "sha256": "0de1aa95d234f8fe4acda142dfe0c4b459c54e99712f346488e417d00e59ee21",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The visible keyboard compatibility explanation explicitly introduces the same material in video."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/4b86a2baaa324f721a4bf646b87993be599b82a1.html",
+   "sha256": "5b307bc698cd4e71e7cb59a148c01b0503cb90f96d0722ab8569bdfe9c81bd90",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The preceding explanation omits part of the keyboard information."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/40580c0653f0cb19df46711b7ffacb7bda830aaf.html",
+   "sha256": "5bf20dc377d262a2167fcf8a4f2be3f3874654107c16db4586380af489123552",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The main explanation is hidden."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/9837335a808b170a2a0ccf3bfc285b0e7629cea1.html",
+   "sha256": "5f4f2e4735b5a07c2e5765b1114d2dfee90983b01f4c9c072c69ead596766689",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The alternative announcement is absent or not visible."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/9ef7ab01f8a959d1343acbbaea8f512232e36343.html",
+   "sha256": "649079547f6b3470af195ba221797cba72dd56ce709b0fe2ed157b5a095bd847",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is hidden or silent."
+   }
+  },
+  {
+   "rule": "ab4d13",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ab4d13/88fc3d4b7e6731ac0560d341141e4d52aee0a9fd.html",
+   "sha256": "a988d0e6b958736d3115cc2bbd9b875a7fcc700090bc032fdcb66a4e18e94245",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is hidden or silent."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/bd4a3ee5bbdd3da989ce69c081b90f69f5be2045.html",
+   "sha256": "500d80c3c484875ff4424fbdd7d8dd72652aa374228afc2d629b4ca3df95bd4f",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No visible playback control or active playback."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/e76fd82b8a71085be3a7a2ad96c1ce12522116e2.html",
+   "sha256": "68b1c046bf33c39b093014ab00b57ac0b675a17335d6aff382daebfaa61b1fe9",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The preceding speech text stops early or is hidden."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/6e390dfbb555a5b422c6fa516ff7883c177450c9.html",
+   "sha256": "6dd1798630020877c2331d2d24ad70ea297748c62419bd532a0c085d360d0050",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The invitation to listen to the preceding text is absent or hidden."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/1c9dada7fa918fd9cffdd6d4c3443107aee373f5.html",
+   "sha256": "817097917127171fbb54cb0bbec70fe6534f4456c78f2e9f63bcae71f0555338",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No visible playback control or active playback."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/dedfb667190bd564527247550565cdea8ccefd3f.html",
+   "sha256": "919848541df8483db405c48e31a571c46fa2d1e11a5f77813113d9894987d30e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The full moon speech extract is followed by an explicit invitation to listen."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/6f9ab7a874b2d555e94957abaec5f6e908b6c206.html",
+   "sha256": "bddc1cf9b60a797b9a10b6496394faa09196827a54a9cdc4b5852c3d9eedb7bf",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The preceding speech text stops early or is hidden."
+   }
+  },
+  {
+   "rule": "afb423",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afb423/c2b5ac193eb620f96e6f08e80e34c7d8dbda94de.html",
+   "sha256": "eb0c842e413f9ee4f44aed8955b3a7ea743ca98c51f3751b3ac0741eb0f40ec9",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The invitation to listen to the preceding text is absent or hidden."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/2eb4856e68c4cf8b3ed55f7d34b08ad4ae8b3fdd.html",
+   "sha256": "030d7579f7fb36311fad08a6391275307d24c3fba1f6a6cf740ff44bc5e6b731",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The link itself names the product description."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/c7661d61606728f898297f6e69f68af3d5b6c6d0.html",
+   "sha256": "08b02e81a69253d0ba57e543a553b2db56bcebbdc65c5d3be89f76ad4f4f438c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The link itself names the product description."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/b130285915a8ca42926a11553a5791f44b65d487.html",
+   "sha256": "30fabace2d8a53372d4460d34d32a491ac08950582f2dff5c1352b6879494e3a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The format names alone omit the book."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/771c36b9967faec9926af86041d834b4a108a52e.html",
+   "sha256": "6c65f9c5715050471a4dd60467c7fbc9cade40df1724d1522101e5689a525b00",
+   "initial": {
+    "outcome": "failed",
+    "observation": "This product omits the description purpose without the surrounding sentence."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/afcf56e62d62b8f69b4a2881475f625a1ed7ecf9.html",
+   "sha256": "6e7e4ea9a429152e71574df48fe5c22ad89d0c9f1bf13fe1adec7f2f3335bd75",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The anchor is not displayed."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/bf3ba787eb7a6819ea1a6adccdfd1f30842ed788.html",
+   "sha256": "9282e5b8dd3ad42f4cd5e1dca0669f81c1a147b3b9c400f434cf39df72fa9297",
+   "initial": {
+    "outcome": "failed",
+    "observation": "More or Go alone does not identify a destination."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/b2a671d96ac510ccc6e34dd58a141d13bb196508.html",
+   "sha256": "972f01c33ab8aa710c8d85c3be44cbf4a9a5b52bda3c3a7c6a78d7f64be027d2",
+   "initial": {
+    "outcome": "failed",
+    "observation": "More or Go alone does not identify a destination."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/474db50232349ade7714e41c88af801d1f1e378b.html",
+   "sha256": "c9072f0dbb75930e553ee13fe96c7c10be4160974f0c084528fc36fd0ff92436",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The referenced text or alternative names the main content."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/e64416f9e9792cd76b77ee209a26269d47c3ff97.html",
+   "sha256": "cd340eadb668adeec6aaaf8886911f30a088aba1472e7facc0b6578539c99696",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The element lacks link semantics."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/e6a7c924092d2351c3a5b4361ccde7917ad23c66.html",
+   "sha256": "e2c24f7875f5e2f42b642696c90522eb18a7a092ab3580e0dd736792021f94fd",
+   "initial": {
+    "outcome": "failed",
+    "observation": "More or Go alone does not identify a destination."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/9863e3ea603a1bdde28e5b94f8675579e33a16d7.html",
+   "sha256": "f163dd65d2d94e790cf6886e0f22e9e80dba3c862a44f2756ac7a3b22afbfc26",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The referenced text or alternative names the main content."
+   }
+  },
+  {
+   "rule": "aizyf1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/aizyf1/ca563b842b32b8fc79ac872f8fc4e799fcf76072.html",
+   "sha256": "f7b5dd859852a64fe8bde97dcf52c5caff424fdb0ae62ce39077d545b0bc915b",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The element lacks link semantics."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/bf3cbb86a637d04ffea4fd63bb2430b639ebcdca.html",
+   "sha256": "053ca3a7de0a103641b3c7b92cdf66ffa2344f73d4d3004651f97fce62fdffeb",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No pair has link semantics."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/71d6745fb37e3348784179c751be9af0b997fa5b.html",
+   "sha256": "0e9336470ce2ac7c274edca8a2fd7220d54b54d9c04241fbcd115aab8b927265",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Identical ACT names lead to the rule site and a separate community group."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/547d69dca1d88658ee7036136b8cd29e05a28823.html",
+   "sha256": "0ef537b917286886544eabeb804e839fc6154c8a432f24312e04ff32ff4b80d8",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No pair has link semantics."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/2594532c9868b1b639214e54380a2e9b2f91243b.html",
+   "sha256": "286113917c81366e0b7009b4aa5ed6c161cd0c0a05986e4fadb0984b90b68634",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links lead to the university index, a copy or its redirect."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/39078d73e0c274100c3518259a3e30fe52ecd3b3.html",
+   "sha256": "28b3c8124a914b50a325d0bbb8359c7605f731642e916958dde1e49d8f531618",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links lead to the university index, a copy or its redirect."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/d6b244548c375ed83a8f3fb60193ed66442e7c68.html",
+   "sha256": "416a8f72a8ba9d5dca8f27438a7d875450afb7a47167e7f53eb9df9cdcfdab1a",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both fragments refer to this document."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/2bb9bd2d4cc0781427cb9ebaed949695a016afc0.html",
+   "sha256": "4a10c3d359eca046562ebf26dbf2e70d61d22213b0acc6dff2992fb59318e9f3",
+   "initial": {
+    "outcome": "failed",
+    "observation": "About and Admissions give different phone numbers."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/578b693f3a1818b17b0bd678b75750e2824dff09.html",
+   "sha256": "4bc5efb7af6b6b0626f4e66457f87970139da8cd0fed74885b0160cd95f5e46c",
+   "initial": {
+    "outcome": "failed",
+    "observation": "About and Admissions give different phone numbers."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/2283add5996728d458e4b6a7376071b354744a19.html",
+   "sha256": "60a303e4ab2ed34ab063c2bd281376b60a8247f6bf2fb2b04169657e8a14c01c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed links point to the same About contact page."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/f34241fb3e5b4e23fa3813f2f29ddb7227a79c65.html",
+   "sha256": "81a0759770b09548ec9887c1e3278189fb287c18b6da0e94a6e56d0dc813b47b",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Identical ACT names lead to the rule site and a separate community group."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/a9c292b40ed314545cf73b58a2496f47a268592e.html",
+   "sha256": "9361a7535e912ae8f3085057e503f2dccda2d88aaf5b1e3e3f25c7b00083650d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Identical ACT names lead to the rule site and a separate community group."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/a67cf3bac5c43ae2c280736f9c86f57457c35537.html",
+   "sha256": "a38fa43f57fd0509852ea60bdc423c79c9740034a43069ee8754f71b9fa583d0",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links lead to the university index, a copy or its redirect."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "The redirect waits 30 seconds. Only an immediate redirect would resolve to the university index for this test."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/4b5fcfab90a85fabcfffb143e0c886236f360d6c.html",
+   "sha256": "a56def9064545a8713ed833916ad350c1a8a7af6eaa3371e0fb1051b41c2f476",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both destinations supply the same telephone number."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/b9f1dad8a8d15e046de4628e8d4e29d31b950048.html",
+   "sha256": "a8d2909783ebc79f885fe73728a8cff5d48627295e54f7461fea814f69eac325",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The HTML or SVG links share the ACT site URL."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/9ccf7853c269dfcc3832333ee3785257fa7b9018.html",
+   "sha256": "aee20eb34fa3bc7b0db93062f6db6ec3fc6b891bbba3040f5a591fc0c5344979",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links lead to the university index, a copy or its redirect."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/6f97807f5525832037d676099a26cde32e519776.html",
+   "sha256": "bf4e15186603b12e557712ccb80d9aae1dc5a3d88a7ebd38f230248f99a53adc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "About and Careers provide the same contact number."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/3a84bd09a817b707c44e3b8af1f710e5a5f41f98.html",
+   "sha256": "ecbb6511fb0ff6ce665067a606495b9773168f176a4250cd04507e0275e1cb55",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links lead to the university index, a copy or its redirect."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/11e8780590560ae2acdf79d708b541ca0666def5.html",
+   "sha256": "f3d89372604c718a329b2a922f836ab1efde595f162d4b4bed013884d516842b",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both destinations supply the same telephone number."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/45ef0c588326ff9dc7efc883da3b651163384032.html",
+   "sha256": "f4972e8540f1943d2970b28403a5075b134b1ef56a1995538fd03b46773a6d92",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The names Reach out and Contact us differ."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/e339e9e7b77f88ce8041dba8e672a618f515df84.html",
+   "sha256": "fb3122bc7ea674dbfafe759c146367762b76d8913e8673f4df9341bf17a875e9",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed links point to the same About contact page."
+   }
+  },
+  {
+   "rule": "b20e66",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b20e66/1e657a8e23e1ec1f52032bc68d5403cea50bc003.html",
+   "sha256": "fc7c04b190d218b7c81e9f174a96ef7fa7a236e00881dc5e8812263d22e1977b",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The HTML or SVG links share the ACT site URL."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/fcdd27815e78ba3f3e7420cf1a6b503fd2e610c5.html",
+   "sha256": "19d5ceea4cc4c14016866d07a3c7f135f73bce1bee12df2adbed7fbe915e05f6",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The paragraph after the chapter links lacks a content landmark."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/8194fbeb6a60fa3b6484916de2eee4e9978d9521.html",
+   "sha256": "35804946e9267fe9d1821a03ef8ac9a1d0052dabe5d84f5ff20101313b6e6d8d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The main region is hidden from the accessibility tree."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/6857e600eac289c0c62a895c37587a2a929b057a.html",
+   "sha256": "370111e8bbf9a38f216e184b4b9eb3e64ce9fbe2fcd258951a12dc6d80b98208",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A main landmark begins with chapter content."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/9eb0cf411e23f4457a013123e3066e2bfa4652da.html",
+   "sha256": "52ca4e676c6c875b202f8eec79450d50b9a7644a51df40bd4b3f735133d3ee4f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A main landmark begins with chapter content."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/4f112d2707661d579bb0e364ef6241ea6217d3e8.html",
+   "sha256": "60cf3b0c50da4e97a9f96dc4cf3e3f71dc8d290f2b4bdcc90c85e28fe10ca930",
+   "initial": {
+    "outcome": "passed",
+    "observation": "There is no repeated block before the paragraph."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/ecc29b73e37b6a125b3fd9767068dcaa368d467a.svg",
+   "sha256": "68dd5a7357c1a36079c198b6b6b14d127333b9c79d98a09bac0483c2c509befc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The document is not HTML."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/2ae36916d2c4679dcfc4707d92f1fc2279972c12.html",
+   "sha256": "749972b0e857e6ca800a8d874bf9a3400329bede0813fe3ed86035e514314c48",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The paragraph after the chapter links lacks a content landmark."
+   }
+  },
+  {
+   "rule": "b40fd1",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b40fd1/1f5a04fcf51ccae18f823604bb35cf6968bd763d.html",
+   "sha256": "d2710a577dfb8cc84fb1dc9f1bbe8b4b7f0a40bd57f9cf98425cb3e9c770077d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A main landmark begins with chapter content."
+   }
+  },
+  {
+   "rule": "c249d5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c249d5/5f2b3006260d42e4b1ecab252e13a3cf6dcaa151.html",
+   "sha256": "042245eb8bfe350f1b99159b5fbb2b30952d6690298d0cc24d562454f8466cf5",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The checkbox gates the orientation or motion handler."
+   }
+  },
+  {
+   "rule": "c249d5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c249d5/0c6bdb9bd6aa5ccc33b456cd8ca3ad6407ae7f2e.html",
+   "sha256": "118a009650501d258ca507e746cfcdab460f9f089c7d9d2fb6d7d5ef93d71d18",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No motion-driven change is displayed."
+   },
+   "revision": {
+    "outcome": "passed",
+    "observation": "The orientation event is registered but changes only a counter, so disabling the content change is unnecessary."
+   }
+  },
+  {
+   "rule": "c249d5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c249d5/2694ab357e8e65b63d04049518396248d45b8091.html",
+   "sha256": "136524409d0137f2366f482e6aaabf69b600800d7648490de91ef94205c56772",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No motion-driven change is displayed."
+   }
+  },
+  {
+   "rule": "c249d5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c249d5/69ccd16f145617a2c1a8c1988e65730dab3309d0.html",
+   "sha256": "2f874de6b43ca8daedb6aa32793c677c237d92ca87c6217c980530c476e9721d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The checkbox gates the orientation or motion handler."
+   }
+  },
+  {
+   "rule": "c249d5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c249d5/86eae98d063a0e3c7ed92d2708b1c8e29ae3e8e9.html",
+   "sha256": "c276344867c429705b481c84d4ea7a507196a04cda882c4c36765566a3667017",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The orientation handler changes the slider with no disable mechanism."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/91f5189004dff8c702eefb7214486bd18868fee1.html",
+   "sha256": "0de1aa95d234f8fe4acda142dfe0c4b459c54e99712f346488e417d00e59ee21",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is audible or hidden."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/481e55b81376491b363aab5c622e58fe6b63bace.html",
+   "sha256": "235c133cb24a014521f5fe67d122909d69e9b12970bb8609edca9e41d3ffa153",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The keyboard text identifies the clip as a video alternative."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/ce350e33e78f587703aa35b78fa319b9efe9291d.html",
+   "sha256": "262dfc9b866fbce6adfdf5730506552b400962b4f0a716976c33edc381bae353",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed paragraph describes the rabbit sequence."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/91f0cca7d0cc5c6a757f72dbeed84bcc1b79625b.html",
+   "sha256": "ad02a2f838812423efd889733ccefd7f848786f0a3d77c48ab0915d85226884d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The timed descriptions provide an alternative to the silent visuals."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "The descriptions file contains timed text only. The player supplies no speech rendering for it and no other qualifying alternative."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/0f884e5935b0e6b1bd809d550738772e32f439c5.html",
+   "sha256": "af592e6b662dd8c60abd5edc809043ac5b41947d5f6ba1c2704c6bcb90824c7e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The preceding paragraph lacks the alternative label and omits visual details."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/dc2a0bf420d21c386d9a7027a888276c07271988.html",
+   "sha256": "b8305ff3ce9792ee064fcfc6526f67cc571de928c8a1b6df392a32ec56210fe1",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is audible or hidden."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/5ed3a98f771c2069c1d4581ff5f85cc38d9b5ec0.html",
+   "sha256": "d0d84c35a44d60938ba539fb9d783c0aa08c81a435364cb11631eaf6b798c624",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked description names the wrong animal."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/2e9bff37ba69e76a995b6339748eaad2f7a30aca.html",
+   "sha256": "dc21dd64e00be99745fbbcac390ca15e035714156b8e87247de0576abc3d75d5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "c3232f",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c3232f/634bb07611c5d126e49caf4bfce8b6d50c872fce.html",
+   "sha256": "f3e4902b231740e9e8f82e6939992d9b1409086f36b9e1945b8ca43028d605c5",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/91f5189004dff8c702eefb7214486bd18868fee1.html",
+   "sha256": "0de1aa95d234f8fe4acda142dfe0c4b459c54e99712f346488e417d00e59ee21",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The keyboard video is labeled as an alternative to its accompanying explanation."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/1b605662e74aa7411e29dc56dfa4530efe95ae67.html",
+   "sha256": "1b0568bd0a7d4fedf7d752eb0a2df4c5f85afd720ee31f6f467dfcae372cfa3d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or silent."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/92f8362bf7b6778410dd0a0f660918794c85df27.html",
+   "sha256": "39e39c0981ef353bd2039a079eb7296cda787415b822cde54fc7c6e0ebb0627e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A timed descriptions track describes the rabbit."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "The descriptions file contains timed text only. The player supplies no speech rendering for it and no other qualifying alternative."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/4095c53d7b6550e5af6a9edf43ec7c803bc1e462.html",
+   "sha256": "3f18804a525769d9152291cc0143f825f5afb88342570101288908cfc42fb4eb",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/366b3437e37e58175a9edba0ce28a37e25d82902.html",
+   "sha256": "4c040fd706aee1db5ab8dab528d9506cf6ab6ca6087eb6cce27a1053906d3c5e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The linked text describes the wrong animal."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/4b86a2baaa324f721a4bf646b87993be599b82a1.html",
+   "sha256": "5b307bc698cd4e71e7cb59a148c01b0503cb90f96d0722ab8569bdfe9c81bd90",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The shortened keyboard text omits information and there is no corresponding track."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/5168368fb6d8cc4ea41b679e312c84e283baea9f.html",
+   "sha256": "8adb8cb8d70fb08751ac5f600746320b1eff4ed6c917ae8e7c68ed0ecb6f779f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The linked transcript describes the rabbit movements."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/830584542b47beaac2df52e84ceff7530be043fb.html",
+   "sha256": "b8879256b46e7420da64abd3285b9e0b1dd0e3b6859a8d8d92e0b13264ee6401",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "c5a4ea",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c5a4ea/8664da01669e891e6f0aa73cd85e71277961cc4c.html",
+   "sha256": "befe655f98ae3e26edacf5093bd8dcc98bb9d83052736f484bf86ff1a9641cb7",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or silent."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/649946098faf6f36b8232ea74fc3bae3cf8997e7.html",
+   "sha256": "0285f3275600f2040bcb8272e78d3eb79e7803e059e55b964500cec216e65714",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Offscreen headings leave two visible sets of Name and Street fields without distinguishing context."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/2f1d964151ff5269a6027371956ee3b4a4a23fe7.html",
+   "sha256": "03dcc6d73053f520329509d23ae91255129f055ba4002dd07a2ebb12ee3edd20",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Only Go is visible. The search term is hidden."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/3ee841b7513a315f4f5161893d1333386f0f1d21.html",
+   "sha256": "0a5678f060cfccaf21afdd81138682f3f25026f0ac4b41a394f85c8b353ef3ef",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Info gives no indication that a date of birth is required."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/b0b11b83ebfd0d8ce9d2261ad4efe2a738fa670b.html",
+   "sha256": "26526f7fdd7f2dfbc13a7f1ae64ea39fcd01254d3b97ec0113ec582a7a5a8ef2",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The Shipping and Billing headings distinguish the repeated names and streets."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/081e784ed9c1c5f96f02cf04c07b7d861cf3f9af.html",
+   "sha256": "33305bb96607da126a1d6cf2ec33aa300d9428f54a568a2d5cc330a9db609601",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Date of birth identifies the date requested."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/181fba1970041478bf4466ea3e16cb82178404d1.html",
+   "sha256": "337a3c7b432c49a7829ef046b94745346c37dc46dd38fecaf9a93b171b99f9ba",
+   "initial": {
+    "outcome": "passed",
+    "observation": "First name identifies the given-name input."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/1d7c2f68ba65c3d81cb8a858f52be30d48a296c3.html",
+   "sha256": "5faf3e921e1433ca88b7f0cc6ea05bd5d00cfbf5204839c42f03b0578cf2b9a4",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The label points to a paragraph, not a field."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/886f79117b8bf284c124c689233842e81b7cf2e9.html",
+   "sha256": "64c4516a546ee21ee12a1269a5d68375962a03e45af69ed6898bb9b110af94df",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Shipping and Name jointly identify the field."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/fa5104f9bd07fe52813d7e511c3cc87c4c1cf232.html",
+   "sha256": "82cefa77479f8ff680679dc6ac902dd2273ce58e71388c9c6f0b2ad71867b6d4",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Menu does not identify a given-name input."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/e3debccdca560d85dc223b86e9355db89b505350.html",
+   "sha256": "9c69b99cc39984385c2d9cff85cd36716b1010d94ed35f13f7c9f38a6715411c",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The input is positioned outside the visible area."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/a83b1482ac89fb3906b839092f6118525d868967.html",
+   "sha256": "a713b3da5758fb21c8f145d55877cdf3427979e083aa617ee9e72e040b4b8922",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The associated label is offscreen. The other label has no programmatic association."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/1a9ad651245309194777d426823bbd4ad9aade7a.html",
+   "sha256": "b4eaff7539cf0ec290a45ff251529d1225393a619071c020723b5b5bbb152c3e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "First name identifies the given-name input."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/39a5a085f5d5455d67ba73e192d936b2fc9b366e.html",
+   "sha256": "d9355e1970b84d0dc9aaf1e70f2e814dd3827bbdebea9a8288781a6ea74fcbe0",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The referenced label remains visually readable as First name despite aria-hidden."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/6b256544fb761a04ec863859b1fe5a5c84d096af.html",
+   "sha256": "e1a2847da3879317aa709d2e1e1bbd601990157a0742fb75d6c585dd2e734335",
+   "initial": {
+    "outcome": "passed",
+    "observation": "First name identifies the given-name input."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/1e52060759a535934176a5a981446066aad6b31f.html",
+   "sha256": "f8020128e3ecdbb9ecbaa1ad6a927070c8680c6ee09cfd93972ead5d7e87bb06",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Menu does not identify a given-name input."
+   }
+  },
+  {
+   "rule": "cc0f0a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cc0f0a/9b967559ff2691dc30436766f53feea55447b348.html",
+   "sha256": "fd322763acad4009c0f0373ef0d839d66b57e5a6d9ca10629a1d146f8cd807f5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Menu does not identify a given-name input."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/7fdb66e34b6c6b106fd371183e682721c3735031.html",
+   "sha256": "1b21ce5381dd44f8aeb1f9634a15f662332fbb772ed676e0f97a126a27fc4152",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/55a6cc3efc35180844d75a9f207b456373b1435c.html",
+   "sha256": "23061eb51775db8424aa65c9f5186151d2e973b7aa1d2a07f80176ed0cd739db",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The link changes chapters and no mechanism reaches the passage after the book information."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/1d5d46b8e4ca30cf0683a417dc4edd57887b9889.html",
+   "sha256": "27c84bd553b7306376537f4cd9a9bef0e8acad148b43dc5bb5b4d509c52d6adc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/fa30de1d9c2d3a313f7f18bc4e2cf6843ea10a89.html",
+   "sha256": "38df44ae876e3f9c0f12edada0c34b06aaae7f1f9d8fcbd4f73c05b016999067",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The toggle or hide control removes the repeated navigation."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/235a899f291a8dbcd536b439728c2af509c8f1d6.html",
+   "sha256": "4e85c12d8e09531bc00fe74a323e330227402b2eff2f88b86a082a2315602652",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/9eb0cf411e23f4457a013123e3066e2bfa4652da.html",
+   "sha256": "52ca4e676c6c875b202f8eec79450d50b9a7644a51df40bd4b3f735133d3ee4f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A main landmark begins at chapter content."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/ac55a162907e372577bb09a3fbebf252aea90e64.html",
+   "sha256": "636f68e8dfe8dc08b941e1b9a6386180c5969241ebfd45ba36276619e9612650",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/ecc29b73e37b6a125b3fd9767068dcaa368d467a.svg",
+   "sha256": "68dd5a7357c1a36079c198b6b6b14d127333b9c79d98a09bac0483c2c509befc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "This fixture is not an HTML page."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/f937af9c794522e5f421d5cfc3937d34fad2a9e7.html",
+   "sha256": "ad3810fada9a31256a1c78e0f54ceb59eeada712609b75505a16953a970e3085",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The toggle or hide control removes the repeated navigation."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/36f679b6844299beda3f720e0d94cabdcfa122ba.html",
+   "sha256": "ae57bd6bb6e3783d070c1c00a6e3ae3e2b7a35bd67859350c8b47c9c373c2a86",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter heading supports bypassing the navigation."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/758c009716931b1a14a1215eda5d4f9d72135aaa.html",
+   "sha256": "c5e2b1ef8ed0b9aa37db8c6fd53a47c92853ab1b04f10d7713aa51afe03b28c9",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/07c0b535c3c68a3deeb9fde43c4ba5aca09fb94e.html",
+   "sha256": "d2cf20ec545b59dc6049643ed75e2d71b2f56fd3346f04ea8f82f033c2927bfc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/c039d5c0794751aa5944724b45df214c0e8cc827.html",
+   "sha256": "d407a8af78df578638c2a7095165172ce8acdf6a85aef28b644a1048301c9f2d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The chapter passage precedes the repeated material."
+   }
+  },
+  {
+   "rule": "cf77f2",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cf77f2/1c8d17ef6a69be1bbc5b28f432d2b7192e0f65c9.html",
+   "sha256": "e4a0d68d8169adcdc2b9ca1e419a91505043cf89eed4005de8bb3cb8c09c4c74",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A navigation instrument bypasses repeated material."
+   }
+  },
+  {
+   "rule": "d7ba54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d7ba54/58393298a3a4c89033f09be47ec2aefb45be193e.html",
+   "sha256": "02197a53ea7d1d0919bbc39e22d7086533e1325a69cd2d8abcb42d6acdefac80",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or already audible."
+   }
+  },
+  {
+   "rule": "d7ba54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d7ba54/8664da01669e891e6f0aa73cd85e71277961cc4c.html",
+   "sha256": "befe655f98ae3e26edacf5093bd8dcc98bb9d83052736f484bf86ff1a9641cb7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No audio alternative accompanies the silent rabbit clip."
+   }
+  },
+  {
+   "rule": "d7ba54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d7ba54/2e9bff37ba69e76a995b6339748eaad2f7a30aca.html",
+   "sha256": "dc21dd64e00be99745fbbcac390ca15e035714156b8e87247de0576abc3d75d5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The spoken description names a dog while the film shows a rabbit."
+   }
+  },
+  {
+   "rule": "d7ba54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d7ba54/634bb07611c5d126e49caf4bfce8b6d50c872fce.html",
+   "sha256": "f3e4902b231740e9e8f82e6939992d9b1409086f36b9e1945b8ca43028d605c5",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The audio describes the rabbit emerging, stretching and walking."
+   }
+  },
+  {
+   "rule": "d7ba54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d7ba54/b0ac8ea6b081f130102db50c239cc7e44ea47ec8.html",
+   "sha256": "fba901e0ee62140e983804e1b6f0b92b8b91f78059946b6c00eb8393db81d1ca",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The player is hidden or already audible."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/7162304a7c27feed90f68fdf4587c94cb47dd300.html",
+   "sha256": "0dd012acce76ce9e4bbd91e231f14dede4aee45625b2a1bdf4d72793b599a3a2",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No exposed playable audio element is available."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/ef13bb60f3547081df4e6e0e668ef5497644a734.html",
+   "sha256": "5687ffb97da02ff26c30586073547e1c58795339b3f6da92ab2e8aa2e0ee93b3",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The source text is not displayed."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/fae177d6e342bce9e0b7ea3dad353d4253bd4e67.html",
+   "sha256": "576e9a5fd07726f678c4e8a1df2137d50a8f67264164b12a70ad78c56ec38781",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed moon speech passage supplies the audio information."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/97850b2083474a9c7b9585c2a1cb16b85b370032.html",
+   "sha256": "634afda354ca0379482a536ca27c2632635ca40ce7f348ee7766eee913ac4af2",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The paragraph substitutes a trip to the North Pole for the moon mission."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/1c9dada7fa918fd9cffdd6d4c3443107aee373f5.html",
+   "sha256": "817097917127171fbb54cb0bbec70fe6534f4456c78f2e9f63bcae71f0555338",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No exposed playable audio element is available."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/dedfb667190bd564527247550565cdea8ccefd3f.html",
+   "sha256": "919848541df8483db405c48e31a571c46fa2d1e11a5f77813113d9894987d30e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed moon speech passage supplies the audio information."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/85c98d1402dbc9c68ace2fbf5f063d145b8e5bd7.html",
+   "sha256": "953b73d9dfb5f2b9f9f97db527466b77291753e08dcde56cf25ef32ee5e8f633",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The exposed moon speech passage supplies the audio information."
+   }
+  },
+  {
+   "rule": "e7aa44",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e7aa44/eba170767ac1de0092d33a9bee2c0ecf2ebdfd46.html",
+   "sha256": "e4e1e2d52e2f840aaa64e7f8adea072a075efe43f735d187ea0b396d926b32ff",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No exposed playable audio element is available."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/5e61a02512d3de1b3b0c3f32b4f6c30634108e29.html",
+   "sha256": "02725df62c8b7d2be2b7456500d3a17c777fd62ba30bed59a7a6525d713917c3",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image or graphic has an exposed text name."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/41452bcdbcb440d3f741c74fcc885a93c68d63ce.html",
+   "sha256": "107ef040b75f72429a185be2f3707458c8866e21f73b116c3702137516eb2d57",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image or graphic has an exposed text name."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/395965215132ccf7f66c0c464c12bd48f416b1ca.html",
+   "sha256": "158be81c50bc5daacabcbe8cf3de3c38ee7a75ee8eba44bc4f03e648f81104e4",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The greeting already communicates the occasion. The accompanying decoration adds no instruction."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/2a5ee04e97e798e6e08c3afb92f3b44d49ac13fa.html",
+   "sha256": "176b11fca7e689855863f9ed6b74e81dd55c08518d7b2f7e882cc43e9a83d453",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The greeting already communicates the occasion. The accompanying decoration adds no instruction."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/5d0c52f3b06b60f712efaa08eb6947f18494c241.html",
+   "sha256": "3a5eaa4226c2e4426d05d634ef83716d6de563313e86920b4da2c8affa402c28",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The ignored W3C logo identifies an organization without adjacent equivalent text."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/9554e68de401c2912fd4895b6c062cd5ec2734b2.html",
+   "sha256": "3ceb7096c9e25018b1f4ae68b08afd9138fa90cf0d9e9522eeaf0ad81187043b",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The greeting already communicates the occasion. The accompanying decoration adds no instruction."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/410778b7d0c30044bfafed29789220f4b7ca98f1.html",
+   "sha256": "573b2c325bbd3101e446aed3659d4f561d98ee6226ac5aa99f45507690bccc31",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image is offscreen or not displayed."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/0d0061ffdf406f0d9b21aaa00f5d557e4137e0b2.html",
+   "sha256": "6957a2a2549a1365bc79ffa77ccf3cd98adbd27d87aed6e122f51e387e2a26a5",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The unnamed graphic supplies the logo under discussion."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/5b2b8357b761ba5ad2753c322f3120442b0b8ab8.html",
+   "sha256": "6a6368ec6c7808a2a09fa604dcb665eb583bf9b341001074c904adf91d3cee9f",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image or graphic has an exposed text name."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/9f5f3718830124266a4866dc42f539a5a03e37e5.html",
+   "sha256": "6d4eca3ea0805dbcd5220a160ac7a3c6703e2001e1892a96b553bfaf9220709f",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "A named link already identifies the graphic."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/918a4aecd343530c1d3d2160b4015a74a5ad55f7.html",
+   "sha256": "6e19c9a45d6cc51332dcc7d58e7391aefbbfe0f9cb54598a86b541be57ac289f",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The blank canvas draws nothing."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/ebd0080bacb8debc7ad069072240657df38c3e2c.html",
+   "sha256": "7584ee381218aabbb681a51d0e9de1299350de0b2a8cf157c429b9c11bed520a",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image or graphic has an exposed text name."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/57982b4d5dad90f3f2c06d5e0233694c46842bd0.html",
+   "sha256": "770c9c6ef1eb5974b8d161d345b7cfa2234453968660f1022ce663a4471f1590",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The greeting already communicates the occasion. The accompanying decoration adds no instruction."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/59911c86fd770ba2c98dc1c669f9003c2c7e71ac.html",
+   "sha256": "9446e61211e543e81827239ff0f1642cd54567cb961526bb63de20cfc26138db",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The greeting already communicates the occasion. The accompanying decoration adds no instruction."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/9ff50232e74195770418bcfb23c1508dfcef639a.html",
+   "sha256": "967d77aec9bedd7f428e0bcb3022c9739e72c4456e4ae9bfb7bfaf7448ed0b88",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The ignored W3C logo identifies an organization without adjacent equivalent text."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/6d108d00cc7a54f66547f02d7e7606342b11f801.html",
+   "sha256": "b54cabfcd8930050c974154d4b445fa98021900323601970871bb560aa11d89f",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The canvas draws ACT Rules lettering without an exposed name."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/f9c84eeeb2ab4f07802f2739786dfda1d8f974a0.html",
+   "sha256": "c12f51603c0958efe58f38f036c49fd44495d520d6e0d691361bc4317210b23a",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The image is offscreen or not displayed."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/e5b8fa7ab66409e7b52b335a8b6aebe11fd78635.html",
+   "sha256": "c3f7b79c3bacbf6e92d1daade6048cad2acc7e811ee0fc67b778392a53877575",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The ignored W3C logo identifies an organization without adjacent equivalent text."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/a09270ba161c0259b258844551e94c40cdd6b52e.html",
+   "sha256": "d553a5fa037185a0541a86525a4a742aad9a76e4062a66c4d25c544c0d245b25",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "There is only a CSS background or no loaded image."
+   }
+  },
+  {
+   "rule": "e88epe",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e88epe/8ff1c1f8ce6c58b66365fd70f6828a89527874e3.html",
+   "sha256": "f6cfb8ef449c274ccff52bec908c73e375dcbf8b084c389782ebdd574c511ad5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "There is only a CSS background or no loaded image."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/67da88481f2c979c57d48e085146a39938d6221a.html",
+   "sha256": "10811a6b3998eab0084b298556722b67a05f96bfdf7732ed75ffd87d8948dacf",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No timed captions or labeled alternative text accompany the narration."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/13431678b898bf6d148b326375b719f4234cb741.html",
+   "sha256": "446d724c6b3230a08454161060e388372b705c2686325addfbdd27ef1a2afa38",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is hidden or silent."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/4b86a2baaa324f721a4bf646b87993be599b82a1.html",
+   "sha256": "5b307bc698cd4e71e7cb59a148c01b0503cb90f96d0722ab8569bdfe9c81bd90",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The abbreviated text omits information and no captions are supplied."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/9f640c8743b6ebee3942fc833f106984b5ee49bb.html",
+   "sha256": "5e4752ce88eb01134b52c5f40b36d39a3a4e2115e1fb33e8376619d2bcab949a",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The keyboard clip has a timed caption file."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/4663502bcb6da984af2f46bbc105cb5b70d5a2b2.html",
+   "sha256": "98da97d07df8347b2a94bb99a725f5a22f3ad31e71baaa1652cc98d3bfdf65e2",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is hidden or silent."
+   }
+  },
+  {
+   "rule": "eac66b",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/eac66b/47dd719ce35a9aef8dddd58fc3b1c08956d92889.html",
+   "sha256": "aff2854327e2481d9a982d10f69f18f2cb06aba1b914ec723d1d60457980771f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The visible explanation identifies the video as its alternative."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/ab24c77ed9daefc8fa1650aedf0d1c6438460243.html",
+   "sha256": "2b1872dc71bd9c362fb839332efd74f8632f9961d73af0da708502cd6a978dab",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The documented Control plus M handler releases the cycle."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/7dcc4ae00712889d448ecbcba200e032dca59bf0.html",
+   "sha256": "32cbbc7ada183e03dc5a949e0ab8bb89fbc310a694f96a60f865e8e7f1eb5212",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The documented Control plus M handler releases the cycle."
+   },
+   "revision": {
+    "outcome": "failed",
+    "observation": "The shortcut works in the handler but neither button presents help for discovering it."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/62fd24e73ea55f55ad45de392128a816a6f03526.html",
+   "sha256": "86ea11f7ff184acdb1fb10699bcc77b66cb6cbe89c9302607dd99907462e5513",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The advertised shortcut lacks a working handler."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/8fba3918b361f251dab4c19bec8eddc5624218ee.html",
+   "sha256": "89bb9a593283574efdae974b3958d84e5238e3843380488d9da080b1c4f381bf",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Go to the next element does not explain the required key combination."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/b20beca9dd7d487092cafcabce8c2b194896bc47.html",
+   "sha256": "a2b016dd246582a12405f075c831874d5d02eebfb93d697cfb859445efe2048f",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Standard navigation is available."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/b92b5214d2b2214b89fb9812b389536759701790.html",
+   "sha256": "acbacb0e08769df2f41a482b12955e01c1719318c4323d8999abf1a5b32abe12",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The documented Control plus M handler releases the cycle."
+   }
+  },
+  {
+   "rule": "ebe86a",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ebe86a/e3902f01b8589702925be6d97f9542895ef3c76d.html",
+   "sha256": "f5914d3115579cca82bb6187d05954eba19bd003367bbc84252a68fa151d077d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The escape handler lacks instructions."
+   },
+   "revision": {
+    "outcome": "passed",
+    "observation": "The paragraph between the two buttons documents Control plus M and the key handler moves focus to the second link."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/ce350e33e78f587703aa35b78fa319b9efe9291d.html",
+   "sha256": "262dfc9b866fbce6adfdf5730506552b400962b4f0a716976c33edc381bae353",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The inline or linked paragraph describes the rabbit sequence."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/c2b01e0d7fd2bfa875d2f3395f57f831745f03de.html",
+   "sha256": "2a0ad4b16ff2471770ab5629cfe8db6542c1540da9b573c7c49b9f70dde6c139",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is audible or not displayed."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/6c6ed7e366a868cd4f7b7a9189d5c9d42a7860d3.html",
+   "sha256": "8eec920c27c9f477c489bac736dc2668914885b2792ab9fd6e0d5102e9ce0928",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The inline or linked paragraph describes the rabbit sequence."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/413a36ac05a2f6d50722a7614a86184c664053b4.html",
+   "sha256": "965334dba20de4e69fd0c24b84ee825008fae7fd558e72b34a9a9fdbdfec7c73",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip is audible or not displayed."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/ac32b9e640afcba4c833f893eeff61de9ca9b4a5.html",
+   "sha256": "b357a8569e316d0e5eee982a69579cc4076bab90b72a0d3bb3c32750dc5c8db0",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The displaced paragraph remains in the accessibility tree."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/85f2613e6d1b419d8677126efa09efb26f31c34e.html",
+   "sha256": "cf8be6aca403ab0967ffeb296396fb109428c289b37e18b4778af05181d8d248",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The description identifies a dog instead of the rabbit."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/5ed3a98f771c2069c1d4581ff5f85cc38d9b5ec0.html",
+   "sha256": "d0d84c35a44d60938ba539fb9d783c0aa08c81a435364cb11631eaf6b798c624",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The description identifies a dog instead of the rabbit."
+   }
+  },
+  {
+   "rule": "ee13b5",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ee13b5/75a78f5206ea6052ad6a133920c50d7ac7cd05d4.html",
+   "sha256": "da4d226bc18c151722b4e0905b9fa1041d860d9ab28ee07f451980baabf2fcac",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The paragraph is excluded by aria-hidden."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/9f538bf383d5cffaacb52ef47102b7b00ac9b5f4.html",
+   "sha256": "0d00b02d5e08ee8240e654d8955d03d411c3f31a4e18ccd427167e27a9b97699",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A pause control calls the updates toggle."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/a17f7d747d85f4a7e1f071b6278e7234e445ac13.html",
+   "sha256": "1db0ef96006339cbdd3b7be83097e4f448517c66042df0f92bf5c18133c952be",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A control changes the update frequency."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/49cc7da7458fa7eb1033fc6e0f12e4a6a6d70803.html",
+   "sha256": "76cc30cac0e0f34b1416d0a3cfb26105c2653a67f8833cb05a47b001870924fd",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only color changes, no automatic updates start, or the counter is alone."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/7e37318b6f7708dd98b0a86e72c501eeaf6ef721.html",
+   "sha256": "7eb5620c9c411aef8e4c6027d317424a089fde7ed20ca12a514a9d83b8ed0d52",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only color changes, no automatic updates start, or the counter is alone."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/337477ac8e969c4d134079babf891b0f1fd33eba.html",
+   "sha256": "9d6fccd3bba4c38595f4fe2d16538b71200b118d3a0d9a3263d6cfedba656cf1",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The hide control removes the changing content."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/8f0a05348afb0a218f3934157dad1b4d1673ea6a.html",
+   "sha256": "bf95806a4b4d1c81f18ea47c74fdb58001c2a61a7bad81b39775fc80ee6dbaf1",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The random number starts updating on load without a control."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/18adb94ce561c2d1f29dec32d91f3dd39a8e45b2.html",
+   "sha256": "c1c7224c382b60d36ad7738c2f94dc69176f867a65f4df61627d1bd1388fde2d",
+   "initial": {
+    "outcome": "passed",
+    "observation": "A pause control calls the updates toggle."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/37668beb45f00408309f73569e36e63dc9327620.html",
+   "sha256": "c3faf87ba64ef233a5913dabc3a6326a4ee7562c2cd639f894a4bccb86f51670",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only color changes, no automatic updates start, or the counter is alone."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/5345dc33f3218e816b0ef0ce8fd62985ef2a71ce.html",
+   "sha256": "d7e3be1dfca1f23ff707d7cb9725840ff541741fd90e26dc7131a00e045e8163",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only color changes, no automatic updates start, or the counter is alone."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/0d1564a1311c77d8693a9f839e1d752df501d441.html",
+   "sha256": "da89c81785d2faa8c238c6938e798ec8003fa48bb12810da257b90475945b128",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only color changes, no automatic updates start, or the counter is alone."
+   }
+  },
+  {
+   "rule": "efbfc7",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/efbfc7/fd32eba89caf3d650173b950eca075414f205494.html",
+   "sha256": "e3cc9b2c81c9d051e2040febb613843dc70d5b926930f4149b66d410c7a2f371",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The stop control calls the function that ends updates."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/107f5b9199edada98041895374e27e3c51fc6a3d.html",
+   "sha256": "1045e7546004303949e4426594226578f18f18f5999d11d84b60102586137084",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Captions are embedded in the presentation version of the clip."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/38d4f61c98b1fe90c7e9c3d3eddd8d82f0596b53.html",
+   "sha256": "2331d921c88f93cb3e6a6c9ca1cb27701e11b45fa871bf7ffb3d692c99a3668b",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is silent or hidden."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/85f831671b50b4472c1a08a9108612c5d39571c2.html",
+   "sha256": "410484ba01e0fdb1fce9fae1f9664f5f9afe0de7947edb8682a982b759ab9744",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The video is silent or hidden."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/7a21303822a22edb9384d8956b95bcfe0c01a1fb.html",
+   "sha256": "46a77bfa1ae3707422d0322b9118e6d1fc82067cc0350afc427e758991911397",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No synchronized captions are supplied. A separate paragraph cannot provide synchronization."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/a4bf1f36113b22a1c9d34d7155269b72cf5721fc.html",
+   "sha256": "76ade5a99b443a76dfe2605f39732026f382dc27542dbe4da996e10cb728d9e7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No synchronized captions are supplied. A separate paragraph cannot provide synchronization."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/80bae3524849f9516dfdcdb647ecc44c6d439ac3.html",
+   "sha256": "8ba224a49929abf70b953fea7625c1ba2d49529e70e1e63a18586a226d3ea1c7",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The timed caption file follows the keyboard narration."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/b489643151f44cfeda7ad8356c1e46893c3d962c.html",
+   "sha256": "9bf1d47fa3510b211b5472539983e4394cc2cf39883bd8aac0c81c3ca0e4cf48",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The caption reverses the roles of the computer and mouse."
+   }
+  },
+  {
+   "rule": "f51b46",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/f51b46/af732f8f4e215ef60d49f6ada1f513e8d9776aa1.html",
+   "sha256": "a785056c3e2278b5cc39319cf61294a77f65e78ae378ba49dba1864d7565ce71",
+   "initial": {
+    "outcome": "failed",
+    "observation": "No synchronized captions are supplied. A separate paragraph cannot provide synchronization."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/91f5189004dff8c702eefb7214486bd18868fee1.html",
+   "sha256": "0de1aa95d234f8fe4acda142dfe0c4b459c54e99712f346488e417d00e59ee21",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip has audible content or is hidden."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/410798f8a3fb14f6dd3f6a47c50f52d7bb7ff739.html",
+   "sha256": "1ab431c6249262ca94f4cd62705a0cd2719c165dbd7fa340b4452ac2cb118c70",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The clip has audible content or is hidden."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/481e55b81376491b363aab5c622e58fe6b63bace.html",
+   "sha256": "235c133cb24a014521f5fe67d122909d69e9b12970bb8609edca9e41d3ffa153",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The visible keyboard explanation explicitly introduces the silent captioned alternative."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/cc09b4256a230ce3b1c7992316e2adb405f88de6.html",
+   "sha256": "64411e350f231e2176af044296fe4bf91a9b0565705b49d85ad59c0d8d804f3a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The main explanation is hidden or abbreviated."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/095d586472a567660c95d2954f9fc65275c159fe.html",
+   "sha256": "953ac45dd2aec4c5905127a5f34b77e527b00fea2472f7f430a6f4b39726f2a8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The main explanation is hidden or abbreviated."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/0f884e5935b0e6b1bd809d550738772e32f439c5.html",
+   "sha256": "af592e6b662dd8c60abd5edc809043ac5b41947d5f6ba1c2704c6bcb90824c7e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The alternative announcement is absent or hidden."
+   }
+  },
+  {
+   "rule": "fd26cf",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd26cf/10ce0d34bb2e94f7cf3551d566d10e8f5e21c9f3.html",
+   "sha256": "ef0d75ecda19ac3f7eee6dfb21d9f4a32343959b4f1f6feb5cd368c0e260f642",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The alternative announcement is absent or hidden."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/ef75d42424140b163d7939aacc6a80c8dbc8816a.html",
+   "sha256": "09b02cfe79cbf1a0342897b2b041dc2e27e91e7e1e5c1ebb3a60be71fca604df",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visual cues distinguish chat and telephone destinations while the links share a contact name."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/547d69dca1d88658ee7036136b8cd29e05a28823.html",
+   "sha256": "0ef537b917286886544eabeb804e839fc6154c8a432f24312e04ff32ff4b80d8",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Neither item exposes link semantics."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/e0d32d9583b2b545ca76295cff78e016a44854b6.html",
+   "sha256": "17d25acc8cb3a05a0fa792adbc1327e7712d345e53d9c8599d3a5a1fc4a5035f",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Matching names lead to the index or equivalent content."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/0c9cee5afaadc35a08ce533448f02b50d6526eda.html",
+   "sha256": "1d5789efe50d20fc078bcd761024f8ea3244dc4d9fd69070fcd6a121ec6cf62c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both links resolve to the ACT site."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/a799c111fc2dd2b2e6dade9bf227790d8cb33f68.html",
+   "sha256": "2a66e763c5e901f97714f6f048ec11fa6d354fb7cb4dea01f4cd7b68d8887625",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Matching names lead to the index or equivalent content."
+   },
+   "revision": {
+    "outcome": "inapplicable",
+    "observation": "The two separate block containers establish distinct contexts even though the prose is repeated."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/91abed1247fb6c9314457a6738343493056fe3bb.html",
+   "sha256": "4031173a79cc16b8038fcec52073e40c05b12a40ced8159a9ae4b8a07e82c007",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Matching names lead to the index or equivalent content."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/dddcd76a61f61fa6652f847b66cd77fdcf7724cf.html",
+   "sha256": "4b7cb93160af7aed9f9265705bc467d8d34e3c458e3ba4a892b9417629192591",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visual cues distinguish chat and telephone destinations while the links share a contact name."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/19d5c2888e4434b3e0fb2d9ea5818808e8380422.html",
+   "sha256": "5659f552963c79f20a0aca13198515501c5f991caa7320224cc47e750ce89ed4",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both destinations offer the same telephone contact."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/228c0a3d78557fb48a855d6733d50848a86f0d62.html",
+   "sha256": "63faf7053275051489425a41f919cab239618314236a7f860a79ff0b39e002f2",
+   "initial": {
+    "outcome": "passed",
+    "observation": "No visible distinction identifies the two different ACT destinations."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/0b01e772dff47d4fd971ca4cfda2a9810843c10a.html",
+   "sha256": "7b1a0e91f0f0ac3e91ec2d4ad7a4a2b398856e1fa06b51b150a78c3bf25dae1c",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The chat and phone icons distinguish different contact views under identical names."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/58087cbeb108ebf723ffc232c9996123a6eb168b.html",
+   "sha256": "7ec6dcfb2c180c58ad5f2d19cfe4f16c8c0c46ffd82fb74008c99f628af01fb8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The adjacent visual descriptions distinguish WAI and internationalization outside programmatic context."
+   },
+   "revision": {
+    "outcome": "inapplicable",
+    "observation": "Separate block containers give the two Read more links distinct contexts."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/3d342b4c04e69cdfaa26d6258275ec9807903d56.html",
+   "sha256": "a324a6e1834fc50ad292e0aa5ea2c3d5a9738b0550fba43bde780fb04b837080",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The list items provide different programmatic contexts."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/9abd9bcfa7c5eb5000df1bd7e72440c6233566a5.html",
+   "sha256": "a680d1e01b2c77e455060435f2b395fc6420119e7ba8f271b8aee3b36a180c59",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Only one link is exposed."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/8e6c190e0d2ba8f37707910bd1b984b6885ab548.html",
+   "sha256": "b74f196a3ad254b6f28e12773df0d0b927ec6add9ba72d96c85dc287f0af3545",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both destinations offer the same telephone contact."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/7ebe961dbb4fb0e259fc3bc98a8f048170b063af.html",
+   "sha256": "bf98a7855c52b144575a11f94dcb6fccde4ac8ad6fd263a3883c9c066aee365a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visual cues distinguish chat and telephone destinations while the links share a contact name."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/1379913f0770843f89d37ceaad3a63e36f07924e.html",
+   "sha256": "c0e861d22b281337a6b0c8a3425f1e70e44c803dc982ad8795d29ba8569835a6",
+   "initial": {
+    "outcome": "failed",
+    "observation": "An icon distinguishes the delayed redirect from the direct target."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/b55973d2f813b2fa7d0841202c13f65e41ca8823.html",
+   "sha256": "c10aaf383ab0651705fa7a37260c7b3227dd9c9254fc0bb34ead1f4ba9b4876e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both destinations offer the same telephone contact."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/4902c330569df88302c98581dcd6c1a449e72783.html",
+   "sha256": "c3c81a351459d72e84c3c1f251e2694e452af3607b233d6349f2cb21c3635b17",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The accessible names differ."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/9ceacbea5df44a14dc17df2089edb134f22decd3.html",
+   "sha256": "e35093c9e071f296cd934626965b4536f02abc062582cbe5c15f2adfc7359b5a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visual cues distinguish chat and telephone destinations while the links share a contact name."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/fb1e5016cd1630a2839dc7d70d503babd2ccfefc.html",
+   "sha256": "e67b4153de42dc747e200244d3c004bce0d31bf0ae5cea8d3e33a5106dd2a279",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Both scripted links open the same university page."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/8dc58c481c594488a331cd267974a324b97c9c98.html",
+   "sha256": "eab205410cb93c3262235a2ce8799be9a4194ec6f4f9d42ade9e983e404fd85c",
+   "initial": {
+    "outcome": "failed",
+    "observation": "Separate paragraphs provide visual distinctions outside the two link contexts."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/c6927fede2d5da439b2d346f39d2ec8980212b31.html",
+   "sha256": "f409bc45e372388572a8e5f10262762c9b72f7577bc6d404c0806e7e023beb96",
+   "initial": {
+    "outcome": "passed",
+    "observation": "Matching names lead to the index or equivalent content."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/f92350be3a294ad1a41de6d7202f09bdd4e5d6c0.html",
+   "sha256": "f6e9a6a3f7ee066565c85ff59c299d68ad675942e46dd67868200913a782dd5a",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The visual cues distinguish chat and telephone destinations while the links share a contact name."
+   }
+  },
+  {
+   "rule": "fd3a94",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/fd3a94/ea07736554f372e47c098f3cb946d0bbbbd22d82.html",
+   "sha256": "fbcf569a4d99b8a065b7b540298e7695a9756cbb617244c0f1f243a5ef935b23",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Neither item exposes link semantics."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/c1666b2c31c9d1744fc630a19ffb78bdff741fcb.html",
+   "sha256": "211c2f01fb2ef9d14b0a8d3c2e793095674ae8c12f0732a0ea39e92252c9d0d9",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The plus shortcut is scoped to focus."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/25d6f835f76fe661574145391bb1286b063a5c84.html",
+   "sha256": "39f922fb4aa8ba238df55c01e381902bb73bf595de8a5f313a617092f2a6e28e",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Control is required or the key is Escape."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/5eb51f191548caa164fc474a272f511493bd7b9c.html",
+   "sha256": "6397d856eec7acae434d960093b2ac99ba2d1e3da0449900b4131e24845a5497",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The shortcut can be disabled by checkbox."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/8b11ae88e8b977839b56670eed8f1ff3ebae0fef.html",
+   "sha256": "7d991613a28379b234c09a3be6f348eaaa06a98ca779d88b759d53739478ced2",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The modifier controls let the user require Control for each printable binding."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/bd5c8ee943fe77cf5cd46ce0e810bd949b537050.html",
+   "sha256": "84830769218eea104c49a8fb9212993567d033d2c5495b926872dc88b5b82585",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The generic modal opener gives no indication that it leads to shortcut settings."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/73674bac916a769bcaeea593a84559a4559d5b9e.html",
+   "sha256": "90c0f609020406e92c5993060f3ae1de7877d53782c4db0a0d32acaa4d6b91ac",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The settings opener leads to disable and remap controls."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/1370e47918de81be8896117540364bc18930eef4.html",
+   "sha256": "91eeaca773792508bf1231db354f89ea7ab50d919a01026a8d513969606d27ae",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The modifier controls let the user require Control for each printable binding."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/5824a1b3c92824e9ac93f1ca91e743deb6ca795e.html",
+   "sha256": "9d3565ed654dec0c22116f30c04e3262e6596bc7d7883703c8bec50e9a7fbe30",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The global plus handler has no remapping or disable mechanism."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/42e3322c82511e8b5df7ced0de580da73d48cee3.html",
+   "sha256": "debfeddf80f11ef9a1b8c3417d0d81466e85f877c4c7958db5af4d1d8b4b1215",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The modifier controls let the user require Control for each printable binding."
+   }
+  },
+  {
+   "rule": "ffbc54",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffbc54/7310b8cc841e92ccd85c6cf2899a460290da881f.html",
+   "sha256": "fc648c77d1ec62b36c40eea4f24e11905ef8bb38e97384b17b44a5a28c747ecc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "Control is required or the key is Escape."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/61c507e0aab456cce20538400fc1067be37953a0.html",
+   "sha256": "0062331d114cd88929078aff0671fa4f1336723c75d5405663d59663d4151138",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The ambiguous quotation supports the assigned reading in context."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/ec40c0a032b11cabc03d71b6884ab9b85ee160ad.html",
+   "sha256": "219a132a1e11b12c417921f149fcffc473456a7ed349a211fc1d47174cff964e",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The Dutch quotation is marked Dutch."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/5532e66ea71ed1f352f9911e224cbf290c7cc8e6.html",
+   "sha256": "23fb3c71feb849017ab9e2fa0a20e9a5d241190f6c3e1279a71f01bc3a11ef3c",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The image alternative is English and the greeting French."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/9fa4aaa2575cccf2f83db23b8a66a584cee96486.html",
+   "sha256": "2aea9a621bb86744ba9000b5f11fabe96c32aab79d19c9d7fc3432b64a787052",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No eligible nonempty language-bearing HTML body text."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/5b88bdc5f7d936eaa1fdd2f5f8fdd4022548d5ac.html",
+   "sha256": "2ff21b7ab7061e4bec4c5441354f6efede83380c0e7f63dd347430ff3fc328b9",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The Dutch quotation is marked French."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/d00a83015b309b51bebfc2c85f62488daec3a5d1.html",
+   "sha256": "4f51f1f29dfcc60c064006e1fc0d730adf152dfa48a62c79fcc876133f9628b8",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The English image alternative and French greeting have conflicting language tags."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/df9260fddb4d08ca0669bea363828d089b36317b.html",
+   "sha256": "585fe15d46477a93d5061764751928407cb5698ab8aae80fb59a67e4e116e622",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The nested English text is explicitly marked separately."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/ffcbd35493c91b4d8ee42c3a7fba9c2356144257.html",
+   "sha256": "5cda40d956bb2330e4c07458c4e35acb2b9745e1a934c568ea523db7b5a7419b",
+   "initial": {
+    "outcome": "failed",
+    "observation": "French is assigned to English explanation text."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/39063a3b4d2872cbadefc9e252d0492ba44ff74f.html",
+   "sha256": "613797d2d82313092c0f3db549385faf2a2f20acf5eab495eb97d454e5579a2d",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No eligible nonempty language-bearing HTML body text."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/53d05e6fdcc63ff61ef1e5ea8454eea318aa038a.html",
+   "sha256": "71f7e38a0a22d89a54b856da2c79a735c91951bbc86030557bbb16e5f4803189",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The ambiguous quotation supports the assigned reading in context."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/433bdbdd7078af3ebddd933a3b1352c2d162b224.svg",
+   "sha256": "721402f28d4a8eba78744eb36fbfcaa97628b6eb15104b145904b2233cfba2bf",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No eligible nonempty language-bearing HTML body text."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/895a754e85f4fbc8e11cea52295381f41eb384ca.html",
+   "sha256": "c71b96bcff9b2d5f12cb89fd91971d24e2605ffcdf6568f03571fbae0be5106d",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The image name is English in a French context."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/1aebc3e73c262d1417cfffd8c6e50cfb5fc37f82.html",
+   "sha256": "f14b2fd26d0f507c076e028c18d1129d3499b87dc2f05e15bc3a31455de20fc4",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No eligible nonempty language-bearing HTML body text."
+   }
+  },
+  {
+   "rule": "off6ek",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/off6ek/cc8b4db7f82f4095bc010311b00c73091e427302.html",
+   "sha256": "f912c7dfe6cf9d0810a485589bba547815c325f8b9ee48c2526c4ce365c57f35",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No eligible nonempty language-bearing HTML body text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/80e6225b051ac34c23c7c0ede7d28d426d1be084.html",
+   "sha256": "0924ad1f22a39c32626a895cea58d19edbfd7d453e0e672c4c10acf2f5a16fec",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The words can be read in either French or English without a unique language."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/1b73557d29073ecd327790ca1a6e343b4395b2ab.svg",
+   "sha256": "1b11fa3a7811d3f4e310393f1e346169c1fb27a0ba786a60b80feb807cd71d8c",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The root is SVG, lacks a usable page declaration or has no inherited page text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/0f73e7179e17f050380f0ea350d2551611820fd5.html",
+   "sha256": "326a2d799f0b1e27d0b921ed9bcfa17546f0adb738f82c41956f5ba3c46b1eec",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The root is SVG, lacks a usable page declaration or has no inherited page text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/b1a2ce0c3435765e96d31a3262f1ed8c1d92f817.html",
+   "sha256": "4080895de4fffa2c111c80adea7adfe10a7b618301f0ec057d5eea2b8ae8b854",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The ACT abstract is English rather than Danish."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/a67210a4d3e4db840309518c1ec557459b709206.html",
+   "sha256": "4dad0c1cb06ea1b097344fc2911fa5cbd6e1ac7473d0660efc1c2ea192b37bcb",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The root text or image alternative is English."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/cd7898c9fcd7d06565cd55393310c2600ffc070f.html",
+   "sha256": "560888fc6d1dcf147a566b876cffd2cdd165f1cfcee7b3bcaa03bc7735f01dcc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The root text or image alternative is English."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/96785fb73282803fa4ca791ffdc0c3bc46b90702.html",
+   "sha256": "6125900e83e4ebdadd19b4b35693e4faf060590fc300b39cd673d1fe79442f37",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The root text or image alternative is English."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/c4eaf50df4fa37f931374c74ac369a018b780ec6.html",
+   "sha256": "697a1f396d05e427a364c23277e89def4cdb55f74cb14fda3349f9e6aaed7630",
+   "initial": {
+    "outcome": "failed",
+    "observation": "English wording or an English image alternative conflicts with Dutch."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/b64d767d873269ff00966630e34ab198fc24368f.html",
+   "sha256": "979e5de166b700cdd8853da30ea94654bd18b56e7845c729299abf902db25380",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The root is SVG, lacks a usable page declaration or has no inherited page text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/864ccfb9bdb2c7f797602c5e4f25d1a0ad2aad7c.html",
+   "sha256": "9b4ae41c8897afb86a973de18860238892d10860d9f1db70acbcb69b58b0cacd",
+   "initial": {
+    "outcome": "failed",
+    "observation": "English wording or an English image alternative conflicts with Dutch."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/941efb7368e46b27b937d34b07fc4d41da01b002.html",
+   "sha256": "a08cfd5f945817297df9af9c16110f777ebc1a3555191097c0598b25ea9a3694",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The root is SVG, lacks a usable page declaration or has no inherited page text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/6616b9ffd712e7789c50b01da8420fd665786677.html",
+   "sha256": "b22ac11c8e1727b4211afec02d44ca24b220503edd2a566e5d614d6584485dc7",
+   "initial": {
+    "outcome": "failed",
+    "observation": "English wording or an English image alternative conflicts with Dutch."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/dbc6a8459d78e618aab31e7051b4ce69b59c7f2f.html",
+   "sha256": "b96adfde02f81096cf0be51f6b2df65d23d771bb1a3898c5a553c178511b61e5",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "The root is SVG, lacks a usable page declaration or has no inherited page text."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/5f654ecf0b7a0af4d0ba120a5cd1db2761ffa79c.html",
+   "sha256": "c45f62e2c3b3adea2d3adc2b6d508d451ebce03832e94e7b898028fa1b409dd7",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The Dutch quotation is separate from the English explanation."
+   }
+  },
+  {
+   "rule": "ucwvc8",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/61b97f487132c7aca3dd9787e9ff1454903d45fb.html",
+   "sha256": "c8945b0667984693d95a3a640e534dff3f14d4d11edc211b65ff8459d420b730",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The root quotation is Dutch but marked English."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/20d2b672d6e08fe0803a643368c8cf174e412273.html",
+   "sha256": "217de0e97bec2393a47c5619b10dc3d6835d90a097a09c9ba8dd23802ccd43b4",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The named or scripted navigation offers a jump to chapter content."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/1d5d46b8e4ca30cf0683a417dc4edd57887b9889.html",
+   "sha256": "27c84bd553b7306376537f4cd9a9bef0e8acad148b43dc5bb5b4d509c52d6adc",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The local link bypasses the biography to reach book information."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/b0707d538c73d1981fe41f2c6fccea8d2c1c3d16.html",
+   "sha256": "35bfd0efbf27b071001515e5ec8a3977fc25948a834648a2bb1e6e03c65b49ce",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The fragment lands immediately before the main passage."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/8c1d5e197106ae2949afe70e93179cff2a2b99a1.html",
+   "sha256": "4301c70c1a06ecaca5bdbe7a389c1a193147927dadca7b534b677e5a2a8d6221",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The fragment identifier has no destination."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/235a899f291a8dbcd536b439728c2af509c8f1d6.html",
+   "sha256": "4e85c12d8e09531bc00fe74a323e330227402b2eff2f88b86a082a2315602652",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The named or scripted navigation offers a jump to chapter content."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/ecc29b73e37b6a125b3fd9767068dcaa368d467a.svg",
+   "sha256": "68dd5a7357c1a36079c198b6b6b14d127333b9c79d98a09bac0483c2c509befc",
+   "initial": {
+    "outcome": "inapplicable",
+    "observation": "No HTML document target."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/91f4c9b8d66b5a30867b3eb329701acc604d79b9.html",
+   "sha256": "6e2d9e1af88244988f3f28e0022a8851da958a3fa8d874e84199b22d50004a1e",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The destination still precedes repeated descriptive text."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/bc993393eba0a7f07e3eb15a69df1a93243309dd.html",
+   "sha256": "a26331344f4f00ec5c9460f475c1e6c50ed1c5d7d478a03e777630fde77b90a9",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The fragment lands immediately before the main passage."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/758c009716931b1a14a1215eda5d4f9d72135aaa.html",
+   "sha256": "c5e2b1ef8ed0b9aa37db8c6fd53a47c92853ab1b04f10d7713aa51afe03b28c9",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The named or scripted navigation offers a jump to chapter content."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/6fe4061a223f0fce63b8cd8b5aae1b05438f10cd.html",
+   "sha256": "f02b67b3041c140e4f5f473832bce2b87fe952063947435e314eb20d8c4651fc",
+   "initial": {
+    "outcome": "failed",
+    "observation": "The chapter link changes pages rather than bypassing the repeated text."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/f75c1d3e3e4d3ef33020e90c115c6f4245170486.html",
+   "sha256": "f4395bab63a36e11425a344955361914a57e615ae7b78ef9de850644020c0652",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The named or scripted navigation offers a jump to chapter content."
+   }
+  },
+  {
+   "rule": "ye5d6e",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ye5d6e/a800d2026c8f10593cb62aac798d3c11156445c8.html",
+   "sha256": "f5d031a9120bcbec0dbaea3f76fd591141478ab10d6d9b74c591ff6cd4c1de3b",
+   "initial": {
+    "outcome": "passed",
+    "observation": "The named or scripted navigation offers a jump to chapter content."
+   }
+  }
+ ]
+}

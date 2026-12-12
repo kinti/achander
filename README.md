@@ -425,7 +425,15 @@ achander audit --url https://example.com > audit.json
 # Omit --answers for automatic results. The summary separates detections by source.
 python3 scripts/act_report.py --repo /path/to/wcag-act-rules --lang en --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
+
+# Review the other 430 examples separately. Add --capture for local Chromium evidence.
+python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review \
+  --reviews docs/act-supplement-reviews.json
+# Apply the same procedures to reviewer checks on another page
+python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review --evidence page.json
 ```
+
+The [supplementary review](docs/ACT-SUPPLEMENT.md) covers 38 proposals. The first reading matched 418/430 cases. After consulting the reference, 429/430 matched. One keyboard case remains disputed. These reviews do not change the automatic counts.
 
 Pass the static report to the MCP tool `a11y_oracle` with `answers` containing
 `question_id`, `answer` (`yes` or `no`) and an `observation` of the content.

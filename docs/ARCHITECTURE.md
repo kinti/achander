@@ -95,6 +95,14 @@ PyPI `a11y-toolkit` · GitHub releases · official MCP registry
 See [Migration and compatibility](migration-achander.md) for the public
 names, GitHub redirect and release verification commands.
 
+The separate `scripts/act_review.py` selects examples outside the
+implementation mapping. It can capture local browser evidence and replay
+explicit observations against the pinned source hashes. A separate path
+reads applicability and expectations from the local rule files and combines
+reviewer checks per target on new pages. Reference outcomes
+enter only the comparison stage. The audit engine never reads the records.
+See [supplementary review](ACT-SUPPLEMENT.md).
+
 For the ACT report, run `python3 scripts/act_report.py --repo /path/to/wcag-act-rules`
 with Playwright, Chromium and the pinned fixture assets. The documented
 profile adds `--scroll-browser webkit` to measure ACT `0ssw9k` in WebKit

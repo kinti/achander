@@ -2,7 +2,14 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Added a separate ACT review queue for the 430 examples outside the
+  implementation report, with optional local Chromium observations and
+  explicit replay of source-bound review records. For new pages,
+  --evidence combines reviewer checks per target across the 30 atomic
+  and eight composite procedures. The initial reading
+  matched 418 examples. After reference-informed review, 429 matched.
+  A keyboard discrepancy remains open. These are fixture reviews only.
+  No automatic detection, EARL assertion or score was added.
 
 ## 5.63.0 — 2026-12-12
 

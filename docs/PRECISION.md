@@ -966,3 +966,12 @@ and settings.
 All three new failures were added to the automatic detection lock. The
 lock now has 238 pairs. The gate enforces 237 directly and the existing
 pixel-sensitive focus case has a dedicated browser test.
+
+## 20. Supplementary fixture review
+
+The [supplementary review](ACT-SUPPLEMENT.md) covers the 430 unmapped
+examples. Initial agreement was 418/430. The subsequent 429/430 result
+includes corrections made after seeing the reference. Neither count
+measures automatic detection. The 781 automatic cases and 238 automatic
+failure detections remain separate. The unresolved keyboard discrepancy
+is retained in the comparison and its regression test.

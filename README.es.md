@@ -448,7 +448,15 @@ achander audit --url https://example.com --lang es > audit.json
 # Omite --answers para la medición automática. El resumen separa las detecciones por origen.
 python3 scripts/act_report.py --repo /ruta/a/wcag-act-rules --lang es --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
+
+# Revisa los otros 430 ejemplos por separado. Añade --capture para obtener evidencia local con Chromium.
+python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review \
+  --reviews docs/act-supplement-reviews.json
+# Aplicar los procedimientos a observaciones de otra página
+python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review --evidence page.json
 ```
+
+La [revisión complementaria](docs/ACT-SUPPLEMENT.md) cubre 38 propuestas. La primera lectura coincidió en 418/430 casos. Tras consultar la referencia, coincidió en 429/430. Queda una discrepancia de teclado. Estas revisiones no cambian las cifras automáticas.
 
 Pasa el informe estático a la herramienta MCP `a11y_oracle` junto con
 `answers`. Cada respuesta incluye `question_id`, `answer` (`yes` o `no`) y

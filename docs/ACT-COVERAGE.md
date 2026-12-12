@@ -21,6 +21,11 @@ even when the engine already provides related WCAG checks.
 | Proposed composite | 0 | 0 | 8 | 77 |
 | Total | 49 | 781 | 38 | 430 |
 
+The [supplementary case review](ACT-SUPPLEMENT.md) now records a decision
+and supporting observation for each of these 430 examples. The table counts
+implementation mappings only. The supplementary workflow does not emit
+automatic assertions.
+
 ## What remains to be measured
 
 - **Keyboard and timing.** The new Tab walk covers standard navigation
