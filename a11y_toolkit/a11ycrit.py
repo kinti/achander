@@ -919,8 +919,7 @@ MODES_BY_CRITERION = {
     '3.1.1': ('static', 'site', 'rendered'),
     '3.3.2': ('static', 'site', 'journey'),
     '4.1.2': ('static', 'site', 'rendered', 'journey'),
-    # señales SOLO estáticas (audit_dom no las re-emite)
-    '1.2.1': ('static', 'site'),
+    '1.2.1': ('static', 'site', 'rendered'),
     '1.2.3': ('static', 'site'),
     '1.3.3': ('static', 'site'),
     '1.3.4': ('static', 'site', 'rendered'),
@@ -1043,6 +1042,7 @@ _SIGNAL_CRIT = {
     'focus_obscured_review': '2.4.11',
     'focus_static_indicator': '2.4.7',
     'forced_colors_svg': '1.4.3',
+    'svg_purpose_review': '1.1.1',
     'form_error_missing': '3.3.1',
     'form_error_no_suggestion': '3.3.3',
     'form_navigated': '3.3.1',

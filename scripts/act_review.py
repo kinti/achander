@@ -183,6 +183,7 @@ def _observe(page, rule):
     }))""")
     if rule in ('80af7b', 'ebe86a'):
         traces = {}
+        alternate = {}
         for direction in ('Tab', 'Shift+Tab'):
             page.reload(wait_until='load', timeout=8000)
             trace = []
@@ -193,7 +194,11 @@ def _observe(page, rule):
                   ? [document.activeElement.localName, document.activeElement.id,
                      document.activeElement.innerText?.trim().slice(0, 60)] : null""")])
             traces[direction] = trace
+            # A change in focus alone cannot prove that the user escaped.
+            alternate[direction] = dict(before=trace[-3][1], after=trace[-2][1],
+                                        next_stop=trace[-1][1])
         result['focus'] = traces
+        result['control_m'] = alternate
     elif rule in ('7677a9', 'c249d5'):
         result['motion'] = page.evaluate("""() => {
             const values = () => [...document.querySelectorAll('input[type=range]')].map(e => e.value);
@@ -217,11 +222,23 @@ def _observe(page, rule):
         result['text_samples'] = samples
     elif rule == 'ffbc54':
         keys = {}
+        structural = {}
+        # A shortcut may append an empty item or change a value without
+        # changing innerText. Retain only change flags, never field values.
+        snapshot = """() => ({
+            nodes: document.body.getElementsByTagName('*').length,
+            items: document.getElementsByTagName('li').length,
+            lengths: Array.from(document.querySelectorAll('input,textarea'), el => el.value.length)
+        })"""
         for key in ('+', 'a', 'Escape'):
+            initial = page.evaluate(snapshot)
             before = page.locator('body').inner_text()
             page.keyboard.press(key)
             keys[key] = before != page.locator('body').inner_text()
+            final = page.evaluate(snapshot)
+            structural[key] = {field: initial[field] != final[field] for field in initial}
         result['text_changed'] = keys
+        result['structure_changed'] = structural
     return result
 
 

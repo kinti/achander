@@ -1189,6 +1189,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
+                audioReview: [], audioReviewTotal: 0, svgReview: [], svgReviewTotal: 0,
                 focus: [], focusFail: [], focusReview: [], focusContrast: [], focusObscured: [],
                 focusObscuredReview: [], marks: 0,
                 colorUnparsed: 0,
@@ -1334,9 +1335,17 @@ _JS = r'''(maxEj, maskNodes = []) => {
   // dimensiones no tienen rect pero SÍ nombre en el árbol (WPT display_contents,
   // 13 omisiones del diagnóstico). Para NOMBRAR y acusar «sin nombre» vale
   // esto; las señales geométricas siguen midiendo con vis()
+  // A descendant can have display:block even inside display:none.
+  // Box size is not a substitute (display:contents and zero-size controls).
+  const displaySuppressed = el => {
+    for (let n = el; n; n = n.assignedSlot || n.parentElement || n.getRootNode().host) {
+      if (getComputedStyle(n).display === 'none') return true;
+    }
+    return false;
+  };
   const paintedHidden = el => {
     const s = getComputedStyle(el);
-    return s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse'
+    return displaySuppressed(el) || s.visibility === 'hidden' || s.visibility === 'collapse'
       || parseFloat(s.opacity || '1') <= 0.05;
   };
   // el contenido de un <details> cerrado no está renderizado (se mide al
@@ -2171,15 +2180,42 @@ _JS = r'''(maxEj, maskNodes = []) => {
   // oculto, tabindex=-1 (fuera del orden de tab) y role=none/presentation
   // (ACT cae760); el nombre es title, aria-label o aria-labelledby (nameOf).
   // Antes el renderizado acusaba a los exentos.
+  // Questions only. Keep URLs, srcdoc contents and image text inside the page.
+  out.reviewPrompts = [];
+  out.reviewPromptTotal = 0;
+  const ask = (kind, targets) => {
+    out.reviewPromptTotal++;
+    if (out.reviewPrompts.length < 20)
+      out.reviewPrompts.push({kind, targets: targets.map(nameTarget)});
+  };
+  const frameNames = new Map();
   for (const el of deepQ('iframe')) {
     if (hiddenStatic(el) || notRendered(el)) continue;
+    const name = nameOf(el).replace(/\s+/g, ' ').trim();
+    if (name && !hiddenInDetails(el) && computedRoleOf(el) !== 'none') {
+      const source = el.hasAttribute('srcdoc') ? 'inline:' + el.srcdoc
+        : 'url:' + ((el.getAttribute('src') || '').trim() ? el.src : 'about:blank');
+      const prior = frameNames.get(name);
+      if (!prior) frameNames.set(name, {source, el});
+      else if (prior.source !== source && !prior.asked) {
+        ask('frame_resource', [prior.el, el]);
+        prior.asked = true;
+      }
+    }
     if ((el.getAttribute('tabindex') || '').trim() === '-1') continue;
     const _role = (el.getAttribute('role') || '').trim().toLowerCase();
     if (_role === 'none' || _role === 'presentation') continue;
-    if (!nameOf(el)) {
+    if (!name) {
       out.iframesTotal++;
       if (out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
     }
+  }
+
+  for (const el of deepQ('img[aria-hidden="true" i][alt]')) {
+    if (!el.alt.trim() || notRendered(el) || hiddenInDetails(el)
+        || el.closest('[hidden],[inert],[role="presentation" i],[role="none" i]')
+        || (el.checkVisibility && !el.checkVisibility({opacityProperty: true}))) continue;
+    ask('hidden_image', [el]);
   }
 
   // Localise candidates by node. The display path may match several controls.
@@ -2307,13 +2343,35 @@ _JS = r'''(maxEj, maskNodes = []) => {
   for (const el of deepQ('video')) {
     // muted = el hero de fondo sin pista audible: 1.2.2 aplica a vídeo CON
     // audio — no se cuenta, igual que el estático (a11yaudit.py, tag video)
-    if (el.hasAttribute('muted')) continue;
+    if (el.hasAttribute('muted') || paintedHidden(el)) continue;
     out.videos++;
-    if (el.querySelector('track[kind="captions"], track[kind="subtitles"]')) out.videoSubs++;
+    if ([...el.children].some(child => child.localName === 'track'
+        && ['captions', 'subtitles', ''].includes((child.getAttribute('kind') || '').toLowerCase())))
+      out.videoSubs++;
+  }
+  for (const el of deepQ('audio[controls]')) {
+    if (paintedHidden(el) || el.querySelector(':scope > track')
+        || (el.getAttribute('aria-describedby') || '').trim()) continue;
+    out.audioReviewTotal++;
+    if (out.audioReview.length < 6) out.audioReview.push(path(el));
+  }
+  for (const el of deepQ('svg')) {
+    // Standalone graphics only. Unnamed is a prompt, never proof of meaning.
+    if (el.hasAttribute('role') || hiddenStatic(el) || !vis(el)
+        || el.parentElement?.closest('svg,a,button,[role="button"],[role="link"],[role="img"]')
+        || el.querySelector('title,desc,text') || nameOf(el)) continue;
+    // A group of separately named symbols already exposes its own parts.
+    // Keep the prompt if even one visible shape remains unnamed.
+    const shapes = [...el.querySelectorAll('path,polygon,polyline,rect,circle,ellipse,image,use')]
+      .filter(shape => !shape.closest('defs,clipPath,mask,symbol') && vis(shape));
+    if (!shapes.length || shapes.every(shape => nameOf(shape))) continue;
+    out.svgReviewTotal++;
+    if (out.svgReview.length < 6) out.svgReview.push(path(el));
   }
   for (const el of deepQ('table')) {
+    if (paintedHidden(el) || computedRoleOf(el) === 'none') continue;
     out.tables++;
-    if (el.querySelector('th')) out.tableTh++;
+    if ([...el.querySelectorAll('th')].some(th => th.closest('table') === el)) out.tableTh++;
   }
   for (const r of roots) {
     for (const el of r.querySelectorAll('[id]')) out.ids[el.id] = (out.ids[el.id] || 0) + 1;
@@ -2936,6 +2994,12 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '4.1.2', 'iframe_title',
                 examples=data['iframes'],
                 n=data.get('iframesTotal') or len(data['iframes']))
+    if data.get('audioReview'):
+        _add(findings, lang, 'low', '1.2.1', 'audio_no_transcript',
+             examples=data['audioReview'], n=data['audioReviewTotal'])
+    if data.get('svgReview'):
+        _add(findings, lang, 'low', '1.1.1', 'svg_purpose_review',
+             examples=data['svgReview'], n=data['svgReviewTotal'])
     videos, subframes = data.get('videos', 0), data.get('videoSubs', 0)
     if videos and subframes < videos:
         _add(findings, lang, 'medium', '1.2.2', 'video_captions', n=videos - subframes)
@@ -3006,6 +3070,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     return {
         'url': url,
         'mode': 'rendered',
+        **({'review_prompts': [
+            dict(item, question=_t(lang, 'review_' + item['kind']))
+            for item in data['reviewPrompts']],
+            'review_prompt_count': data['reviewPromptTotal']}
+           if data.get('reviewPrompts') else {}),
         'computed_names': data.get('named') or [],
         'computed_roles': data.get('roles') or [],
         **({'act_targets': data['actTargets']} if 'actTargets' in data else {}),
@@ -4320,8 +4389,9 @@ _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
                   'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
                   'placeholderContrast', 'canvasNoName', 'chartsNoEquiv',
-                  'readingFlow', 'roleOrphans', 'badOwned', 'badGlobals', 'unassignedHeaders')
-_IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
+                  'readingFlow', 'roleOrphans', 'badOwned', 'badGlobals', 'unassignedHeaders',
+                  'audioReview', 'svgReview')
+_IFRAME_COUNTERS = ('reviewPromptTotal', 'audioReviewTotal', 'svgReviewTotal', 'blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
                     'targetsTotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
@@ -4342,6 +4412,10 @@ def _merge_iframes(data):
         for probe in sub.get('maskProbes', []):
             data.setdefault('maskProbes', []).append(
                 dict(probe, path=f'iframe {frame_index}: {probe["path"]}'))
+        for prompt in sub.get('reviewPrompts', []):
+            prompts = data.setdefault('reviewPrompts', [])
+            if len(prompts) < 20:
+                prompts.append(dict(prompt, frame=frame_index))
         for field in ('named', 'roles'):
             if sub.get(field):
                 sample = data.setdefault(field, [])

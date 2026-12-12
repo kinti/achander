@@ -242,15 +242,15 @@
   "title_missing": "The page has no <title> with content.",
   "title_missing_rem": "Write a unique, descriptive <title> per page (screen reader's first announcement, tab text).",
   "video_autoplay": {
-   "one": "1 media element with autoplay (audio >3s with no way to stop it).",
-   "other": "{n} media elements with autoplay (audio >3s with no way to stop it)."
+   "one": "1 autoplay media element without muted or native controls. Check for audible playback over three seconds and alternative controls.",
+   "other": "{n} autoplay media elements without muted or native controls. Check audible duration and alternative controls."
   },
   "video_autoplay_rem": "Remove autoplay or add muted + a visible pause/stop control (1.4.2): audio that starts on its own disrupts screen-reader users.",
   "video_captions": {
    "one": "1 <video> without <track kind=\"captions\">.",
    "other": "{n} <video> without <track kind=\"captions\">."
   },
-  "video_captions_rem": "Publish captions for the video audio track (1.2.2). If decorative and silent, mark it as such.",
+  "video_captions_rem": "Check for prerecorded audio, embedded captions and clearly labeled media alternatives for text. Provide synchronized captions when required.",
   "zoom_max": "The viewport limits zoom (maximum-scale={v}; recommend no limit or ≥2).",
   "zoom_max_rem": "Remove maximum-scale from the viewport, or set it to 2 or higher, so text can be enlarged (1.4.4).",
   "zoom_no": "The viewport blocks user zoom (user-scalable=no/0).",
@@ -306,6 +306,8 @@
   "aria_hidden_document_rem": "Remove aria-hidden from the root element. For revealable content there is aria-hidden=\"until-found\".",
   "paste_block": "{n} credential fields with paste blocked (onpaste returning false or calling preventDefault): forcing users to type a password from memory is a cognitive-function test.",
   "paste_block_rem": "Allow pasting in password fields: password managers paste, and memorizing is exactly what 3.3.8 forbids requiring.",
+  "svg_purpose_review": "Standalone SVGs with no detected name ({n}). Check whether they convey information missing from nearby text.",
+  "svg_purpose_review_rem": "For informative graphics, supply a name and equivalent alternative. Hide purely decorative graphics from assistive technology without hiding controls.",
   "audio_no_transcript": "{n} <audio> with visible controls and no associated track or description (1.2.1): without a text transcript the content only exists for those who hear.",
   "audio_no_transcript_rem": "Publish a transcript and associate it (aria-describedby or a visible link next to the player), or add a <track> with the text.",
   "live_region_hidden": "{n} live regions hidden (aria-live/role with hidden, aria-hidden or display:none): hidden regions announce in no measured reader; the message will be silence.",
@@ -397,6 +399,8 @@
   "docx_generic_link_rem": "Write the destination in the link text (\"Download the annual report (PDF, 2 MB)\"); screen readers pull the link list out of context."
  },
  "dom": {
+  "review_frame_resource": "Do these identically named frames provide equivalent content? If their purposes differ, give each a distinct, descriptive name.",
+  "review_hidden_image": "This image has alternative text but is hidden from assistive technology. Is it decorative, or is equivalent information available elsewhere?",
   "field_name_missing": "Form fields without an accessible name ({n}). Examples include {example}.",
   "field_name_missing_rem": "Associate a native label with each field. For ARIA widgets, reference the visible label with aria-labelledby or set aria-label. The entered value cannot replace the field name.",
   "orientation_rotation": "The page rotates by a quarter turn between portrait and landscape. Measured rotation of html and body combined ({example}).",

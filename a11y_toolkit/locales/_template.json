@@ -140,6 +140,8 @@
   "title_generic_rem": "",
   "title_missing": "",
   "title_missing_rem": "",
+  "svg_purpose_review": "",
+  "svg_purpose_review_rem": "",
   "video_autoplay": "",
   "video_autoplay_rem": "",
   "video_captions": "",
@@ -187,6 +189,8 @@
   "limits": ""
  },
  "dom": {
+  "review_frame_resource": "",
+  "review_hidden_image": "",
   "score_note_rendered": "",
   "contrast_fail": "",
   "contrast_fail_rem": "",

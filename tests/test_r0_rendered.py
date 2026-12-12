@@ -163,6 +163,34 @@ assert finding(rd, 'video_autoplay') is None and finding(rd, 'audio_desc_missing
 print('2. video_captions: muted exento en los dos pases; video_autoplay y audio_desc_missing '
       'sin cambio ✓')
 
+# Hidden ancestors suppress visual checks, but never prove that audio is silent.
+st, rd = both('hidden_media', '<div style="display:none"><details><summary></summary></details>'
+              '<video autoplay></video><audio controls></audio><table><tr><td>A</td></tr></table></div>'
+              '<video controls><track src="text.vtt"></video>')
+for report in (st, rd):
+    for signal in ('video_captions', 'audio_no_transcript', 'table_no_th', 'ctrl_name'):
+        assert not finding(report, signal), (signal, report['findings'])
+assert count(st, 'video_autoplay') == 1
+st, rd = both('table_roles', '<table role="presentation"><tr><td>Layout</td></tr></table>'
+              '<table role="none" tabindex="0"><tr><td>Data</td></tr></table>'
+              '<table role="presentation" aria-label="Sales"><tr><td>42</td></tr></table>')
+for report in (st, rd):
+    assert count(report, 'table_no_th') == 2, report['findings']
+st, rd = both('reviews', '<audio controls></audio><audio aria-describedby="t" controls></audio>'
+              '<p id="t">Transcript</p><svg><rect width="8" height="8"/></svg>'
+              '<svg aria-label="Chart"><path d="M1 1L4 4"/></svg>'
+              '<svg aria-hidden="true"><rect width="8" height="8"/></svg>'
+              '<svg><circle cx="20" cy="20" r="10" role="graphics-symbol" aria-label="Sun"/></svg>'
+              '<svg><defs><rect width="8" height="8"/></defs></svg>'
+              '<button>Save<svg><path d="M1 1L4 4"/></svg></button>')
+for key in ('audio_no_transcript', 'svg_purpose_review'):
+    assert count(rd, key) == 1 and finding(rd, key)['severity'] == 'low', rd['findings']
+st, rd = both('visible_sibling', '<style>.gone{display:none}</style>'
+              '<div class="gone"><button></button><video></video></div>'
+              '<button style="display:contents"></button><video></video>')
+assert count(rd, 'ctrl_name') == count(rd, 'video_captions') == 1
+print('Rendered controls, media, table roles and graphics review OK')
+
 # ── 3. iframe_title (medio, 4.1.2): las exenciones exactas del estático ──────
 st, rd = both('iframe', frame('oculto', 'style="display:none"')
               + frame('fuera-de-tab', 'tabindex="-1"')

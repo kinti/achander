@@ -242,15 +242,15 @@
   "title_missing": "La página no tiene <title> con contenido.",
   "title_missing_rem": "Escribe un <title> único y descriptivo por página (primer anuncio del lector, texto de la pestaña).",
   "video_autoplay": {
-   "one": "1 elemento de medios con autoplay (audio >3s sin forma de pararlo).",
-   "other": "{n} medios con autoplay (audio >3s sin control para pararlo)."
+   "one": "1 elemento multimedia con autoplay sin muted ni controles nativos. Comprueba si se oye más de tres segundos y si hay un control alternativo.",
+   "other": "{n} elementos multimedia con autoplay sin muted ni controles nativos. Comprueba la duración audible y los controles alternativos."
   },
   "video_autoplay_rem": "Quita autoplay o añade muted + control visible de pausa/parada (1.4.2): el audio que arranca solo desordena a quien usa lector de pantalla.",
   "video_captions": {
    "one": "1 <video> sin <track kind=\"captions\">.",
    "other": "{n} <video> sin <track kind=\"captions\">."
   },
-  "video_captions_rem": "Publica subtítulos para el audio del vídeo (1.2.2). Si es decorativo y sin audio, márcalo como tal.",
+  "video_captions_rem": "Comprueba si hay audio pregrabado y subtítulos integrados o una alternativa al texto claramente identificada. Añade subtítulos sincronizados cuando corresponda.",
   "zoom_max": "El viewport limita el zoom (maximum-scale={v}; se recomienda no limitar o ≥2).",
   "zoom_max_rem": "Elimina maximum-scale del viewport o déjalo en 2 o más, para que se pueda agrandar la letra (1.4.4).",
   "zoom_no": "El viewport bloquea el zoom del usuario (user-scalable=no/0).",
@@ -306,6 +306,8 @@
   "aria_hidden_document_rem": "Quita el aria-hidden del elemento raíz. Para contenido revelable existe aria-hidden=\"until-found\".",
   "paste_block": "{n} campos de credencial con el pegado bloqueado (onpaste que devuelve false o llama a preventDefault): obligar a teclear la contraseña de memoria es un test de función cognitiva.",
   "paste_block_rem": "Permite pegar en los campos de contraseña: los gestores de contraseñas pegan, y memorizar es exactamente lo que 3.3.8 prohíbe exigir.",
+  "svg_purpose_review": "SVG independientes sin nombre detectado ({n}). Comprueba si transmiten información que falta en el texto cercano.",
+  "svg_purpose_review_rem": "Si aporta información, proporciona un nombre y una alternativa equivalente. Si solo decora, ocúltalo a las tecnologías de apoyo sin ocultar controles.",
   "audio_no_transcript": "{n} <audio> con reproductor visible y sin pista ni descripción asociada (1.2.1): sin transcripción textual, el contenido solo existe para quien oye.",
   "audio_no_transcript_rem": "Publica una transcripción y asóciala (aria-describedby o un enlace visible junto al reproductor), o añade un <track> con el texto.",
   "live_region_hidden": "{n} regiones vivas ocultas (aria-live/role con hidden, aria-hidden o display:none): ocultas no anuncian en ningún lector medido; el mensaje será silencio.",
@@ -397,6 +399,8 @@
   "docx_generic_link_rem": "Escribe el destino en el texto del enlace («Descargar el informe anual (PDF, 2 MB)»); el lector navega por la lista de enlaces y el contexto no llega."
  },
  "dom": {
+  "review_frame_resource": "¿Ofrecen contenido equivalente estos marcos con el mismo nombre? Si tienen propósitos distintos, da a cada uno un nombre descriptivo diferente.",
+  "review_hidden_image": "Esta imagen tiene texto alternativo pero está oculta para las tecnologías de apoyo. ¿Es decorativa o hay información equivalente en otro lugar?",
   "field_name_missing": "Campos de formulario sin nombre accesible ({n}). Ejemplos visibles en el informe ({example}).",
   "field_name_missing_rem": "Asocia una etiqueta nativa a cada campo. En controles ARIA, referencia la etiqueta visible con aria-labelledby o usa aria-label. El valor introducido no sustituye al nombre.",
   "orientation_rotation": "La página gira un cuarto de vuelta entre vertical y horizontal. Giro combinado de html y body ({example}).",

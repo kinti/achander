@@ -130,6 +130,8 @@ achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits
 achander dom https://example.com > rendered.json  # includes keyboard focus under CSS masks
 achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
 achander dom https://example.com/booking > booking.json  # field names and page rotation
+achander dom https://example.com/media > media.json  # review unnamed SVGs and audio transcripts
+achander dom https://example.com/news > news.json  # inspect review_prompts for frames and hidden images
 # Rendered baselines now use field_name_missing (4.1.2) in place of field_label (3.3.2).
 # orientation_rotation (1.3.4) records a measured quarter-turn. Check essential use manually.
 achander earl --from-audit catalog.json -o findings.json  # links to the ACT proposals
@@ -153,6 +155,19 @@ an isolated `uvx` environment, launch it from the
 browser-enabled environment instead. Set its command to that environment's
 `a11y-toolkit-mcp` executable. Rendered checks also support installed Firefox,
 WebKit, Chrome and Edge.
+
+The [media and graphics checks](docs/MEDIA-REVIEW.md) flag standalone
+unnamed SVGs and audio players without transcript clues for review. They
+cannot determine whether a transcript is accurate. The rendered pass
+also checks hidden ancestors before reporting unnamed controls and uses
+the resolved role to exclude presentation tables.
+
+Rendered JSON may include `review_prompts` with a question and target
+selectors for matching frame names with different sources or images
+that have alt text and explicitly set aria-hidden. `review_prompt_count`
+includes prompts beyond the 20 samples. These questions do not affect
+the score. The [supplementary ACT capture](docs/ACT-SUPPLEMENT.md) also
+records keyboard and structural changes in trusted local examples.
 
 Closed `<details>` content is not reported as unnamed or unfocusable.
 `a11y_snapshot` runs right after a browser audit in the same session, and

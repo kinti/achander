@@ -2,6 +2,24 @@
 
 ## main — pendiente
 
+- Added optional `review_prompts` to rendered JSON for two patterns found
+  while reviewing ACT proposals. Identically named frames can load
+  different sources, and painted images with alt text can explicitly hide
+  that information from assistive technology. These prompts are outside
+  findings, scoring and automatic ACT mapping. The supplementary corpus
+  capture now records focus around Control+M and structural changes after
+  character keys, including empty list items. Neither observation alone
+  decides whether a keyboard exit or shortcut is accessible.
+
+- Rendered audits now request a low-severity review for unnamed standalone
+  SVG graphics and audio players without associated transcript clues.
+  A review cannot determine whether a graphic is decorative or a transcript
+  is equivalent. Hidden controls under display:none and presentation tables
+  prompted fixes to visibility and table header checks. Both passes skip
+  explicitly hidden video for captions. Autoplay remains a separate warning
+  because hidden media can still play. Scores and finding counts can change.
+  See [scope and tests](docs/MEDIA-REVIEW.md).
+
 - Added a separate ACT review queue for the 430 examples outside the
   implementation report, with optional local Chromium observations and
   explicit replay of source-bound review records. For new pages,

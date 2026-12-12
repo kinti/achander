@@ -2302,8 +2302,7 @@ class _Auditor(HTMLParser):
         self._heading_attrs = {}
         self.videos = 0
         self.videos_with_captions = 0
-        self._in_video = False
-        self._video_caps_stack = []     # [attrs, captions, descriptions] por <video>
+        self._media_tracks = {}  # id(attrs) -> direct track kinds of a candidate player
         self.videos_no_caps_elems = []
         self.videos_no_desc_elems = []
         self.media_autoplay_elems = []
@@ -2400,7 +2399,6 @@ class _Auditor(HTMLParser):
         self.audio_no_tr = []         # 1.2.1: <audio controls> sin pista/desc
         self.audio_no_tr_elems = []
         self.aria_hidden_doc = ''       # 1.3.1: aria-hidden=true en html/body
-        self._audio_stack = []          # [attrs, track?] por <audio controls>
         self._p_bullets = None           # contador de viñetas del <p> abierto
         self._p_brs = 0
         self.links = {}         # nombre normalizado → set de hrefs
@@ -3175,24 +3173,18 @@ class _Auditor(HTMLParser):
             # SOLO dentro de un <video>: un track huérfano (o en <template>)
             # jamás acredita captions de un vídeo que no es suyo
             kind = (a.get('kind') or 'subtitles').lower()
-            if self._video_caps_stack and not self._in_template:
-                if kind == 'descriptions':
-                    self._video_caps_stack[-1][2] = True
-                elif kind in ('captions', 'subtitles'):
-                    self._video_caps_stack[-1][1] = True
-            if self._audio_stack:
-                self._audio_stack[-1][1] = True
+            # Track is void. Only its immediate media parent owns it.
+            if self._el_stack and not self._in_template:
+                kinds = self._media_tracks.get(id(self._el_stack[-1][1]))
+                if kinds is not None:
+                    kinds.add(kind)
         elif tag in ('video', 'audio'):
-            if tag == 'video' and 'muted' not in a:
-                # muted = el hero de fondo sin pista audible: 1.2.2/1.2.3
-                # aplican a vídeo CON audio — no se exige track a lo inaudible
-                self.videos += 1
-                self._in_video = True
-                self._video_caps_stack.append([a, False, False])
-            # 1.2.1: audio con reproductor visible — necesita pista asociada
-            # o descripción (transcripción). La decisión es del endtag.
-            if tag == 'audio' and 'controls' in a:
-                self._audio_stack.append([a, False])
+            if not self._in_template and not self._css_hidden_stack[-1]:
+                if tag == 'video' and 'muted' not in a:
+                    self.videos += 1
+                    self._media_tracks[id(a)] = set()
+                elif tag == 'audio' and 'controls' in a:
+                    self._media_tracks[id(a)] = set()
             # 1.4.2 aplica a audio QUE SUENA sin control: muted = nada audible;
             # controls = el usuario puede pararlo — ambos pasan (el hero-video
             # muted de toda landing no es un fallo de Audio Control)
@@ -3210,8 +3202,13 @@ class _Auditor(HTMLParser):
             self._p_bullets = 0
             self._p_brs = 0
         if tag == 'table':
-            counted = not self._in_template and (
-                (a.get('role') or '').strip().lower() not in ('presentation', 'none'))
+            # A presentational role is ignored on focusable elements and
+            # elements with global ARIA properties.
+            counted = not self._in_template and not self._css_hidden_stack[-1] and (
+                role not in ('presentation', 'none') or _is_focusable(tag, a)
+                or bool(_ARIA_GLOBAL.intersection(a))
+                or (a.get('contenteditable') or '').lower() == 'true'
+                or a.get('contenteditable') == '')
             self._table_stack.append(_Table(a, counted, _hidden))
             self.tables += int(counted)
         elif tag in ('tr', 'thead', 'tbody', 'tfoot') and self._table_stack and not self._in_template:
@@ -3856,6 +3853,8 @@ class _Auditor(HTMLParser):
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
                 self._name_proh_close(_eattrs, _ebuf)
+                if _etag in ('video', 'audio'):
+                    self._finish_media(_etag, _eattrs)
                 if _etag == 'dl':
                     self._dl_end()
                 elif (_etag == 'div' and self._dl_stack
@@ -4009,25 +4008,6 @@ class _Auditor(HTMLParser):
             self._list_depth = max(0, self._list_depth - 1)
         elif tag in _CONTROLS:
             self._close_control(tag)
-        elif tag == 'video':
-            self._in_video = False
-            if self._video_caps_stack:
-                _vattrs, _vcaps, _vdesc = self._video_caps_stack.pop()
-                if not _vcaps:
-                    self.videos_no_caps_elems.append(_vattrs)
-                if not _vdesc:
-                    self.videos_no_desc_elems.append(_vattrs)
-        elif tag == 'audio':
-            # 1.2.1: sin pista y sin descripción asociada, el audio con
-            # reproductor visible queda como candidato a «sin transcripción»
-            # (severity low: la transcripción puede existir en otra página)
-            if self._audio_stack:
-                _aattrs, _atr = self._audio_stack.pop()
-                if not _atr and not (_aattrs.get('aria-describedby') or '').strip() \
-                        and len(self.audio_no_tr) < 6:
-                    self.audio_no_tr.append('audio[src=%s]' % (
-                        _aattrs.get('src') or '')[:40])
-                    self.audio_no_tr_elems.append(_aattrs)
         elif self._heading_level and tag == getattr(self, '_heading_tag', None):
             # el veredicto de nombre vacío es POST-parse (labelledby resuelto,
             # aria-label tras strip, nombres de imgs internas)
@@ -4035,6 +4015,20 @@ class _Auditor(HTMLParser):
                                       ' '.join(self._heading_text).strip(),
                                       getattr(self, '_heading_hidden', False)))
             self._heading_level = None
+
+    def _finish_media(self, tag, attrs):
+        kinds = self._media_tracks.pop(id(attrs), None)
+        if kinds is None:
+            return
+        if tag == 'video':
+            if not kinds.intersection(('captions', 'subtitles')):
+                self.videos_no_caps_elems.append(attrs)
+            if 'descriptions' not in kinds:
+                self.videos_no_desc_elems.append(attrs)
+        elif not kinds and not (attrs.get('aria-describedby') or '').strip():
+            self.audio_no_tr_elems.append(attrs)
+            if len(self.audio_no_tr) < 6:
+                self.audio_no_tr.append('audio[src=%s]' % (attrs.get('src') or '')[:40])
 
     def _finish_table(self, table):
         if not table.counted:
@@ -4091,6 +4085,8 @@ class _Auditor(HTMLParser):
         while self._el_stack:
             _frame = self._el_stack.pop()
             self._name_proh_close(_frame[1], _frame[2])
+            if _frame[0] in ('video', 'audio'):
+                self._finish_media(_frame[0], _frame[1])
 
     def _name_proh_close(self, attrs, buffer):
         """Al cerrar un elemento: su texto sube al candidato abierto más
@@ -5575,7 +5571,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                n=len(p.paste_blocks), paths=p._finding_paths(p.paste_block_elems))
     if p.audio_no_tr:
         add_ej('low', '1.2.1', 'audio_no_transcript', p.audio_no_tr,
-               n=len(p.audio_no_tr), paths=p._finding_paths(p.audio_no_tr_elems))
+               n=len(p.audio_no_tr_elems), paths=p._finding_paths(p.audio_no_tr_elems))
     # 2.3.3 (AAA): View Transitions sin anulación de movimiento. La API no
     # respeta prefers-reduced-motion por diseño: el override lo pone el CSS
     # (o el JS) de la página; sin él, cada navegación anima al que pidió calma

@@ -975,3 +975,64 @@ includes corrections made after seeing the reference. Neither count
 measures automatic detection. The 781 automatic cases and 238 automatic
 failure detections remain separate. The unresolved keyboard discrepancy
 is retained in the comparison and its regression test.
+
+## 21. Visibility and media review checks
+
+The [media and graphics review notes](MEDIA-REVIEW.md) explain which
+findings require a reviewer. In a paired local check on 12 December 2026,
+both the baseline at `cf75e7f` and the working tree identified the same
+WCAG criterion on the same 62 of 105 expected failures. Explicit criterion
+alerts on 104 controls fell from seven to four. The three removed alerts
+concerned a summary under a hidden ancestor, a presentation table and a
+hidden video. A fourth apparent difference in contrast disappeared when
+replaying the baseline in an isolated browser context.
+
+This sample uses 209 pairs across 56 rule IDs in Chromium 147.0.7727.15,
+drawn from the ACT corpus at `1255390731136befaf5935642af5e53d778739df`.
+It combines the static and rendered findings and treats only medium and
+high severity as explicit. A control can have an independent issue under
+the same criterion. The sample was known during development. These counts
+do not establish ACT implementation consistency or performance on new sites.
+
+In the two scrollable-region failures for `0ssw9k`, Tab and arrow keys
+reached and moved the original regions in Chromium. WebKit only did so
+after adding tabindex zero. The Chromium portability prompt remains a
+review. The implementation report retains its WebKit profile for this rule.
+
+## 22. Reviewing gaps in a criterion comparison
+
+The seven profiles in the 209-pair comparison left 37 expected failures
+without an explicit matching criterion. They span 22 ACT identifiers, 18
+WCAG criteria and 36 different fixture hashes. Seven already had a low
+severity review in the combined profile. Eight have corresponding static
+oracle questions and 29 have supplemental case records. These categories
+overlap. Recorded answers were available during development. Reviewing
+these examples again is not an independent evaluation.
+
+Two cases in that subset now have separate rendered prompts. A repeated
+run of all 209 pairs preserved the recorded ordinary signals, severities
+and counts in both passes. The separate keyboard walk reproduced cycles
+in two more examples. No new automatic implementation is claimed.
+
+The following control runs use every example of each listed proposal on
+the pinned corpus. Each cell gives occurrences of the observation divided
+by examples with that reference outcome. These are observations only.
+
+| Proposal | Observation | Failed | Passed | Inapplicable |
+|---|---|---:|---:|---:|
+| 4b1c6c | Frame resource prompt | 3/4 | 5/10 | 0/9 |
+| e88epe | Hidden image prompt | 1/5 | 0/5 | 0/10 |
+| 80af7b | Standard navigation cycle signaled by the keyboard walk | 5/5 | 3/7 | 0/4 |
+| ffbc54 | List item count changed after the plus key | 2/2 | 5/6 | 0/2 |
+| efbfc7 | Body text changed between samples | 1/1 | 5/5 | 1/5 |
+| 7677a9 | Range value changed after simulated motion | 1/1 | 3/4 | 0/1 |
+| c249d5 | Range value changed after simulated motion | 1/1 | 2/3 | 0/1 |
+
+In two of the three passing keyboard examples that triggered a cycle,
+Control+M moved focus to a link outside the buttons. The third is the
+[open disagreement](ACT-SUPPLEMENT.md#open-keyboard-disagreement).
+A working shortcut does not establish that its instructions are available.
+In two failing shortcut cases the plus key added a list item without a
+visible text change. Five passing examples also added an item. Disabling,
+remapping and focus scope still require separate review. Simulated
+orientation events are not evidence of physical device behavior.

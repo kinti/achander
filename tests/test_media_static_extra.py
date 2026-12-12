@@ -87,3 +87,20 @@ f = _sig(BASE % ('<script>const prm = matchMedia("(prefers-reduced-motion: '
 assert not [h for h in f if h['signal'] == 'view_transitions_motion'], 'FP VT JS'
 
 print('TEST MEDIOS WAVE ESTATICO PASA ✓ (audio, live region oculta, VT motion)')
+
+# A hidden nested player or a template cannot borrow the outer player's
+# tracks, close its record prematurely or suppress the next sibling.
+for fragment, expected in [
+    ('<video><template><video><track></video></template><track></video>', 0),
+    ('<video><video hidden><track></video></video>', 1),
+    ('<video hidden></video><video><div><track></div></video>', 1),
+    ('<video><track kind="descriptions"></video>', 1),
+    ('<video style="display:none"></video><video aria-hidden="true"></video>', 1),
+    ('<video controls>', 1),
+]:
+    findings = _sig(BASE % ('', fragment))
+    assert sum(h['count'] for h in findings if h['signal'] == 'video_captions') == expected, fragment
+players = '<audio controls></audio>' * 9
+hit = next(h for h in _sig(BASE % ('', players)) if h['signal'] == 'audio_no_transcript')
+assert hit['count'] == 9, hit
+print('Media ownership, visibility and uncapped instance counts OK')

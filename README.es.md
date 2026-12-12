@@ -134,6 +134,8 @@ achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas 
 achander dom https://example.com > renderizado.json  # incluye el foco de teclado bajo máscaras CSS
 achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA y cabeceras de tabla
 achander dom https://example.com/reserva > reserva.json  # nombres de campos y giro de página
+achander dom https://example.com/medios > medios.json  # revisar SVG sin nombre y transcripciones de audio
+achander dom https://example.com/noticias > noticias.json  # revisar review_prompts de marcos e imágenes ocultas
 # En los informes renderizados, field_name_missing (4.1.2) sustituye a field_label (3.3.2).
 # orientation_rotation (1.3.4) registra un cuarto de vuelta medido. Revisa si la orientación es esencial.
 achander earl --from-audit catalogo.json -o hallazgos.json  # enlaces a las propuestas ACT
@@ -157,6 +159,20 @@ entorno aislado de `uvx`, configúralo para que
 ejecute `a11y-toolkit-mcp` desde el entorno donde instalaste Playwright.
 Las comprobaciones con navegador también funcionan con Firefox, WebKit,
 Chrome y Edge si están instalados.
+
+Las [comprobaciones de medios y gráficos](docs/MEDIA-REVIEW.md) piden
+revisar los SVG independientes sin nombre y los reproductores de audio
+sin indicios de transcripción. No determinan si la transcripción es fiel.
+El pase renderizado comprueba si un ancestro oculta el control antes de
+avisar de que carece de nombre y usa el rol efectivo para excluir tablas
+de presentación.
+
+El JSON renderizado puede incluir `review_prompts` con preguntas y selectores
+sobre marcos de igual nombre y distinto origen de contenido o imágenes con
+texto alternativo y aria-hidden explícito. `review_prompt_count` incluye las
+preguntas que superan las 20 muestras. No alteran la puntuación. La
+[captura ACT complementaria](docs/ACT-SUPPLEMENT.md) también registra cambios
+de foco y estructura en ejemplos locales de confianza.
 
 El contenido de un `<details>` cerrado no se acusa como sin nombre ni sin
 foco. `a11y_snapshot` puede ejecutarse justo después de una auditoría de

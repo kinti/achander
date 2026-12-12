@@ -104,3 +104,27 @@ One failed target fails the page for that rule. Otherwise incomplete enumeration
 | [off6ek](https://www.w3.org/WAI/standards-guidelines/act/rules/off6ek/proposed/) | atomic | 14 | 4 | 14 | 14 |
 | [ucwvc8](https://www.w3.org/WAI/standards-guidelines/act/rules/ucwvc8/proposed/) | atomic | 15 | 5 | 15 | 15 |
 | [ye5d6e](https://www.w3.org/WAI/standards-guidelines/act/rules/ye5d6e/proposed/) | atomic | 12 | 3 | 12 | 12 |
+
+## Observing interaction without assigning a verdict
+
+The optional local `--capture` run records `control_m` for the two
+keyboard proposals. For each navigation direction it retains focus
+before the shortcut, immediately afterwards and at the next stop.
+The standard keyboard walk and the composite rule ask different questions.
+If standard navigation fails, check whether a nonstandard exit works,
+whether users can discover it and whether its instructions are accessible.
+A focus change can also occur inside a trap.
+
+For printable shortcuts, `text_changed` records visible text changes.
+`structure_changed` separately records changes in element count, list item
+count and input or textarea value lengths. These fields contain booleans.
+They do not record field values. An empty list item can change the structure
+while leaving the text unchanged. The fixed key sequence samples only a
+small subset of shortcuts. A change does not establish whether the user
+can disable or remap a shortcut or whether it is confined to a widget.
+
+These probes run on trusted local examples. The ordinary rendered page
+audit does not type arbitrary shortcut keys. See the [rendered review
+prompts](MEDIA-REVIEW.md#rendered-questions-outside-the-score) for the
+separate document checks and [control results](PRECISION.md#22-reviewing-gaps-in-a-criterion-comparison)
+for their limits.
