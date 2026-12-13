@@ -161,12 +161,12 @@ def oracle(report, answers, lang='en', answered_by='human', resource_digests=Non
         return {'error': _note(lang, problem)}
     digests = resource_digests if isinstance(resource_digests, dict) else None
     if digests:
-        limpios = {str(u): str(h) for u, h in digests.items()
+        clean = {str(u): str(h) for u, h in digests.items()
                    if isinstance(u, str) and u and isinstance(h, str)
                    and len(h) == 64 and h == h.lower() and all(c in '0123456789abcdef' for c in h)}
-        if len(limpios) != len(digests):
+        if len(clean) != len(digests):
             return {'error': _note(lang, 'bad_digest')}
-        digests = dict(sorted(limpios.items()))
+        digests = dict(sorted(clean.items()))
     else:
         digests = None
     answers = [a for a in (answers if isinstance(answers, list) else []) if isinstance(a, dict)]
@@ -268,10 +268,10 @@ def verify_record_live(record, lang='en', timeout=10):
         if actuales != sellada:
             drift.append({'url': url, 'sealed_sha256': sellada,
                           'fetched_sha256': actuales})
-    salida = dict(base)
-    salida['drift'] = drift
+    out = dict(base)
+    out['drift'] = drift
     if drift:
-        salida['note'] = _note(lang, 'drift_detected')
+        out['note'] = _note(lang, 'drift_detected')
     if unreachable:
-        salida['unreachable'] = unreachable
-    return salida
+        out['unreachable'] = unreachable
+    return out
