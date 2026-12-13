@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+- Oracle records can seal `resource_digests` ({URL: sha256} of the remote bytes the reviewer actually saw). The binding note states the coverage, and `a11yoracle.verify_record_live` re-fetches each sealed URL once and reports drift with both hashes, unreachable resources as declared gaps, and no new claims for records without digests. The sealed verdict never changes on drift; the remote evidence shows it needs a fresh review.
+
 - Duplicated ids that break associations are now a high finding (`dup_id_referenced`, 4.1.2). A `label for=`, `headers=` or ARIA reference resolves the first element carrying that id, and a duplicated id on a labelable control leaves the second field unnamed, so an id repeated on a form control or cited by any id reference is a name failure, not hygiene. Unreferenced duplicates on non-controls stay the low `dup_ids`. Findings and scores can move on pages with duplicated ids in forms.
 
 - Long decimal HTML references now parse without aborting static audits, crawling or element lookup. Leading zeros preserve the character. Out-of-range values follow HTML replacement rules. The source hash still uses the original decoded text.

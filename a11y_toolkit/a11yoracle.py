@@ -143,7 +143,7 @@ def _evidence_error(subject, questions):
     return None
 
 
-def oracle(report, answers, lang='en', answered_by='human'):
+def oracle(report, answers, lang='en', answered_by='human', resource_digests=None):
     """Preguntas de un informe + respuestas → registro sellado a11y-oracle/1.
 
     `answers`: [{question_id, answer: yes|no, observation}]. Cada pregunta del
@@ -159,6 +159,16 @@ def oracle(report, answers, lang='en', answered_by='human'):
             # Preserve the empty summary for callers with no evidence to seal.
             return {'summary': _summary([]), 'results': [], 'note': _note(lang, problem)}
         return {'error': _note(lang, problem)}
+    digests = resource_digests if isinstance(resource_digests, dict) else None
+    if digests:
+        limpios = {str(u): str(h) for u, h in digests.items()
+                   if isinstance(u, str) and u and isinstance(h, str)
+                   and len(h) == 64 and h == h.lower() and all(c in '0123456789abcdef' for c in h)}
+        if len(limpios) != len(digests):
+            return {'error': _note(lang, 'bad_digest')}
+        digests = dict(sorted(limpios.items()))
+    else:
+        digests = None
     answers = [a for a in (answers if isinstance(answers, list) else []) if isinstance(a, dict)]
     answered_by = ' '.join(str(answered_by or 'human').split())[:120] or 'human'
     results, rejected, unmatched = _judge(questions, answers, answered_by)
@@ -172,13 +182,15 @@ def oracle(report, answers, lang='en', answered_by='human'):
         'answered_by': answered_by,
         'subject': {'url': report.get('url'), 'mode': report.get('mode'),
                     'source_sha256': report.get('source_sha256')},
-        # alcance del sello, sellado él mismo: HTML + preguntas; los bytes
-        # remotos de imagen pueden derivar (pregunta externa del hilo del bench)
-        'binding': _note(lang, 'binding'),
+        # alcance del sello, sellado él mismo: HTML + preguntas; con huellas
+        # de recursos, también los bytes que el revisor vio ese día (la
+        # verificación en vivo los re-descarga y acusa la deriva)
+        'binding': _note(lang, 'binding_resources' if digests else 'binding'),
         'questions': questions,
         'answers': answers,
         'results': results,
         'summary': _summary(results),
+        **({'resource_digests': digests} if digests else {}),
         'rejected_answers': rejected,
         'unmatched_answers': unmatched,
         'note': _note(lang, 'note'),
@@ -224,3 +236,42 @@ def verify_record(record, lang='en'):
     return {'status': 'tampered', 'sha_intact': sha_ok,
             'results_reproducible': reproducible, 'recomputed': recomputed,
             'note': _note(lang, 'tampered')}
+
+
+def verify_record_live(record, lang='en', timeout=10):
+    """verify_record + comprobación EN VIVO de las huellas de recursos.
+
+    Solo tiene sentido para registros sellados con `resource_digests`: re-
+    descarga cada URL sellada (una petición, timeout corto, fallo blando) y
+    compara el hash de los bytes actuales con el sellado. La deriva NO rompe
+    el sello (lo sellado era el HTML y las preguntas; el veredicto no cambia):
+    se declara en `drift` con ambas huellas y en el texto de la nota, para que
+    el registro deje de leerse limpio cuando lo que hay en la URL ya no es lo
+    que se revisó. Lo inalcanzable se declara en `unreachable`, jamás inventado.
+    Registros sin huellas: idéntico a verify_record, sin afirmaciones nuevas."""
+    lang = 'es' if lang == 'es' else 'en'
+    base = verify_record(record, lang)
+    if base.get('status') != 'verified':
+        return base
+    digests = record.get('resource_digests') if isinstance(record, dict) else None
+    if not isinstance(digests, dict) or not digests:
+        return base
+    import urllib.request
+    drift, unreachable = [], []
+    for url, sellada in sorted(digests.items()):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                actuales = hashlib.sha256(resp.read()).hexdigest()
+        except Exception:  # noqa: BLE001 — red, DNS, timeout: se declara, no se adivina
+            unreachable.append(url)
+            continue
+        if actuales != sellada:
+            drift.append({'url': url, 'sealed_sha256': sellada,
+                          'fetched_sha256': actuales})
+    salida = dict(base)
+    salida['drift'] = drift
+    if drift:
+        salida['note'] = _note(lang, 'drift_detected')
+    if unreachable:
+        salida['unreachable'] = unreachable
+    return salida

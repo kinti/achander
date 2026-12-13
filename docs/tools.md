@@ -737,6 +737,8 @@ Semi-automatic oracle for three approved ACT rules (qt1vmo image name descriptiv
 
 - `answered_by`: who looked at the content and answered: human (default), agent (an agent with vision must say so) or a name.
 
+- `resource_digests`: optional: {resource URL: sha256} of the remote bytes the reviewer actually saw (image files); live verification (a11yoracle.verify_record_live) re-fetches and reports drift.
+
 - `lang` — one of ['en', 'es']: output language.
 
 ## Routing

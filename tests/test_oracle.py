@@ -543,5 +543,74 @@ with tempfile.TemporaryDirectory() as td:
     assert result['outcome'] == 'earl:untested' and result['info'] == 'test capture failed'
 print('9. informe ACT: sin respuestas cantTell/inapplicable (nunca passed); con respuestas earl:semiAuto + info ✓')
 
+# ── 10. DERIVA de recursos remotos: la huella de los bytes viaja sellada ────
+# La secuencia pedida: servir una imagen, sellar la revisión con su huella,
+# cambiar los bytes en la MISMA URL y verificar: el registro acusa la deriva
+# (ambas huellas) en vez de seguir leyéndose limpio. Sin huellas selladas la
+# verificación en vivo no añade ninguna afirmación nueva.
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+
+from a11y_toolkit.a11yoracle import verify_record_live  # noqa: E402
+
+BYTES_A = b'\x89PNG\r\n\x1a\n' + b'fuegos-artificiales' * 6
+BYTES_B = b'\x89PNG\r\n\x1a\n' + b'un-perro-distinto' * 6
+SERVIDOR = {'bytes': BYTES_A}
+
+
+class _Imagen(BaseHTTPRequestHandler):
+    def do_GET(self):
+        data = SERVIDOR['bytes']
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/png')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *a):  # silencio en el log del test
+        pass
+
+
+httpd = HTTPServer(('127.0.0.1', 0), _Imagen)
+_puerto = httpd.server_address[1]
+_hilo = threading.Thread(target=httpd.serve_forever, daemon=True)
+_hilo.start()
+try:
+    url_img = f'http://127.0.0.1:{_puerto}/img.png'
+    r_drift = audit_html(PAGINA.replace('/img/chart.png', url_img), lang='en')
+    huella_a = hashlib.sha256(BYTES_A).hexdigest()
+    rec_drift = oracle(r_drift, respuestas, lang='en',
+                       resource_digests={url_img: huella_a})
+    assert rec_drift.get('resource_digests') == {url_img: huella_a}, rec_drift.get('resource_digests')
+    assert 'sha-256' in rec_drift['binding'].lower() and 'resource' in rec_drift['binding'].lower(), rec_drift['binding']
+    assert verify_record(rec_drift)['status'] == 'verified'
+
+    vivo = verify_record_live(rec_drift)
+    assert vivo['status'] == 'verified' and vivo.get('drift') == [], vivo
+
+    SERVIDOR['bytes'] = BYTES_B                     # deriva: misma URL, otros bytes
+    vivo = verify_record_live(rec_drift)
+    assert vivo['status'] == 'verified' and len(vivo['drift']) == 1, vivo
+    assert vivo['drift'][0]['url'] == url_img
+    assert vivo['drift'][0]['sealed_sha256'] == huella_a
+    assert vivo['drift'][0]['fetched_sha256'] == hashlib.sha256(BYTES_B).hexdigest()
+    assert vivo['note'], 'la deriva se anuncia también en texto'
+
+    httpd.shutdown()                                 # servidor caído: declarado, no inventado
+    vivo = verify_record_live(rec_drift)
+    assert vivo['status'] == 'verified' and vivo.get('drift') == [], vivo
+    assert len(vivo.get('unreachable', [])) == 1, vivo
+finally:
+    httpd.server_close()
+
+sin_huellas = oracle(r, respuestas, lang='en')       # registro clásico: sin huellas
+assert 'resource_digests' not in sin_huellas
+vivo = verify_record_live(sin_huellas)
+assert vivo['status'] == 'verified' and 'drift' not in vivo and 'unreachable' not in vivo, vivo
+assert oracle(r, respuestas, resource_digests={'http://x/i.png': 'ABC123'}).get('error'), \
+    'un digest mal formado no se sella'
+print('10. deriva de recursos: huella sellada, verificación en vivo acusa el cambio de bytes '
+      'en la misma URL, caída de red declarada y sin huellas no hay afirmación nueva ✓')
+
 print('ORACLE OK ✓ (preguntas exactas fuera de la nota, registro sellado con evidencia, '
       'verify_record, herramienta 38, expected invertido no cambia nada, informe ACT semiautomático)')

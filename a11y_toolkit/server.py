@@ -655,6 +655,7 @@ TOOLS = [
             'report': {'type': 'object', 'description': 'audit report object carrying a questions list (from a11y_audit_url on HTML: the static pass asks, the rendered pass does not)'},
             'answers': {'type': 'array', 'items': {'type': 'object'}, 'description': 'one entry per question: {question_id (from the report), answer: yes|no, observation: what you saw that justifies it}; an answer carrying an expected key is rejected'},
             'answered_by': {'type': 'string', 'description': 'who looked at the content and answered: human (default), agent (an agent with vision must say so) or a name'},
+            'resource_digests': {'type': 'object', 'description': 'optional: {resource URL: sha256} of the remote bytes the reviewer actually saw (image files); live verification (a11yoracle.verify_record_live) re-fetches and reports drift'},
             'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
         }, 'required': ['report']},
     },
@@ -1298,7 +1299,8 @@ def invoke(name, args):
         try:
             return _content(oracle_fn(args['report'], args.get('answers') or [],
                                       lang=args.get('lang', 'en'),
-                                      answered_by=args.get('answered_by', 'human')))
+                                      answered_by=args.get('answered_by', 'human'),
+                                      resource_digests=args.get('resource_digests')))
         except Exception as e:  # noqa: BLE001
             return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
     if name == 'a11y_autofix':
