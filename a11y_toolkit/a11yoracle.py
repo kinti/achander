@@ -258,16 +258,16 @@ def verify_record_live(record, lang='en', timeout=10):
         return base
     import urllib.request
     drift, unreachable = [], []
-    for url, sellada in sorted(digests.items()):
+    for url, sealed in sorted(digests.items()):
         try:
             with urllib.request.urlopen(url, timeout=timeout) as resp:
-                actuales = hashlib.sha256(resp.read()).hexdigest()
+                current = hashlib.sha256(resp.read()).hexdigest()
         except Exception:  # noqa: BLE001 — red, DNS, timeout: se declara, no se adivina
             unreachable.append(url)
             continue
-        if actuales != sellada:
-            drift.append({'url': url, 'sealed_sha256': sellada,
-                          'fetched_sha256': actuales})
+        if current != sealed:
+            drift.append({'url': url, 'sealed_sha256': sealed,
+                          'fetched_sha256': current})
     out = dict(base)
     out['drift'] = drift
     if drift:

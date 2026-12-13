@@ -321,7 +321,7 @@ print('6. verify_record: cuadra con el registro intacto y no cuadra con una resp
 nombres = [t['name'] for t in server.TOOLS]
 assert nombres.count('a11y_oracle') == 1 and len(nombres) == 38
 herr = next(t for t in server.TOOLS if t['name'] == 'a11y_oracle')
-assert set(herr['inputSchema']['properties']) == {'report', 'answers', 'answered_by', 'lang'}
+assert set(herr['inputSchema']['properties']) == {'report', 'answers', 'answered_by', 'resource_digests', 'lang'}
 assert herr['inputSchema']['required'] == ['report']
 assert herr['annotations'] == {'readOnlyHint': True, 'destructiveHint': False,
                                'idempotentHint': True, 'openWorldHint': False}
