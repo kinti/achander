@@ -2,7 +2,9 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- The ACT precision gate now reconciles each automatic content-review gap with its verified assisted failure by rule and URL on the pinned corpus. Automatic detection counts remain unchanged.
+
+- Static HTML audits now survive 5,000-digit tabindex and ARIA integers that previously aborted parsing. Comparisons preserve signs and leading zeros and saturate beyond 18 significant digits. Extreme heading levels are approximate. This does not change browser auditing.
 
 ## 5.65.0 — 2026-12-13
 

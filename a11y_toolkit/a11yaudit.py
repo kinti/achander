@@ -1232,11 +1232,28 @@ def _attr_not_permitted(tag, attrs):
     return None
 
 
+def _bounded_attribute_int(raw):
+    """Validated decimal input. Saturate beyond 18 significant digits for comparisons."""
+    start = int(raw[0] in '+-')
+    if len(raw) - start > 18:
+        while start < len(raw) and int(raw[start]) == 0:
+            start += 1
+        if len(raw) - start > 18:
+            return -10**18 if raw.startswith('-') else 10**18
+        value = int(raw[start:] or '0')
+        return -value if raw.startswith('-') else value
+    return int(raw)
+
+
+def _numeric_example(raw):
+    return raw if len(raw) <= 32 else raw[:16] + '…' + raw[-16:]
+
+
 def _tabindex_value(attrs):
     """Valor de tabindex según las reglas de parseo de enteros del HTML; None si
     falta el atributo o no parsea."""
     match = _HTML_TABINDEX_RX.match(attrs.get('tabindex') or '')
-    return int(match.group(1)) if match else None
+    return _bounded_attribute_int(match.group(1)) if match else None
 
 
 def _is_native_focusable(tag, attrs):
@@ -2808,7 +2825,7 @@ class _Auditor(HTMLParser):
                        or (tag == 'input' and (a.get('type') or 'text').lower() != 'hidden'
                            and 'disabled' not in a))
             if _native or _rolemark \
-                    or (_ti_mark.isdecimal() and int(_ti_mark) >= 0):
+                    or _ti_mark.isdecimal():
                 for _sp in self._stray_pend:
                     _sp[3] = True
         self._elem_paths[id(a)] = self._paths.start(tag)
@@ -3501,10 +3518,10 @@ class _Auditor(HTMLParser):
                 self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'bool'})
             elif _ar in _ARIA_INT and not _INT_VALUE.fullmatch(_val):
                 self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'int'})
-            elif _ar in _ARIA_INT and int(_val) < _ARIA_INT_MIN[_ar]:
+            elif _ar in _ARIA_INT and _bounded_attribute_int(_val) < _ARIA_INT_MIN[_ar]:
                 # nivel, posición, índice y extensión empiezan en 1; de los
                 # totales solo -1 es «desconocido» (WAI-ARIA 1.2)
-                self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'min',
+                self.aria_values.append({'attr': _ar, 'val': _numeric_example(_val), 'type': 'min',
                                          'min': _ARIA_INT_MIN[_ar]})
             elif _ar in _ARIA_NUM:
                 try:
@@ -3629,7 +3646,7 @@ class _Auditor(HTMLParser):
         _ti_dec = _ti_raw if _ti_raw.isdecimal() else (
             _ti_raw[1:] if _ti_raw[:1] == '-' and _ti_raw[1:].isdecimal() else '')
         if _ti_dec != '':
-            _ti_num = int(_ti_raw)
+            _ti_num = _bounded_attribute_int(_ti_raw)
         _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
         _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')
@@ -3721,10 +3738,10 @@ class _Auditor(HTMLParser):
                 self._heading_level = int(tag[1])
                 _alv = re.match(r'\d+', str(a.get('aria-level') or ''))
                 if _alv:
-                    self._heading_level = int(_alv.group())
-                    if int(_alv.group()) > 6 and len(self.aria_level_gt6) < 6:
+                    self._heading_level = _bounded_attribute_int(_alv.group())
+                    if self._heading_level > 6 and len(self.aria_level_gt6) < 6:
                         self.aria_level_gt6.append(
-                            f'{tag} aria-level="{_alv.group()}"')
+                            f'{tag} aria-level="{_numeric_example(_alv.group())}"')
                 self._heading_text = []
                 self._heading_attrs = a
                 self._heading_hidden = _hidden
@@ -3734,10 +3751,10 @@ class _Auditor(HTMLParser):
             # aria-level el nivel por defecto de ARIA es 2 — y un aria-level
             # basura JAMÁS tira el parse (int guardado)
             _alv = re.match(r'\d+', str(a.get('aria-level') or ''))
-            self._heading_level = int(_alv.group()) if _alv else 2
-            if _alv and int(_alv.group()) > 6 and len(self.aria_level_gt6) < 6:
+            self._heading_level = _bounded_attribute_int(_alv.group()) if _alv else 2
+            if _alv and self._heading_level > 6 and len(self.aria_level_gt6) < 6:
                 self.aria_level_gt6.append(
-                    f'[role=heading] aria-level="{_alv.group()}"')
+                    f'[role=heading] aria-level="{_numeric_example(_alv.group())}"')
             self._heading_text = []
             self._heading_attrs = a
             self._heading_hidden = _hidden
@@ -3837,8 +3854,8 @@ class _Auditor(HTMLParser):
                     self.lang_xml_mismatch.append(f'{tag} lang="{_lang_v}" xml:lang="{_xml}"')
 
         ti = a.get('tabindex')
-        if ti and ti.isdecimal() and int(ti) > 0 and not self._in_template:
-            self.positive_tabindices.append((tag, int(ti)))
+        if ti and ti.isdecimal() and _bounded_attribute_int(ti) > 0 and not self._in_template:
+            self.positive_tabindices.append((tag, _numeric_example(ti) if len(ti) > 32 else int(ti)))
             self.positive_tabindex_elems.append(a)
 
     def handle_endtag(self, tag):
@@ -4817,7 +4834,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         # PERO un img presentacional ENFOCABLE (tabindex ≥ 0) sigue necesitando
         # nombre: sigue en la navegación por tab (ACT 23a2a8)
         _ti = (a.get('tabindex') or '').strip()
-        _enfocable_img = _ti.isdecimal() and int(_ti) >= 0
+        _enfocable_img = _ti.isdecimal()
         if hidden or ((a.get('role') or '').strip().lower() in ('presentation', 'none')
                       and not _enfocable_img):
             continue

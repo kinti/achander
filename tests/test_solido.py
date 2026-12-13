@@ -338,6 +338,21 @@ for _v in ('<html><body><div role>texto</div></body></html>',
     _r = audit_html(_v, lang='en')
     assert 'error' not in _r, f'un atributo hostil tiró el informe: {_v[:40]!r} → {_r.get("error")}'
 
+# Large decimal tokens must preserve subsequent findings and threshold checks.
+for _markup, _signal, _expected in (
+    ('<iframe role=none tabindex="N"></iframe>', 'tabindex_pos', True),
+    ('<button tabindex="-N">go</button>', 'tabindex_pos', False),
+    ('<div role=heading aria-level="N">Title</div>', 'aria_level_gt6', True),
+    ('<h1 aria-level="Z6">Title</h1>', 'aria_level_gt6', False),
+    ('<h1 aria-level="Z7">Title</h1>', 'aria_level_gt6', True),
+    ('<div role=listitem aria-posinset="-N">item</div>', 'aria_value_invalid', True),
+):
+    _html = _markup.replace('N', '9' * 5000).replace('Z', '0' * 5000)
+    for _lang in ('en', 'es'):
+        _report = audit_html(_html + '<img src=x>', lang=_lang)
+        _signals = {f['signal'] for f in _report['findings']}
+        assert 'img_no_alt' in _signals and (_signal in _signals) == _expected, _markup
+
 # el diff de snapshots con JSON malformado no traza (vía CLI sí; vía API lanza
 # ValueError controlado por el servidor — aquí solo la garantía del auditor)
 

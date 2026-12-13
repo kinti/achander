@@ -227,6 +227,7 @@ the elements the report can locate in the original source, and
 `marks.json` lists the path of each marked element.
 
 ```sh
+# Static audits keep scanning after oversized tabindex and ARIA integers.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
@@ -425,7 +426,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | --- | --- |
 | [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 11 of 42 proposed rules complete by the W3C consistency algorithm. The development build detected 238 of 253 expected failures and matched 746 of 781 outcomes exactly at `1255390`. All 35 unresolved outcomes need content review. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | Behavioral comparisons with axe-core 4.14.1: on three public pages (candidate coverage, real totals, description lists, target size geometry, focus occlusion), and against its 93 published rule suites, where audits now report 334 of 748 expected failures on the same element (227 before) and 231 by the rule's criterion (124 before). |
-| [Assisted ACT review](docs/act-oracle-review.md) | 37 approved and 12 proposed rules complete with 35 verified records. Of 253 failures, 238 were automatic and 15 assisted. Exact agreement was 781/781. The review was not blind. [430 examples outside the automatic mapping](docs/ACT-COVERAGE.md). |
+| [Assisted ACT review](docs/act-oracle-review.md) · [15 assisted cases](docs/act-oracle-review.md#the-15-failures-requiring-content-review) | 37 approved and 12 proposed rules complete with 35 verified records. Of 253 failures, 238 were automatic and 15 assisted. Exact agreement was 781/781. The review was not blind. [430 examples outside the automatic mapping](docs/ACT-COVERAGE.md). |
 | [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
 | [ARIA spec sync](corpus/aria/README.md) | The engine's ARIA tables are pinned against the official `roleInfo.js` and `html-aria` at exact commits; a weekly workflow fails when the W3C sources move. Measured divergences are documented exceptions (2 draft-1.3 roles accepted, 3 deliberately stricter required attributes). |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 781 rule-case pairs. It rejects false positives on 779 pairs (two documented exceptions depend on layout) and enforces 237 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |

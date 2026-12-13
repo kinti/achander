@@ -69,6 +69,7 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                                         'testcases.json'), encoding='utf-8'))['testcases']
 
     observed = act_report.automatic_pairs(informe, casos)
+    reviewed_failures = None
     fp, perdidos, evaluados, detectados, sin_id = act_report.evaluar_pares(informe, casos)
     assert evaluados == len(observed)
     assert not sin_id, ('%d aserciones sin identifier: regenera el informe con '
@@ -98,6 +99,11 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                   'se omite (corre el gate sobre el corpus fijado o regenera con '
                   'scripts/act_lock_update.py)' % (cierre['corpus_commit'][:12], commit_actual[:12]))
         else:
+            # The HTML hash alone cannot detect changes to referenced assets.
+            dirty = subprocess.check_output(
+                ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+                 'content-assets/wcag-act-rules/test-assets'], cwd=CLON, text=True)
+            assert not dirty, ('ACT assets differ from pinned checkout', dirty[:500])
             # W3C consistency permits swapping passed and inapplicable. For
             # deterministic targets protect the distinction as well.
             protected = act_report._STATIC_RULES | {'a1b64e', 'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
@@ -108,6 +114,7 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                 os.path.join(ROOT, 'docs', 'act-oracle-review-records.json'))
             assert not rejected, rejected
             used = set()
+            reviewed_failures = set()
             for case in casos:
                 rid = case['ruleId']
                 if rid in act_report.REGLAS_SEMIAUTO:
@@ -126,6 +133,8 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                         record, signals, act_report._omitted_questions(report, signals))
                     assert mode == 'earl:semiAuto' and result == 'earl:' + case['expected'], case['url']
                     used.add(record['sha256'])
+                    if result == 'earl:failed':
+                        reviewed_failures.add((rid, case['url']))
             assert used == {sha for group in records.values() for sha in group}
             print('Verified assisted reviews (separate from automatic results):', len(used))
             sensibles = cierre.get('environment_sensitive', [])
@@ -147,4 +156,14 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
     print(f'Precision gate: {evaluados} pairs, {len(saltados)} excluded alerts. '
           'Automatic detections {automatic}, awaiting content review {awaiting}, '
           'other missed failures {missed}'.format(**counts))
+    if reviewed_failures is not None:
+        pending = {(c['ruleId'], c['url']) for c in casos
+                   if c['expected'] == 'failed' and c['ruleId'] in act_report.REGLAS_SEMIAUTO
+                   and observed.get((c['ruleId'], c['url'])) == 'cantTell'}
+        assert reviewed_failures == pending, ('Review mismatch', reviewed_failures ^ pending)
+        assert len(reviewed_failures) == counts['awaiting']
+        for rule in sorted(act_report.REGLAS_SEMIAUTO):
+            print(rule, 'assisted failures:', sum(r == rule for r, _ in reviewed_failures))
+        print('Separate replay: %d assisted failures, %d unresolved failures'
+              % (len(reviewed_failures), counts['missed']))
 print('OK test_precision_gate')
