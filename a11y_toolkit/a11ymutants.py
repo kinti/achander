@@ -285,7 +285,7 @@ _op('div_onclick', 'click_nonfocusable', '2.1.1', _div_onclick)
 _op('blank_unwarned', 'blank_no_warning', '3.2.5', _blank_unwarned)
 _op('autocomplete_removed', 'autocomplete', '1.3.5', _autocomplete_removed)
 _op('heading_skip', 'heading_skips', '1.3.1', _heading_skip)
-_op('id_duplicated', 'dup_ids', '4.1.2', _id_duplicated)
+_op('id_duplicated', 'dup_id_referenced', '4.1.2', _id_duplicated)
 _op('aria_ref_broken', 'aria_ref_missing', '4.1.2', _aria_ref_broken)
 _op('list_item_div', 'list_structure', '1.3.1', _list_item_div)
 

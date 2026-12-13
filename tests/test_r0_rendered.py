@@ -172,6 +172,20 @@ for name, expected, fragment in RENDERED:
     st, rd = both(name, fragment)
     assert count(rd, 'svg_purpose_review') == expected, (name, rd['findings'])
 
+# ids repetidas con for= sobre campos: HIGH en los dos pases y el segundo
+# campo sin nombre en el renderizado (el navegador resuelve al primero)
+st, rd = both('dup_form', '<label for="mail">Email</label>'
+              '<input type="email" id="mail" name="mail">'
+              '<input type="email" id="mail" name="mail2">')
+assert count(st, 'dup_id_referenced') == 1 and not finding(st, 'dup_ids'), st['findings']
+assert count(rd, 'dup_id_referenced') == 1 and not finding(rd, 'dup_ids'), rd['findings']
+assert finding(rd, 'field_name_missing') is not None, rd['findings']
+st, rd = both('dup_plain', '<p id="d">a</p><p id="d">b</p>')
+assert finding(st, 'dup_ids') is not None and not finding(st, 'dup_id_referenced'), st['findings']
+assert finding(rd, 'dup_ids') is not None and not finding(rd, 'dup_id_referenced'), rd['findings']
+print('2b. dup_id_referenced: formulario HIGH en los dos pases, el campo sin nombre '
+      'en renderizado y los párrafos sin referencias siguen low ✓')
+
 st, rd = both('hidden_media', '<div style="display:none"><details><summary></summary></details>'
               '<video autoplay></video><audio controls></audio><table><tr><td>A</td></tr></table></div>'
               '<video controls><track src="text.vtt"></video>')

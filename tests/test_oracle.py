@@ -7,7 +7,8 @@ Clava lo que el diseño promete:
      entera; la aplicabilidad es la de cada regla.
   2. REGISTRO: passed/failed solo con question_id del informe y una
      observación propia; lo demás cantTell; la clave expected se rechaza.
-  3. SELLO: verify_record rehace los resultados y detecta la mano humana.
+  3. SELLO: verify_record rehace los resultados y detecta la mano humana;
+     la advertencia de alcance (binding) viaja sellada dentro del registro.
   4. HERRAMIENTA: a11y_oracle está en server.TOOLS y devuelve el registro.
   5. HONESTIDAD: invertir `expected` en los casos de las cuatro reglas no
      cambia ningún resultado del oráculo (fixtures propios siempre; los
@@ -222,9 +223,12 @@ for x in rec['results']:
     assert x['question']['question_id'] == x['question_id']     # cada entrada guarda su pregunta
 assert rec['subject']['url'] == '(html)' and rec['subject']['source_sha256'] == r['source_sha256']
 assert len(rec['sha256']) == 64 and rec['note']
+# el registro declara el alcance de su propio sello: HTML + preguntas, nunca los bytes remotos de imagen
+assert 'source_sha256' in rec['binding'] and 'image' in rec['binding'].lower()
 assert rec['rejected_answers'] == [] and rec['unmatched_answers'] == []
 rec_es = oracle(r, respuestas[:1], lang='es')
 assert rec_es['note'].startswith('Evidencia semiautomática') and rec_es['answered_by'] == 'human'
+assert rec_es['binding'].startswith('El sello cubre')
 print('4. oracle(): passed/failed con observación, sin respuesta cantTell, es/en ✓')
 
 # ── lo que NO vale como evidencia: todo cantTell ────────────────────────────
@@ -269,6 +273,29 @@ assert v == {'status': 'verified', 'sha256': rec['sha256'], 'summary': rec['summ
 ida_y_vuelta = json.loads(json.dumps(rec, ensure_ascii=False))
 assert verify_record(ida_y_vuelta, lang='es')['status'] == 'verified'
 assert verify_record(rec_es)['status'] == 'verified'
+# A matching checksum cannot repair ambiguous identifiers or a missing digest.
+for _lang in ('en', 'es'):
+    for _bad in [None, '', 'z' * 64, '0' * 63, 42]:
+        _bad_report = dict(r, source_sha256=_bad)
+        assert 'error' in oracle(_bad_report, [], lang=_lang)
+        _bad_record = copy.deepcopy(rec)
+        _bad_record['subject']['source_sha256'] = _bad
+        _bad_record['sha256'] = hashlib.sha256(_canonical(
+            {k: v for k, v in _bad_record.items() if k != 'sha256'})).hexdigest()
+        assert verify_record(_bad_record, lang=_lang)['status'] == 'invalid'
+    assert 'error' in oracle({'questions': r['questions']}, [], lang=_lang)
+    for _extra in [dict(r['questions'][0], selector='section#other'), {'question_id': ' '}, {}, None]:
+        _questions = r['questions'] + [_extra]
+        assert 'error' in oracle(dict(r, questions=_questions), respuestas, lang=_lang)
+        _bad_record = dict(rec, questions=_questions)
+        _bad_record['sha256'] = hashlib.sha256(_canonical(
+            {k: v for k, v in _bad_record.items() if k != 'sha256'})).hexdigest()
+        assert verify_record(_bad_record, lang=_lang)['status'] == 'invalid'
+assert 'sha256' not in oracle({'questions': []}, [])
+_legacy = {k: v for k, v in rec.items() if k not in ('sha256', 'binding')}
+_legacy['sha256'] = hashlib.sha256(_canonical(_legacy)).hexdigest()
+assert verify_record(_legacy)['status'] == 'verified'
+
 # una respuesta cambiada a mano rompe el sello
 t1 = copy.deepcopy(rec)
 t1['answers'][0]['answer'] = 'no'
@@ -281,6 +308,10 @@ t2['sha256'] = hashlib.sha256(_canonical({k: v for k, v in t2.items() if k != 's
 v2 = verify_record(t2)
 assert v2['status'] == 'tampered' and v2['sha_intact'] is True and v2['results_reproducible'] is False
 assert v2['recomputed'] == rec['summary']
+# la advertencia de alcance vive DENTRO del sello: retocarla a mano rompe el registro
+t3 = copy.deepcopy(rec)
+t3['binding'] = 'scope unchanged'
+assert verify_record(t3)['status'] == 'tampered'
 assert verify_record({})['status'] == 'invalid'
 assert verify_record({'format': 'a11y-oracle/1', 'sha256': 5})['status'] == 'invalid'
 assert verify_record({}, lang='es')['note'].startswith('No es un registro a11y-oracle/1')

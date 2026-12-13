@@ -2,6 +2,13 @@
 
 ## main — pendiente
 
+- Duplicated ids that break associations are now a high finding (`dup_id_referenced`, 4.1.2). A `label for=`, `headers=` or ARIA reference resolves the first element carrying that id, and a duplicated id on a labelable control leaves the second field unnamed, so an id repeated on a form control or cited by any id reference is a name failure, not hygiene. Unreferenced duplicates on non-controls stay the low `dup_ids`. Findings and scores can move on pages with duplicated ids in forms.
+
+- Long decimal HTML references now parse without aborting static audits, crawling or element lookup. Leading zeros preserve the character. Out-of-range values follow HTML replacement rules. The source hash still uses the original decoded text.
+- A malformed CSS property without a colon no longer causes repeated scans of the same token. CSS grammar coverage is unchanged.
+- Positive tab order and iframe title checks share HTML integer prefix handling across source and browser audits. Static focus, anchor and presentational image checks use the same parsing rule. Signed and whitespace-padded positive prefixes now count. Non-ASCII digits alone no longer count. Findings and scores can change.
+- Oracle records now seal a bilingual `binding` statement. They require a lowercase SHA-256 digest of the decoded HTML text and unique, nonblank question IDs. A matching checksum cannot validate ambiguous records. An empty input without a digest or answers yields an unsealed summary. Existing valid records remain verifiable. The seal does not authenticate original response bytes or remote assets.
+
 - The ACT precision gate now reconciles each automatic content-review gap with its verified assisted failure by rule and URL on the pinned corpus. Automatic detection counts remain unchanged.
 
 - Static HTML audits now survive 5,000-digit tabindex and ARIA integers that previously aborted parsing. Comparisons preserve signs and leading zeros and saturate beyond 18 significant digits. Extreme heading levels are approximate. This does not change browser auditing.

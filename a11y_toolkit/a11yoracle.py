@@ -18,11 +18,15 @@ Reglas de honestidad:
     respuestas contradictorias: cantTell.
 
 El registro es evidencia, nunca conformidad: no decide por sí solo, no
-firma y no entra en la nota.
+firma y no entra en la nota. Declara el alcance de su propio sello en
+`binding` (sellado con el resto): cubre la huella del HTML decodificado (source_sha256)
+y el contenido de las preguntas; los bytes remotos de las imágenes pueden
+cambiar con independencia del DOM.
 """
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 
 from . import a11yi18n
@@ -124,6 +128,21 @@ def _summary(results):
     return {r: sum(1 for x in results if x['result'] == r) for r in RESULTS}
 
 
+def _evidence_error(subject, questions):
+    if not isinstance(questions, list):
+        return 'no_questions'
+    seen = set()
+    for question in questions:
+        qid = question.get('question_id') if isinstance(question, dict) else None
+        if not isinstance(qid, str) or not qid.strip() or qid in seen:
+            return 'bad_question_id'
+        seen.add(qid)
+    sha = subject.get('source_sha256') if isinstance(subject, dict) else None
+    if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{64}', sha):
+        return 'bad_source'
+    return None
+
+
 def oracle(report, answers, lang='en', answered_by='human'):
     """Preguntas de un informe + respuestas → registro sellado a11y-oracle/1.
 
@@ -134,6 +153,12 @@ def oracle(report, answers, lang='en', answered_by='human'):
     if not isinstance(report, dict) or not isinstance(report.get('questions'), list):
         return {'error': _note(lang, 'no_questions')}
     questions = report['questions']
+    problem = _evidence_error(report, questions)
+    if problem:
+        if not questions and 'source_sha256' not in report and not answers:
+            # Preserve the empty summary for callers with no evidence to seal.
+            return {'summary': _summary([]), 'results': [], 'note': _note(lang, problem)}
+        return {'error': _note(lang, problem)}
     answers = [a for a in (answers if isinstance(answers, list) else []) if isinstance(a, dict)]
     answered_by = ' '.join(str(answered_by or 'human').split())[:120] or 'human'
     results, rejected, unmatched = _judge(questions, answers, answered_by)
@@ -147,6 +172,9 @@ def oracle(report, answers, lang='en', answered_by='human'):
         'answered_by': answered_by,
         'subject': {'url': report.get('url'), 'mode': report.get('mode'),
                     'source_sha256': report.get('source_sha256')},
+        # alcance del sello, sellado él mismo: HTML + preguntas; los bytes
+        # remotos de imagen pueden derivar (pregunta externa del hilo del bench)
+        'binding': _note(lang, 'binding'),
         'questions': questions,
         'answers': answers,
         'results': results,
@@ -177,6 +205,10 @@ def verify_record(record, lang='en'):
         return {'status': 'invalid', 'note': _note(lang, 'bad_format')}
     body = {k: v for k, v in record.items() if k != 'sha256'}
     sha_ok = hashlib.sha256(_canonical(body)).hexdigest() == record['sha256']
+    if sha_ok:
+        problem = _evidence_error(record.get('subject'), record.get('questions'))
+        if problem:
+            return {'status': 'invalid', 'note': _note(lang, problem)}
     reproducible, recomputed = False, None
     if isinstance(record.get('questions'), list) and isinstance(record.get('answers'), list):
         results, rejected, unmatched = _judge(record['questions'], record['answers'],

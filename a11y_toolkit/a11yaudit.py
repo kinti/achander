@@ -1925,7 +1925,8 @@ _UA_FONT_FACTOR = {'h1': 2.0, 'h2': 1.5, 'h3': 1.17, 'h5': 0.83, 'h6': 0.67}
 _UA_FONT_UNKNOWN = frozenset(('small', 'sub', 'sup', 'big', 'code', 'kbd', 'samp',
                               'pre', 'tt', 'button', 'xmp'))
 _CSS_COMMENT_RX = re.compile(r'/\*.*?\*/', re.S)
-_CSS_DECL_RX = re.compile(r'([-a-zA-Z]+)\s*:\s*([^;]*)')
+# Start only once per property token, even when a long token has no colon.
+_CSS_DECL_RX = re.compile(r'(?<![-a-zA-Z])([-a-zA-Z]+)\s*:\s*([^;]*)')
 _CSS_VISIBILITY_RX = re.compile(r'(?:^|;)\s*(display|visibility)\s*:\s*([^;]*)', re.I)
 _CSS_IMPORTANT_RX = re.compile(r'!\s*important\s*$', re.I)
 _CSS_SIMPLE_RX = re.compile(r'(?:[a-zA-Z][\w-]*)?(?:[.#][\w-]+)*$')
@@ -2212,10 +2213,30 @@ def _spacing_ratio(prop, value, font):
     return px / font_px if px is not None and font_px else None
 
 
+# HTMLParser converts decimal references with int(), including in attributes.
+# Keep the original text for the source hash. A value beyond Unicode's range
+# is left for the standard HTML decoder to map to the replacement character.
+_LONG_DECIMAL_REF = re.compile(r'&#([0-9]{640,})')
+
+
+def _short_decimal_ref(match):
+    digits = match.group(1).lstrip('0') or '0'
+    return '&#' + (digits if len(digits) <= 7 else '1114112')
+
+
 class _Auditor(HTMLParser):
+    def feed(self, data):
+        if '&#' in data:
+            data = _LONG_DECIMAL_REF.sub(_short_decimal_ref, data)
+        super().feed(data)
+
     # rasgos contados para el scope (evidencia positiva de aplicabilidad)
     FEATURE_TAGS = ('video', 'audio', 'track', 'embed', 'object', 'iframe',
                     'form', 'input', 'select', 'textarea', 'table')
+    # elementos labelables: su asociación por id (label for=) depende de que
+    # el id sea único en la página
+    _ID_HARM_TAGS = frozenset(('input', 'select', 'textarea', 'button',
+                               'output', 'meter', 'progress'))
 
     def __init__(self):
         # ── anotación por elemento (kernel a11yannotate) ──────────────────
@@ -2352,6 +2373,12 @@ class _Auditor(HTMLParser):
         self.h1s = 0
         self.empty_h = 0
         self.ids = {}
+        # ids cuyo duplicado rompe algo real: un for=/headers= o una
+        # referencia ARIA resuelve SIEMPRE al primer elemento (HTML/accname),
+        # y un id repetido en un control de formulario deja el segundo campo
+        # sin nombre fiable. Ambos son fallo de nombre, no higiene.
+        self.ids_on_controls = set()
+        self.ids_referenced = set()
         self.input_img_no_alt = 0
         self.canvases = []        # [(attrs, texto_interno, hidden)] — capa accesible del canvas
         self.canvas_hidden = {}   # id(attrs) → hidden, del starttag al endtag
@@ -2817,7 +2844,7 @@ class _Auditor(HTMLParser):
         # SIN href no recibe foco, un input hidden/disabled tampoco, y el
         # contenido de <template> es inerte — ninguno salva al wrapper
         if self._stray_pend and not self._in_template:
-            _ti_mark = (a.get('tabindex') or '').strip()
+            _ti_mark = _tabindex_value(a)
             _rolemark = (a.get('role') or '').strip().lower() in ('button', 'link')
             _nav = (tag == 'a' and bool((a.get('href') or '').strip()))
             _native = (tag in ('button', 'summary', 'select', 'textarea')
@@ -2825,7 +2852,7 @@ class _Auditor(HTMLParser):
                        or (tag == 'input' and (a.get('type') or 'text').lower() != 'hidden'
                            and 'disabled' not in a))
             if _native or _rolemark \
-                    or _ti_mark.isdecimal():
+                    or (_ti_mark is not None and _ti_mark >= 0):
                 for _sp in self._stray_pend:
                     _sp[3] = True
         self._elem_paths[id(a)] = self._paths.start(tag)
@@ -2845,6 +2872,14 @@ class _Auditor(HTMLParser):
             # ids dentro de <template> no existen: ni dup_ids ni refs rotas
             self.ids[a['id']] = self.ids.get(a['id'], 0) + 1
             self._id_tag[a['id']] = (tag, 'popover' in a)
+            if tag in self._ID_HARM_TAGS:
+                self.ids_on_controls.add(a['id'])
+        for _refattr in ('aria-labelledby', 'aria-describedby', 'aria-owns',
+                         'aria-controls', 'aria-flowto', 'headers'):
+            for _tok in (a.get(_refattr) or '').split():
+                self.ids_referenced.add(_tok)
+        if a.get('for'):
+            self.ids_referenced.add(a['for'])
         if self.root_tag is None:
             self.root_tag = tag
         # visibilidad heredada para accname y enfocabilidad: aria-hidden se
@@ -3639,14 +3674,7 @@ class _Auditor(HTMLParser):
         # hidden por CSS/hidden (fuera de la navegación por tab — INCLUIDO el
         # display:none POR CLASE, el patrón hamburguesa .menu{display:none}),
         # tabindex negativo (cualquiera, no solo -1), o disabled.
-        _ti_raw = (a.get('tabindex') or '').strip()
-        _ti_num = None
-        # isdecimal (NO isdigit): '²' pasa isdigit y revienta int() — un
-        # atributo exótico jamás destruye el informe de 3 MB
-        _ti_dec = _ti_raw if _ti_raw.isdecimal() else (
-            _ti_raw[1:] if _ti_raw[:1] == '-' and _ti_raw[1:].isdecimal() else '')
-        if _ti_dec != '':
-            _ti_num = _bounded_attribute_int(_ti_raw)
+        _ti_num = _tabindex_value(a)
         _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
         _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')
@@ -3827,16 +3855,16 @@ class _Auditor(HTMLParser):
             # (ancla con nombre de toda la vida).
             if tag == 'a' and not (a.get('href') or '').strip():
                 _anchor_role = (a.get('role') or '').strip().lower()
-                _tab = (a.get('tabindex') or '').strip()
+                _anchor_tabbable = _ti_num is not None and _ti_num >= 0
                 _viva = ((a.get('onclick') or '')
                          or _anchor_role in ('button', 'link', 'tab', 'menuitem')
-                         or _tab not in ('', '-1'))
+                         or _anchor_tabbable)
                 # Con un rol de control explícito (distinto de link) y en el
                 # orden de tabulación, el elemento SÍ se anuncia como ese
                 # control: es el botón con <a> del ejemplo oficial de ARIA
                 # (batería del 29-nov). La activación por teclado la pone el
                 # script; desde el HTML no se puede saber.
-                if _anchor_role not in ('', 'link') and _tab not in ('', '-1'):
+                if _anchor_role not in ('', 'link') and _anchor_tabbable:
                     _viva = False
                 if _viva and len(self.a_no_href) < 12:
                     _tx = ' '.join(self._ctrl[-1]['text']).strip()[:20] if self._ctrl else ''
@@ -3853,9 +3881,9 @@ class _Auditor(HTMLParser):
                 if _xml and _lang_v.lower() != _xml.lower() and len(self.lang_xml_mismatch) < 8:
                     self.lang_xml_mismatch.append(f'{tag} lang="{_lang_v}" xml:lang="{_xml}"')
 
-        ti = a.get('tabindex')
-        if ti and ti.isdecimal() and _bounded_attribute_int(ti) > 0 and not self._in_template:
-            self.positive_tabindices.append((tag, _numeric_example(ti) if len(ti) > 32 else int(ti)))
+        if _ti_num is not None and _ti_num > 0 and not self._in_template:
+            ti = a['tabindex']
+            self.positive_tabindices.append((tag, _numeric_example(ti) if len(ti) > 32 else _ti_num))
             self.positive_tabindex_elems.append(a)
 
     def handle_endtag(self, tag):
@@ -4833,8 +4861,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         # display:none) queda fuera de 23a2a8; alt="" exacto = decorativo.
         # PERO un img presentacional ENFOCABLE (tabindex ≥ 0) sigue necesitando
         # nombre: sigue en la navegación por tab (ACT 23a2a8)
-        _ti = (a.get('tabindex') or '').strip()
-        _enfocable_img = _ti.isdecimal()
+        _ti = _tabindex_value(a)
+        _enfocable_img = _ti is not None and _ti >= 0
         if hidden or ((a.get('role') or '').strip().lower() in ('presentation', 'none')
                       and not _enfocable_img):
             continue
@@ -4929,9 +4957,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         # SALVO que siga expuesto: un aria-* global con valor o tabindex
         # re-activan el rol implícito (resolución de conflictos, 46ca7f) y el
         # frame vuelve a necesitar título (axe frame-title, violation7)
-        if hidden or (a.get('tabindex') or '').strip() == '-1':
-            continue
         _ti = _tabindex_value(a)
+        if hidden or _ti == -1:
+            continue
         if (a.get('role') or '').strip().lower() in ('none', 'presentation') \
                 and not (_ti is not None and _ti >= 0) \
                 and not any(k in _ARIA_GLOBAL and (a.get(k) or '').strip() for k in a):
@@ -5422,11 +5450,17 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.blank_no_warning:
         add('low', '3.2.5', 'blank_no_warning', n=p.blank_no_warning,
             paths=p._finding_paths(p.blank_no_warning_elems))
-    dups = sum(1 for _c, k in p.ids.items() if k > 1)
-    if dups:
+    dups = {c: k for c, k in p.ids.items() if k > 1}
+    harmful = {c: k for c, k in dups.items()
+                  if c in p.ids_on_controls or c in p.ids_referenced}
+    if harmful:
+        add_ej('high', '4.1.2', 'dup_id_referenced',
+               [f'"{c}" ×{k}' for c, k in list(harmful.items())],
+               n=len(harmful))
+    plain = sorted(set(dups) - set(harmful))
+    if plain:
         add_ej('low', '4.1.2', 'dup_ids',
-               [f'"{_c}" ×{_k}' for _c, _k in list(p.ids.items()) if _k > 1],
-               n=dups)
+               [f'"{c}" ×{dups[c]}' for c in plain], n=len(plain))
 
     # --- v3.1: validez ARIA, autocomplete, enlaces, landmarks, accesskey ---
     broken_refs, broken_src = [], []

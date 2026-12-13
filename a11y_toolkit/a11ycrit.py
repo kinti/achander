@@ -1028,6 +1028,7 @@ _SIGNAL_CRIT = {
     'down_event': '2.5.2',
     'drag_no_alt': '2.5.7',
     'dup_ids': '4.1.2',
+    'dup_id_referenced': '4.1.2',
     'element_lang_invalid': '3.1.2',
     'empty_heading': '1.3.1',
     'field_label': '3.3.2',

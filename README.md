@@ -228,6 +228,7 @@ the elements the report can locate in the original source, and
 
 ```sh
 # Static audits keep scanning after oversized tabindex and ARIA integers.
+# Long decimal references are safe. Positive tabindex checks use HTML integer prefixes.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
@@ -465,6 +466,11 @@ Pass the static report to the MCP tool `a11y_oracle` with `answers` containing
 Image questions cover images with `src`, image buttons, inline CSS background
 URLs, SVG `image` references and HTML `object` resources identified as images.
 They stay outside the score. Visual inspection remains the reviewer's job.
+Use the original static report. Every question needs a unique, nonblank
+`question_id`. Each sealed record describes its scope in `binding`. It covers
+the supplied `source_sha256` digest of the decoded HTML text and the questions.
+Verification checks integrity and reproducibility. It cannot authenticate the
+original response or remote images.
 
 `scripts/act_report.py --answers` imports sealed answers for the same URL,
 source hash and questions. Unanswered or omitted image questions keep a

@@ -83,6 +83,42 @@ r = audit_html(BASE.format('<h1>k</h1><main><div id="row"></div>'
 check('id duplicado en template no cuenta', not any(
     x['signal'] == 'dup_ids' for x in r['findings']))
 
+# ids repetidas EN FORMULARIO: la for= resuelve al primer elemento y el
+# segundo campo pierde su nombre; es un fallo 4.1.2 HIGH, no higiene low
+r = audit_html(BASE.format('<h1>k</h1><main><form>'
+                           '<label for="mail">Email</label>'
+                           '<input type="email" id="mail" name="mail">'
+                           '<input type="email" id="mail" name="mail2">'
+                           '</form></main>'))
+check('ids repetidas con for= sobre campos → dup_id_referenced HIGH',
+      any(x['signal'] == 'dup_id_referenced' and x['severity'] == 'high'
+          for x in r['findings']))
+check('el caso peligroso ya no emite la low', not any(
+    x['signal'] == 'dup_ids' for x in r['findings']))
+
+# aria-labelledby a una id repetida: el nombre sale del PRIMER elemento
+r = audit_html(BASE.format('<h1>k</h1><main><div id="lbl">Delete row</div>'
+                           '<div id="lbl">Cancel</div>'
+                           '<button aria-labelledby="lbl">OK</button></main>'))
+check('id repetida referenciada por aria-labelledby → HIGH', any(
+    x['signal'] == 'dup_id_referenced' and x['severity'] == 'high'
+    for x in r['findings']))
+
+# tabla: headers= a una id repetida también rompe la asociación
+r = audit_html(BASE.format('<h1>k</h1><main><table><tr>'
+                           '<th id="h">A</th><th id="h">B</th>'
+                           '<td headers="h">x</td></tr></table></main>'))
+check('id repetida referenciada por headers= → HIGH', any(
+    x['signal'] == 'dup_id_referenced' for x in r['findings']))
+
+# y el caso inofensivo sigue siendo low: párrafos sin ninguna referencia
+r = audit_html(BASE.format('<h1>k</h1><main><p id="dup">a</p>'
+                           '<p id="dup">b</p></main>'))
+check('ids repetidas sin referencias ni campos → solo la low', (
+    any(x['signal'] == 'dup_ids' and x['severity'] == 'low' for x in r['findings'])
+    and not any(x['signal'] == 'dup_id_referenced' for x in r['findings'])))
+
+
 # username/fullname en 1.3.5
 r = audit_html(BASE.format('<h1>k</h1><main><form><input type="text" name="username"></form></main>'))
 check('name=username pide autocomplete',

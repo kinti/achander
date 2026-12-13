@@ -3,6 +3,9 @@
 Each row isolates one signal. Zero means silence for that signal only.
 """
 CASES = (
+    ('padded_frame', 'iframe_title', 0, '<iframe tabindex="-01"></iframe>'),
+    ('signed_tab', 'tabindex_pos', 1, '<button tabindex=" +2x">Go</button>'),
+    ('unicode_space', 'tabindex_pos', 0, '<button tabindex="&nbsp;2">Go</button>'),
     ('focus_frame', 'iframe_title', 1, '<iframe role="presentation" tabindex="0"></iframe>'),
     ('global_frame', 'iframe_title', 1, '<iframe role="none" aria-live="polite"></iframe>'),
     ('named_frame', 'iframe_title', 0, '<iframe role="none" tabindex="0" title="Map"></iframe>'),

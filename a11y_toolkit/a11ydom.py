@@ -2207,6 +2207,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
     if (out.reviewPrompts.length < 20)
       out.reviewPrompts.push({kind, targets: targets.map(nameTarget)});
   };
+  const explicitTabIndex = el => Number(/^[\t\n\f\r ]*([+-]?\d+)/.exec(el.getAttribute('tabindex') || '')?.[1]);
   const frameNames = new Map();
   for (const el of deepQ('iframe')) {
     if (hiddenStatic(el) || notRendered(el)) continue;
@@ -2221,11 +2222,12 @@ _JS = r'''(maxEj, maskNodes = []) => {
         prior.asked = true;
       }
     }
-    if ((el.getAttribute('tabindex') || '').trim() === '-1') continue;
+    const frameTabIndex = explicitTabIndex(el);
+    if (frameTabIndex === -1) continue;
     const _role = (el.getAttribute('role') || '').trim().toLowerCase();
     // Match the source pass. The native iframe tabIndex defaults to zero.
     if ((_role === 'none' || _role === 'presentation')
-        && !(parseInt(el.getAttribute('tabindex'), 10) >= 0)
+        && !(frameTabIndex >= 0)
         && ![...globalAria].some(attr => (el.getAttribute(attr) || '').trim())) continue;
     if (!name) {
       out.iframesTotal++;
@@ -2378,7 +2380,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
     }
   }
   for (const el of deepQ('[tabindex]')) {
-    const t = parseInt(el.getAttribute('tabindex') || '0', 10);
+    const t = explicitTabIndex(el);
     if (t > 0) {
       out.tabindexTotal++;
       if (out.tabindex.length < 20) out.tabindex.push(path(el));
@@ -2469,6 +2471,25 @@ _JS = r'''(maxEj, maskNodes = []) => {
   }
   for (const r of roots) {
     for (const el of r.querySelectorAll('[id]')) out.ids[el.id] = (out.ids[el.id] || 0) + 1;
+  }
+  // ids cuyo duplicado rompe asociaciones reales: labelable con id (for=),
+  // o id citada por for=/headers=/referencias ARIA (todo resuelve al primero)
+  out.idRefs = [];
+  out.idControls = [];
+  const HARM = new Set(['input', 'select', 'textarea', 'button', 'output', 'meter', 'progress']);
+  const REFATTRS = ['aria-labelledby', 'aria-describedby', 'aria-owns', 'aria-controls', 'aria-flowto', 'headers'];
+  for (const r of roots) {
+    for (const el of r.querySelectorAll('[id]')) {
+      if (HARM.has(el.tagName.toLowerCase())) out.idControls.push(el.id);
+    }
+    for (const el of r.querySelectorAll('[for],[headers],' + REFATTRS.map(a => '[' + a + ']').join(','))) {
+      for (const a of REFATTRS) {
+        const v = el.getAttribute(a);
+        if (v) out.idRefs.push(...v.trim().split(/\\s+/));
+      }
+      const f = el.getAttribute('for');
+      if (f) out.idRefs.push(f.trim());
+    }
   }
   out.standaloneSvg = document.documentElement instanceof SVGSVGElement;
   out.lang = document.documentElement.getAttribute('lang');
@@ -2670,7 +2691,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
       const attr = el.getAttribute('tabindex');
       if (attr === null) return false;
       // HTML analiza un entero con signo de 32 bits. Un valor inválido deja activo el foco nativo.
-      const value = Number(/^[\t\n\f\r ]*([+-]?\d+)/.exec(attr)?.[1]);
+      const value = explicitTabIndex(el);
       return Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
     };
     const hasFocusStop = el =>
@@ -3155,9 +3176,18 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '1.3.1', 'table_no_th', n=tables - con_th)
     if data.get('blank'):
         _add(findings, lang, 'low', '3.2.5', 'blank_no_warning', n=data['blank'])
-    dups = sum(1 for k in (data.get('ids') or {}).values() if k > 1)
-    if dups:
-        _add(findings, lang, 'low', '4.1.2', 'dup_ids', n=dups)
+    dups = {k: v for k, v in (data.get('ids') or {}).items() if v > 1}
+    refs = set(data.get('idRefs') or [])
+    controls = set(data.get('idControls') or [])
+    harmful = {k: v for k, v in dups.items() if k in refs or k in controls}
+    if harmful:
+        _add(findings, lang, 'high', '4.1.2', 'dup_id_referenced',
+             n=len(harmful),
+             examples=[f'"{k}" ×{v}' for k, v in list(harmful.items())[:4]])
+    plain = sorted(set(dups) - set(harmful))
+    if plain:
+        _add(findings, lang, 'low', '4.1.2', 'dup_ids',
+             n=len(plain), examples=[f'"{k}" ×{dups[k]}' for k in plain[:4]])
 
     order = {'high': 0, 'medium': 1, 'low': 2}
     findings.sort(key=lambda h: order[h['severity']])

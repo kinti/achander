@@ -239,6 +239,7 @@ marca los elementos que el informe puede localizar en el código original, y
 
 ```sh
 # La auditoría estática continúa tras enteros muy largos en tabindex y ARIA.
+# Se admiten referencias decimales largas y se lee el prefijo entero HTML de tabindex.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
@@ -491,6 +492,11 @@ una `observation` sobre el contenido. El motor formula preguntas sobre
 imágenes con `src`, botones de imagen, URL de fondos CSS en línea, referencias
 `image` de SVG y recursos de `object` identificados como imágenes. Estas
 preguntas quedan fuera de la nota. La inspección visual corresponde a quien revisa.
+Usa el informe estático original. Cada pregunta requiere un `question_id`
+único y no vacío. El campo `binding` explica que el sello cubre la huella
+`source_sha256` aportada del HTML decodificado y las preguntas. La verificación
+comprueba la integridad y la reproducibilidad. No autentica la respuesta
+original ni las imágenes remotas.
 
 `scripts/act_report.py --answers` importa respuestas selladas de la misma
 URL, el mismo hash del HTML y las mismas preguntas. Las preguntas de imagen

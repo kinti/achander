@@ -353,6 +353,40 @@ for _markup, _signal, _expected in (
         _signals = {f['signal'] for f in _report['findings']}
         assert 'img_no_alt' in _signals and (_signal in _signals) == _expected, _markup
 
+# Bound decimal character references before HTMLParser converts them. Keep
+# the original digest even when the parsed text matches a short reference.
+from a11y_toolkit.a11yaudit import _css_declarations
+from a11y_toolkit.a11ylocate import locate
+import hashlib
+
+for _long, _short in [('0' * 5000 + '65', '65'), ('9' * 5000, '1114112')]:
+    _markup = '<title>&#{};</title><img src=y alt="&#{};"><img src=x>'
+    _html = _markup.format(_long, _long)
+    _report = audit_html(_html)
+    _reference = audit_html(_markup.format(_short, _short))
+    assert _report['source_sha256'] == hashlib.sha256(_html.encode()).hexdigest()
+    assert _report['questions'] == _reference['questions']
+    assert _report['findings'] == _reference['findings']
+    assert 'img_no_alt' in {f['signal'] for f in _report['findings']}
+assert locate('<button>&#' + '0' * 5000 + '65;</button>', 'A')['found']
+
+# The same integer prefix drives focus and positive tab order.
+for _value, _positive in [('+2', True), (' 2 ', True), ('2x', True), ('٢', False),
+                          ('0', False), ('-2', False), ('++2', False)]:
+    _r = audit_html(f'<a href="#x" tabindex="{_value}">go</a>')
+    assert ('tabindex_pos' in {f['signal'] for f in _r['findings']}) == _positive, _value
+    _r = audit_html(f'<img role="none" src=x tabindex="{_value}">')
+    assert ('img_no_alt' in {f['signal'] for f in _r['findings']}) == (_positive or _value == '0'), _value
+
+for _value, _active in [('0', True), ('+2', True), ('-2', False), ('bad', False), ('٢', False)]:
+    _r = audit_html(f'<a tabindex="{_value}">go</a>')
+    assert ('a_no_href' in {f['signal'] for f in _r['findings']}) == _active, _value
+
+# A malformed token must not hide later properties or change the cascade.
+_style = 'background-image:url(x);' + 'a' * 50000 + '; color:red!important;color:blue'
+assert _css_declarations(_style) == {'background-image': ('url(x)', False), 'color': ('red', True)}
+assert 'img_no_alt' in {f['signal'] for f in audit_html(f'<div style="{_style}"></div><img src=x>')['findings']}
+
 # el diff de snapshots con JSON malformado no traza (vía CLI sí; vía API lanza
 # ValueError controlado por el servidor — aquí solo la garantía del auditor)
 
