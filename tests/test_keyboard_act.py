@@ -31,12 +31,24 @@ with sync_playwright() as pw:
 
 
 def walk(html, steps=8, lang='en'):
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / 'page.html'
-        path.write_text('<!doctype html><title>Booking</title><body>' + html, encoding='utf-8')
-        result = audit_keyboard(path.as_uri(), max_steps=steps, lang=lang, browser='chromium')
-    assert result['browser'] == 'chromium', result
-    return result
+    # La ventana de observación del recorrido (75 ms) compite con los
+    # onblur/setTimeout del fixture (20 ms). Dos carreras ambientales
+    # conocidas, medidas: con carga el refoco llega tarde, y EN BATERÍA
+    # macOS estrangula los timers de Chromium (setTimeout(20) tarda una
+    # mediana de ~190 ms, medido el 13-dic) y ningún recorrido puede
+    # confirmar la trampa. El motor la DECLARA con act_skipped, jamás la
+    # inventa. El test reintenta una vez; el comportamiento público no
+    # cambia y una trampa que solo sale con suerte se investiga.
+    ultimo = None
+    for _intento in (1, 2):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'page.html'
+            path.write_text('<!doctype html><title>Booking</title><body>' + html, encoding='utf-8')
+            ultimo = audit_keyboard(path.as_uri(), max_steps=steps, lang=lang, browser='chromium')
+        assert ultimo['browser'] == 'chromium', ultimo
+        if ultimo['findings'] or not ultimo.get('act_skipped'):
+            return ultimo
+    return ultimo
 
 
 def clean(result, resolved=True):
