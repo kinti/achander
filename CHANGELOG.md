@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.65.0 — 2026-12-13
+
 - Fixed a text spacing probe crash on standalone SVG documents found
   during supplementary ACT checks. Rendered HTML can now use its root
   when a script removes the head. Standalone SVG reports flag incomplete
