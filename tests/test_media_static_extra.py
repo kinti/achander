@@ -15,7 +15,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from a11y_toolkit.a11yaudit import audit_html
+from a11y_toolkit.a11yaudit import _inline_hidden, audit_html
+from media_controls import CASES
 
 
 def _sig(html, **kw):
@@ -35,12 +36,11 @@ assert hits, [h['signal'] for h in f]
 assert hits[0]['criterion'].startswith('1.2.1'), hits[0]['criterion']
 assert hits[0]['severity'] == 'low', hits[0]['severity']
 
-# aria-describedby asociado o <track> hijo: exentos
-f = _sig(BASE % ('', '<audio controls src="a.mp3" aria-describedby="tr"></audio>'
-                 '<p id="tr">Transcripción completa…</p>'
-                 '<audio controls src="b.mp3"><track kind="chapters" src="c.vtt">'
-                 '</audio>'))
-assert not [h for h in f if h['signal'] == 'audio_no_transcript'], 'FP transcript'
+# Long malformed tokens must not hide a later real declaration.
+assert _inline_hidden({'style': 'x' * 100000 + ';display:none'})
+for name, signal, expected, fragment in CASES:
+    findings = _sig(BASE % ('', fragment))
+    assert sum(h['count'] for h in findings if h['signal'] == signal) == expected, name
 
 # sin controls (ambiente) no se exige transcripción al estilo
 f = _sig(BASE % ('', '<audio src="ambiente.mp3" autoplay muted></audio>'))

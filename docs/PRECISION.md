@@ -1036,3 +1036,161 @@ In two failing shortcut cases the plus key added a list item without a
 visible text change. Five passing examples also added an item. Disabling,
 remapping and focus scope still require separate review. Simulated
 orientation events are not evidence of physical device behavior.
+
+## 23. Criterion panel and visibility regressions
+
+On 12 December 2026 the development build based on 5.64.0 repeated the
+[209 paired observations](criterion-panel-2026-12-12.csv) in Chromium
+147.0.7727.15. The panel covers 56 ACT rule IDs and 203 distinct HTML hashes
+from the revision in section 21. The original selection retained 209 of 214
+candidate pairs. One requested an external resource and four had capture
+errors. The repeat kept those five exclusions fixed. All seven profiles
+completed every retained pair locally with matching HTML hashes, no blocked
+requests and no reported capture errors. The controls comprise 53 passed
+and 51 inapplicable examples.
+
+| Profile | Explicit on 105 failures | Review only | Neither | Explicit on 104 controls | Review only on controls |
+|---|---:|---:|---:|---:|---:|
+| Achander 5.64.0+dev, source and rendered union | 62 | 13 | 30 | 4 | 14 |
+| AccessLint core 0.21.0 | 56 | 0 | 49 | 7 | 0 |
+| QualWeb ACT rules 0.8.6 | 56 | 20 | 29 | 2 | 12 |
+| Alfa rules 0.121.0 | 54 | 5 | 46 | 2 | 0 |
+| axe-core 4.14.1 | 51 | 8 | 46 | 2 | 3 |
+| IBM accessibility-checker-engine 4.0.35 | 44 | 12 | 49 | 8 | 6 |
+| HTML_CodeSniffer 2.5.1 | 17 | 5 | 83 | 9 | 3 |
+
+Each row in the CSV is one rule/example pair. Count a profile cell starting
+with `D/` once for an explicit finding on the selected criterion. A cell
+starting with `R/` has review evidence only. A dash means neither. The
+suffixes identify matching engine rules. Multiple signals do not earn
+extra matches. A criterion match can come from another element or issue.
+The recorded identifier and label do not prove the engine implemented
+that ACT rule. Review categories and enabled checks vary by profile.
+
+Achander counts high and medium findings as explicit and low as review.
+The source pass alone flagged 50 failures and four controls, the rendered
+pass 44 failures and one control. The union preserved every recorded
+signal, count and severity from the preceding panel run. The separate
+rendered questions are outside these counts. On approved examples alone
+Achander flagged 42/50 failures and 1/44 controls. AccessLint flagged
+43/50 and 2/44. The panel was known during development and cannot
+establish a general ranking.
+
+The other profiles used local browser bundles in fresh pages. axe used
+WCAG A/AA tags through 2.2 and counted violations and incomplete results.
+IBM used WCAG_2_2 checkpoint mappings with violation failures and
+potential/manual results. HTML_CodeSniffer used WCAG2AA errors and warnings.
+AccessLint supplied violations only. Alfa supplied failed and cantTell
+outcomes. QualWeb used failed and warning assertions, including its special
+checks at 640 by 512 before returning to 1280 by 720.
+
+### Differences worth inspecting
+
+- Three expected failures had an explicit criterion alert only from
+  Achander. Two concerned clipped text under zoom and one invisible focus.
+- Six had an explicit alert from other profiles alone. Achander requested
+  review on all six, covering two scroll regions, three media alternatives
+  and one SVG. The WebKit scroll checks in the ACT report are separate.
+  No profile raised an explicit matching alert on the other 37 misses.
+- Of the four flagged controls, `6cfa84` contains `aria-hidden="yes"`
+  and triggered an ARIA value check. The `ucwvc8` fixture with
+  `lang="eng"` also occurs as a failure under `bf051a`. Both examples
+  illustrate ambiguity when measuring by criterion.
+- The other two controls expose media limitations. The `80f0bf` example
+  autoplays a silent video. The `eac66b` example presents a video as
+  an alternative to preceding text. The heuristics cannot establish
+  audibility or equivalence from these attributes alone. Both alerts
+  remain in the table.
+
+The [regression bank](../tests/media_controls.py) tests the new behavior
+directly. Its 19 shared fixtures cover frame role conflicts, transcript
+evidence and inline visibility. Four additional browser fixtures isolate
+SVG opacity. Twelve of the 23 fixtures require silence on the selected
+signal. The other eleven guard against suppressing a real check. These
+development fixtures are excluded from both the panel and ACT totals.
+
+### Separate repair and ACT checks
+
+A second local panel used eight GDS examples, each paired with one edited
+version. The check counted an explicit alert on the expected criterion
+before and after the edit. The cases changed a language tag, marked up
+table headers or supplied an accessible name. The panels share engines
+but have different denominators.
+
+| Original pattern | Profiles with an explicit alert |
+|---|---|
+| Invalid language tag | All except HTML_CodeSniffer |
+| Valid language tag for the wrong language | None |
+| Missing table headers | Achander, IBM and HTML_CodeSniffer |
+| Blank link, empty button, missing label and mismatched label association | All seven on each |
+| Empty label | All except HTML_CodeSniffer |
+
+Achander and IBM flagged seven originals each, HTML_CodeSniffer five,
+and the remaining profiles six each. No profile retained an explicit
+matching alert on a repaired example. These eight edits do not prove
+general repair accuracy.
+
+The automatic ACT run used the local corpus at the section 21 revision,
+WebKit for `0ssw9k` and Chromium for the other rendered rules. All 781
+rule/example outcomes matched the published 5.64.0 results individually,
+including the 35 awaiting review. There were no capture errors. Of 253
+expected failures, 238 were automatic. The [supplementary records](ACT-SUPPLEMENT.md)
+still cover 430 separate examples with one disputed keyboard result.
+Rechecking those records does not add automated assertions.
+
+The precision gate preserved all 237 locked detections. One additional
+pixel-sensitive detection remains outside that lock. The automatic report
+had 746 exact results. Replaying all 35 previously verified records in a
+separate assisted run yielded 781 exact results, including the remaining
+15 expected failures. This reuses known judgments. It is not a blind test.
+The published release report was left unchanged.
+
+Each of the 23 new fixtures also returned its expected signal count in
+both Chromium and WebKit in a separate local check. The default browser
+suite runs the shared fixtures in the selected browser only.
+
+## 24. Follow-up on the 43 unflagged failures, 13 December 2026
+
+The [follow-up table](criterion-follow-up-2026-12-13.csv) joins the
+43 expected failures without an explicit Achander criterion match to
+separate evidence by ACT rule and example URL. The original source and
+Chromium column uses the codes in section 23. The page prompts column
+lists sampled questions anywhere on that document, independently of
+the target. A dash means no sampled question. The last column identifies
+the separate evidence source.
+
+| Evidence | Pairs | Interpretation |
+|---|---:|---|
+| [WebKit automatic](../tests/act_failures_locked.json) | 2 | The scroll regions require an explicit tab stop in the tested WebKit profile. Chromium provided native access. |
+| [Assisted review](act-oracle-review-records.json) | 8 | Previously answered questions about content. The recorded source hashes match the panel. |
+| [Supplementary review](act-supplement-reviews.json) | 33 | Recorded observations outside the implementation mapping. The recorded source hashes match the panel. |
+
+The two WebKit results already contribute to the automatic ACT report.
+Neither the 41 judgments nor the review questions increase the 62 explicit
+matches in the source and Chromium panel. Replaying a known observation
+is not an independent review.
+
+### Testing prompt relevance
+
+We checked the complete local example sets for five proposals, including
+passing and inapplicable cases. The following ratios count HTML pages
+with a new language or media question among all HTML pages in each group.
+The two standalone SVGs were kept separate. Both originally caused a
+spacing probe exception. They now produce explicitly partial reports.
+Chromium and WebKit also processed an HTML document whose script removed
+its head, with the interface set to English and Spanish.
+
+| Rule | Expected failure | Passed | Inapplicable | Separate SVG |
+|---|---:|---:|---:|---:|
+| off6ek | 3/4 | 0/5 | 0/4 | 1 |
+| ucwvc8 | 2/5 | 0/4 | 0/5 | 1 |
+| c3232f | 2/4 | 3/3 | 1/2 | 0 |
+| e7aa44 | 2/2 | 3/3 | 0/3 | 0 |
+| eac66b | 1/2 | 1/2 | 0/2 | 0 |
+
+Language hints missed four of nine expected failures in this small,
+known sample. Media questions occurred on seven passing examples and one
+inapplicable example. Proximity is useful for locating content to compare.
+It cannot distinguish a good transcript from a misleading one. See the
+[trigger limits](MEDIA-REVIEW.md#rendered-questions-outside-the-score)
+and the [per-target evidence workflow](ACT-SUPPLEMENT.md#reuse-observations-in-a-batch).

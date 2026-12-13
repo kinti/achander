@@ -125,7 +125,7 @@ def procedures(repo, queue):
 
 def target_result(spec, target):
     """Conjoin atomic expectations or disjoin input rules on ONE applicable target."""
-    if set(target) != {'id', 'applicable', 'checks', 'observation'}:
+    if not isinstance(target, dict) or set(target) != {'id', 'applicable', 'checks', 'observation'}:
         raise ValueError('Invalid target fields')
     for field in ('id', 'observation'):
         if not isinstance(target[field], str) or not target[field].strip():
@@ -141,7 +141,7 @@ def target_result(spec, target):
         return 'inapplicable' if applicable is False else 'cantTell'
     values = [checks.get(key, 'cantTell') for key in keys]
     allowed = OUTCOMES if spec['inputs'] else OUTCOMES - {'inapplicable'}
-    if any(v not in allowed for v in values):
+    if any(not isinstance(v, str) or v not in allowed for v in values):
         raise ValueError('Invalid check outcome')
     decisive, fallback = ('passed', 'failed') if spec['inputs'] else ('failed', 'passed')
     if decisive in values:
@@ -150,8 +150,10 @@ def target_result(spec, target):
 
 
 def evaluate(specs, page):
-    if set(page) != {'rule', 'source', 'complete', 'targets'} or type(page['complete']) is not bool:
+    if not isinstance(page, dict) or set(page) != {'rule', 'source', 'complete', 'targets'} or type(page['complete']) is not bool:
         raise ValueError('Invalid page fields')
+    if not isinstance(page['rule'], str) or page['rule'] not in specs:
+        raise ValueError('Unknown review rule')
     spec = specs[page['rule']]
     if not isinstance(page['source'], str) or not page['source'].strip() or not isinstance(page['targets'], list):
         raise ValueError('Invalid source or targets')
@@ -171,6 +173,54 @@ def evaluate(specs, page):
     else:
         outcome = 'inapplicable'
     return dict(rule=page['rule'], source=page['source'], outcome=outcome, targets=results)
+
+
+def evaluate_batch(specs, pages):
+    """Reuse atomic results only within one snapshot and one exact target."""
+    if not isinstance(pages, list) or not pages:
+        raise ValueError('Expected a nonempty evidence array')
+    results = []
+    atomic = {}
+    seen = set()
+    for page in pages:
+        result = evaluate(specs, page)
+        key = page['source'], page['rule']
+        if key in seen:
+            raise ValueError(f'Duplicate page and rule {key}')
+        seen.add(key)
+        if not specs[page['rule']]['inputs']:
+            atomic[key] = result['targets']
+        results.append(result)
+
+    for index, page in enumerate(pages):
+        inputs = specs[page['rule']]['inputs']
+        if not inputs:
+            continue
+        targets = []
+        reused = {}
+        for target in page['targets']:
+            checks = target['checks'].copy()
+            if target['applicable'] is True:
+                for rule in inputs:
+                    outcome = atomic.get((page['source'], rule), {}).get(target['id'])
+                    if outcome is None:
+                        continue
+                    if rule in checks and checks[rule] != outcome:
+                        raise ValueError(f"Conflicting evidence for {rule} on {target['id']}")
+                    checks[rule] = outcome
+                    reused.setdefault(target['id'], {})[rule] = outcome
+            targets.append(dict(target, checks=checks))
+        results[index] = dict(evaluate(specs, dict(page, targets=targets)), reused=reused)
+    return results
+
+
+def _unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'Duplicate evidence field {key}')
+        result[key] = value
+    return result
 
 
 def _observe(page, rule):
@@ -282,7 +332,7 @@ def main():
     parser.add_argument('--out-dir', type=Path, required=True)
     parser.add_argument('--reviews', type=Path)
     parser.add_argument('--capture', action='store_true', help='Render trusted local fixtures with Playwright')
-    parser.add_argument('--evidence', type=Path, help='Assess a new page from per-target reviewer checks')
+    parser.add_argument('--evidence', type=Path, help='Assess one review or a JSON array of reviews with per-target evidence')
     args = parser.parse_args()
     base = args.repo / 'content-assets/wcag-act-rules'
     cases = json.loads((base / 'testcases.json').read_text(encoding='utf-8'))['testcases']
@@ -295,10 +345,11 @@ def main():
     specs = procedures(args.repo, queue)
     (args.out_dir / 'procedures.json').write_text(json.dumps(specs, indent=2) + '\n', encoding='utf-8')
     if args.evidence:
-        page = json.loads(args.evidence.read_text(encoding='utf-8'))
-        assessment = evaluate(specs, page)
+        page = json.loads(args.evidence.read_text(encoding='utf-8'), object_pairs_hook=_unique_fields)
+        batch = isinstance(page, list)
+        assessment = evaluate_batch(specs, page) if batch else evaluate(specs, page)
         (args.out_dir / 'assessment.json').write_text(json.dumps(assessment, indent=2) + '\n', encoding='utf-8')
-        print('Assisted assessment', assessment['outcome'])
+        print('Assisted assessment', dict(Counter(r['outcome'] for r in assessment)) if batch else assessment['outcome'])
     if args.capture:
         capture(args.repo, queue, args.out_dir / 'observations.jsonl')
     if not args.reviews:

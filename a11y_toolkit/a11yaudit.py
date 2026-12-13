@@ -1909,6 +1909,7 @@ _UA_FONT_UNKNOWN = frozenset(('small', 'sub', 'sup', 'big', 'code', 'kbd', 'samp
                               'pre', 'tt', 'button', 'xmp'))
 _CSS_COMMENT_RX = re.compile(r'/\*.*?\*/', re.S)
 _CSS_DECL_RX = re.compile(r'([-a-zA-Z]+)\s*:\s*([^;]*)')
+_CSS_VISIBILITY_RX = re.compile(r'(?:^|;)\s*(display|visibility)\s*:\s*([^;]*)', re.I)
 _CSS_IMPORTANT_RX = re.compile(r'!\s*important\s*$', re.I)
 _CSS_SIMPLE_RX = re.compile(r'(?:[a-zA-Z][\w-]*)?(?:[.#][\w-]+)*$')
 # sin salto de línea posible, el line-height no recorta nada (ACT 78fd32 pide
@@ -1996,12 +1997,12 @@ def _own_important_spacing(frames):
     return state
 
 
-def _css_declarations(style):
+def _css_declarations(style, pattern=_CSS_DECL_RX):
     """Declaraciones de un atributo style o del cuerpo de una regla →
     {propiedad: (valor, important)} con la cascada del mismo origen: gana la
     última, salvo que haya alguna !important (entonces la última importante)."""
     out = {}
-    for prop, value in _CSS_DECL_RX.findall(style or ''):
+    for prop, value in pattern.findall(style or ''):
         prop = prop.lower()
         value = value.strip()
         important = _CSS_IMPORTANT_RX.search(value)
@@ -2013,6 +2014,22 @@ def _css_declarations(style):
         if previous is None or important or not previous[1]:
             out[prop] = (value, bool(important))
     return out
+
+
+def _inline_hidden(attrs):
+    """Resolve repeated inline declarations before testing visibility."""
+    if not attrs.get('style'):
+        return False
+    # Anchor names at declaration boundaries. Retrying an unanchored
+    # property match at every byte of a long invalid token is quadratic.
+    style = attrs['style']
+    if '/*' in style:
+        style = _CSS_COMMENT_RX.sub(' ', style)
+    if '"' in style or "'" in style:
+        style = _CSS_STRING_RX.sub('""', style)
+    declarations = _css_declarations(style, _CSS_VISIBILITY_RX)
+    return (declarations.get('display', ('',))[0].lower() == 'none'
+            or declarations.get('visibility', ('',))[0].lower() in ('hidden', 'collapse'))
 
 
 def _css_blocks(css, conditional=False):
@@ -2396,7 +2413,6 @@ class _Auditor(HTMLParser):
         self._dialogs_pend = []         # decisión POST-parse (labelledby)
         self.live_hidden = []           # 4.1.3: región viva oculta
         self.live_hidden_elems = []
-        self.audio_no_tr = []         # 1.2.1: <audio controls> sin pista/desc
         self.audio_no_tr_elems = []
         self.aria_hidden_doc = ''       # 1.3.1: aria-hidden=true en html/body
         self._p_bullets = None           # contador de viñetas del <p> abierto
@@ -2704,10 +2720,8 @@ class _Auditor(HTMLParser):
             if tag == 'dl':
                 role = (a.get('role') or '').strip().lower()
                 hidden = self._hidden_stack[-1][0] or 'hidden' in a
-                style = (a.get('style') or '').replace(' ', '').lower()
                 skip = (role not in ('', 'list', 'presentation', 'none')
-                        or hidden or 'display:none' in style
-                        or 'visibility:hidden' in style)
+                        or hidden or _inline_hidden(a))
                 ctx = {'skip': skip, 'group_dt': False, 'group_dd': False,
                        'dt_attrs': a}
                 self._dl_stack.append(ctx)
@@ -2819,7 +2833,7 @@ class _Auditor(HTMLParser):
         # visibilidad heredada para accname y enfocabilidad: aria-hidden se
         # hereda y aria-hidden="false" RE-ACTIVA el subárbol; hidden y
         # display:none/visibility:hidden ocultan sin re-activación
-        _style = (a.get('style') or '').replace(' ', '').lower()
+        _own_hidden = 'hidden' in a or _inline_hidden(a)
         _inh, _inh_aria = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
         _hidden_aria = _inh_aria
@@ -2829,8 +2843,7 @@ class _Auditor(HTMLParser):
             _hidden_aria = False
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
-        _hidden = _inh or 'hidden' in a or 'display:none' in _style \
-            or 'visibility:hidden' in _style or _hidden_aria or 'inert' in a
+        _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a
         # <template> es contenido INERTE (spec HTML): no renderiza, no recibe
         # foco, sus ids no existen — se audita como oculto y los colectores
         # que no consultan _hidden llevan guardia explícita
@@ -2862,12 +2875,11 @@ class _Auditor(HTMLParser):
         if tag not in _VOID:
             self._depth += 1
             self._hidden_stack.append((_hidden, _hidden_aria))
-            self._css_hidden_stack.append('hidden' in a or 'display:none' in _style
-                                          or 'visibility:hidden' in _style
+            self._css_hidden_stack.append(_own_hidden
                                           or self._css_hidden_stack[-1])
             self._visual_hidden_stack.append(
                 self._visual_hidden_stack[-1]
-                or bool(self._RE_HIDDEN_STYLE.search(a.get('style') or '')))
+                or _own_hidden or bool(self._RE_VISUAL_ONLY.search(a.get('style') or '')))
             self._ah_true_stack.append(_ah_val == 'true')
             if _ah_val == 'true':
                 self._ah_true_depth += 1
@@ -2896,8 +2908,7 @@ class _Auditor(HTMLParser):
             self.oracle_images.append(
                 (tag, a, _hidden,
                  not (self._css_hidden_stack[-1] or self._in_template
-                      or 'hidden' in a or 'display:none' in _style
-                      or 'visibility:hidden' in _style or self._class_hides('hidden')
+                      or _own_hidden or self._class_hides('hidden')
                       or self._hidden_cls_set.intersection((a.get('class') or '').split())),
                  any((_fr[1].get('aria-label') or '').strip()
                      or (_fr[1].get('aria-labelledby') or '').strip()
@@ -3176,7 +3187,8 @@ class _Auditor(HTMLParser):
             # Track is void. Only its immediate media parent owns it.
             if self._el_stack and not self._in_template:
                 kinds = self._media_tracks.get(id(self._el_stack[-1][1]))
-                if kinds is not None:
+                if kinds is not None and (self._el_stack[-1][0] == 'video'
+                                          or (a.get('src') or '').strip()):
                     kinds.add(kind)
         elif tag in ('video', 'audio'):
             if not self._in_template and not self._css_hidden_stack[-1]:
@@ -3618,7 +3630,7 @@ class _Auditor(HTMLParser):
             _ti_raw[1:] if _ti_raw[:1] == '-' and _ti_raw[1:].isdecimal() else '')
         if _ti_dec != '':
             _ti_num = int(_ti_raw)
-        _css_hidden = 'hidden' in a or 'display:none' in _style or 'visibility:hidden' in _style \
+        _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
         _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')
                    or (tag in ('a', 'area') and (a.get('href') or '').strip())
@@ -4025,10 +4037,9 @@ class _Auditor(HTMLParser):
                 self.videos_no_caps_elems.append(attrs)
             if 'descriptions' not in kinds:
                 self.videos_no_desc_elems.append(attrs)
-        elif not kinds and not (attrs.get('aria-describedby') or '').strip():
+        elif not kinds.intersection(('captions', 'subtitles')):
+            # Resolve ID references after parsing, including forward references.
             self.audio_no_tr_elems.append(attrs)
-            if len(self.audio_no_tr) < 6:
-                self.audio_no_tr.append('audio[src=%s]' % (attrs.get('src') or '')[:40])
 
     def _finish_table(self, table):
         if not table.counted:
@@ -4187,9 +4198,10 @@ class _Auditor(HTMLParser):
     _RE_RULE = re.compile(r'([^{}]+)\{([^}]*)\}')
     # oculto SOLO a la vista (sigue en el árbol de accesibilidad): recorte,
     # 1px, transparencia total. opacity:0 sin anclar casa también con 0.5
-    _RE_HIDDEN_STYLE = re.compile(r'clip-path|display\s*:\s*none|visibility\s*:\s*hidden'
+    _RE_VISUAL_ONLY = re.compile(r'clip-path'
                                   r'|height\s*:\s*1px|width\s*:\s*1px'
                                   r'|opacity\s*:\s*0(?:\.0+)?(?![.\d])')
+    _RE_HIDDEN_STYLE = re.compile(_RE_VISUAL_ONLY.pattern + r'|display\s*:\s*none|visibility\s*:\s*hidden')
     # subconjunto ESTRICTO para focuseabilidad: solo lo que saca del tab
     _RE_RULE_DISPLAY = re.compile(r'display\s*:\s*none|visibility\s*:\s*hidden')
 
@@ -5569,6 +5581,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.paste_blocks:
         add_ej('medium', '3.3.8', 'paste_block', p.paste_blocks,
                n=len(p.paste_blocks), paths=p._finding_paths(p.paste_block_elems))
+    p.audio_no_tr_elems = [
+        attrs for attrs in p.audio_no_tr_elems
+        if not any(p._id_texts.get(ref) for ref in (attrs.get('aria-describedby') or '').split())
+    ]
+    p.audio_no_tr = ['audio[src=%s]' % (attrs.get('src') or '')[:40]
+                     for attrs in p.audio_no_tr_elems[:6]]
     if p.audio_no_tr:
         add_ej('low', '1.2.1', 'audio_no_transcript', p.audio_no_tr,
                n=len(p.audio_no_tr_elems), paths=p._finding_paths(p.audio_no_tr_elems))

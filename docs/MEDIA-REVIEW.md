@@ -9,7 +9,7 @@ transcribe speech, or infer meaning from file names.
 | Situation | What Achander reports | What to verify |
 |---|---|---|
 | A standalone visible inline SVG containing drawing elements without an explicit role, detected name, title, description or text | Rendered `svg_purpose_review`, low, 1.1.1 | Check whether removing the graphic loses information. Inspect adjacent text and the accessible name. An empty title or an explicit role still requires separate inspection. |
-| Audio with controls, no direct track and no nonblank aria-describedby | `audio_no_transcript`, low, 1.2.1, in source and rendered audits | Check that a visible, reachable transcript matches the speech and meaningful sounds. A track, including chapters, or an ID reference can suppress this prompt without proving equivalence. |
+| Audio with controls, no direct caption or subtitle track with a nonblank src and no detected text via aria-describedby | `audio_no_transcript`, low, 1.2.1, in source and rendered audits | Check that a visible, reachable transcript matches the speech and meaningful sounds. Chapters and metadata alone leave the review open. A short unrelated description can suppress it. Check the actual content. |
 | Video without detected caption or subtitle track | `video_captions`, medium, 1.2.2 | Check for recorded audio, open captions, live content, a custom player or clearly labeled media alternatives to text. A text paragraph alone cannot establish equivalence. Muted video remains outside this heuristic even when it can be unmuted. |
 | Autoplay without muted or native controls | Source `video_autoplay`, medium, 1.4.2 | Verify actual audible duration, browser playback policy and alternate stop, pause or independent volume controls. Hiding a player does not silence it. |
 | Table without its own headers | `table_no_th`, medium, 1.3.1 | Check if it is a data table. A nested table cannot lend its headers to the outer table. Focusability or global ARIA can override presentation. Inspect the resolved role and associations. |
@@ -17,18 +17,24 @@ transcribe speech, or infer meaning from file names.
 ## Boundaries
 
 The source pass can recognize the hidden attribute and simple inline hiding
-styles, including on ancestors. The rendered pass can also inspect computed
+styles, including on ancestors. Repeated inline display and visibility
+declarations follow importance and source order. The source heuristic cannot
+resolve arbitrary stylesheets, variables or a child overriding inherited
+visibility. The rendered pass can also inspect computed
 styles. Neither pass can prove the content will stay hidden after a state
 change. The rendered control name check follows the composed ancestor chain
 for display:none. It retains zero-size controls and display:contents for
 name evaluation. Keyboard reachability is tested separately.
 
 Track ownership in the source parser follows the immediate parent through
-explicit closing tags, parser unwinding and end of input. The video heuristic
-accepts omitted and empty track kind as subtitles. The checks do not verify
+explicit closing tags, parser unwinding and end of input. Both media heuristics
+accept omitted and empty track kind as subtitles. The checks do not verify
 track loading, language, timing or accuracy. The source audio instance count
 is independent of the six-example display limit.
 
+The rendered visual filter multiplies opacity along the composed ancestor
+chain and skips results at or below 0.05. This threshold is a heuristic.
+Transparency alone cannot establish that a node is absent from the accessibility tree.
 The SVG prompt skips groups with names on every visible drawing, definition
 blocks, nested SVGs, and common icons inside buttons, links or image roles.
 Inspect complex graphics and equivalents by hand. Decorative or partially
@@ -42,6 +48,17 @@ alternatives](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-o
 [audio control](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html)
 and [presentation role conflicts](https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none).
 
+## Standalone SVG and missing HTML heads
+
+A standalone SVG is a different document type from an inline graphic.
+The rendered audit retains available observations and returns
+`coverage_truncated: true` with a localized `page_errors` entry. It omits
+the HTML spacing probe and missing language, title, bypass and heading
+alerts specific to this document profile. Treat any score as partial.
+Review text alternatives, reading order and interaction separately.
+On HTML whose script removed the head, the spacing probe temporarily
+appends its style to the document root and removes it after measuring.
+
 ## Regression checks
 
 Run `python3 tests/test_media_static_extra.py` and
@@ -49,7 +66,11 @@ Run `python3 tests/test_media_static_extra.py` and
 second suite. The tests include hidden ancestors, a visible sibling,
 presentational and focusable tables, nested players, omitted track kinds,
 named and decorative graphics and transcript references. Run `make test`
-for the complete suite.
+for the complete suite. The [shared control bank](../tests/media_controls.py)
+checks 19 source/browser pairs and four additional rendered SVGs. Each
+fixture has an expected count for one signal. A zero is a guard against
+unwanted findings on that signal, not a page-level conformance judgment.
+An unavailable browser skips the browser assertions.
 
 ## Rendered questions outside the score
 
@@ -64,6 +85,20 @@ drawing conclusions. Both keys are omitted when there are no prompts.
 |---|---|---|
 | `frame_resource` | Two rendered frames in the same document share a nonempty computed name after whitespace normalization and have different declared resources. | Check that the resources serve equivalent purposes. Copies, redirects and changing advertisements can be equivalent. |
 | `hidden_image` | An image with layout, nonblank alt text and explicit aria-hidden set to true lacks a presentational role on itself or an ancestor. | Check whether it is decorative or redundant and whether another source provides the information. |
+| `language_text` | A visible text sample has three distinct common words from exactly one other supported language and none from its declared language. | Check multilingual content, quotations, borrowed words and pronunciation. |
+| `language_label` | An aria-labelledby target explicitly declares a different primary language from the named element. | Check the spoken name with assistive technology. |
+| `media_text` | An audio or video player with controls has an adjacent visible paragraph, caption or quotation. | Compare the content and verify whether the player is identified as a media alternative. |
+| `media_audio` | Adjacent video and audio players with controls are visible. | Determine whether the audio describes the relevant visual information. |
+
+The word lists cover Dutch, English, French, German, Italian, Portuguese
+and Spanish. The scan samples up to 2,048 text nodes per document or open
+shadow root and the first 512 UTF-16 units per node. A sample must have
+at least six words. Inline markup can split a passage. Matching text is
+never sent to a language service or copied into these questions. The
+label check follows up to 32 references within the same root. An adjacent
+paragraph may be unrelated to a player. These questions cannot establish
+a language error, transcript accuracy or a captions exemption.
+
 
 The frame comparison uses resolved source URLs or inline srcdoc content.
 It samples one pair per matching name per document. It cannot determine

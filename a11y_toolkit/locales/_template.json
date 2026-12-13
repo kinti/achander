@@ -190,6 +190,11 @@
  },
  "dom": {
   "review_frame_resource": "",
+  "review_language_text": "",
+  "review_language_label": "",
+  "review_media_text": "",
+  "review_media_audio": "",
+  "svg_partial_scope": "",
   "review_hidden_image": "",
   "score_note_rendered": "",
   "contrast_fail": "",

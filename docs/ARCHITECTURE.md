@@ -99,7 +99,10 @@ The separate `scripts/act_review.py` selects examples outside the
 implementation mapping. It can capture local browser evidence and replay
 explicit observations against the pinned source hashes. A separate path
 reads applicability and expectations from the local rule files and combines
-reviewer checks per target on new pages. Reference outcomes
+reviewer checks per target on new pages. For a batch, it indexes the
+atomic target results by source snapshot, rule and target ID before
+evaluating composite inputs. Page summaries never supply target checks.
+Reference outcomes
 enter only the comparison stage. The audit engine never reads the records.
 See [supplementary review](ACT-SUPPLEMENT.md).
 

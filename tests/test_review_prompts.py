@@ -89,4 +89,41 @@ with tempfile.TemporaryDirectory() as folder:
     assert len(result['review_prompts']) == 20
     assert result['review_prompts'][0]['kind'] == 'hidden_image'
     assert len({q['targets'][0] for q in result['review_prompts']}) == 20
+    for kind, body, selectors in [
+        ('language_text', '<p id="quote" lang="de">These are the instructions for your device.</p>', ['#quote']),
+        ('language_label', '<button id="save" aria-labelledby="fr"></button>'
+         '<span hidden lang="fr" id="fr">Sauvegarder</span>', ['#save', '#fr']),
+        ('media_text', '<p id="copy">Private text</p><video controls id="film"></video>', ['#film', '#copy']),
+        ('media_audio', '<video id="film" controls></video><audio id="clip" controls></audio>', ['#film', '#clip']),
+    ]:
+        result = render(body)
+        prompt, = result['review_prompts']
+        assert prompt['kind'] == kind and prompt['targets'] == selectors, prompt
+        assert 'Private text' not in str(prompt)
+        data = {'reviewPrompts': [dict(kind=kind, targets=selectors)], 'reviewPromptTotal': 1}
+        assert report(data, 'es')['review_prompts'][0]['question'] != prompt['question']
+        assert report(data)['score'] == report({})['score']
+    for body in [
+        '<p lang="en-GB">These are the instructions for your device.</p>',
+        '<p lang="fr">the the the the the the</p>',
+        '<p hidden lang="it">These are the instructions for your device.</p>',
+        '<button aria-labelledby="en"></button><span id="en" lang="en-US">Save</span>',
+        '<p hidden>Transcript</p><audio controls></audio>',
+        '<video controls></video><audio hidden controls></audio>',
+    ]:
+        assert 'review_prompts' not in render(body), body
+    for markup in ['<script id="t" type="application/json">{}</script>',
+                   '<div id="t"><style>p{color:red}</style></div>']:
+        result = render('<audio controls aria-describedby="t"></audio>' + markup)
+        assert any(h['signal'] == 'audio_no_transcript' for h in result['findings'])
+    svg = Path(folder) / 'standalone.svg'
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg"><text x="5" y="20">Hello</text></svg>',
+                   encoding='utf-8')
+    result = a11ydom.audit_dom_url(svg.as_uri(), lang='en', browser='chromium')
+    assert not result.get('error') and result.get('coverage_truncated'), result
+    assert 'Standalone SVG' in result['page_errors'][0]['error']
+    assert not {'no_bypass', 'no_headings', 'lang_missing', 'title_missing'}.intersection(
+        h['signal'] for h in result['findings'])
+    result = render('<script>document.head.remove()</script><main><h1>Test</h1></main>')
+    assert not result.get('coverage_truncated') and not result.get('page_errors'), result
 print('Non-scoring questions and supplementary keyboard evidence OK')

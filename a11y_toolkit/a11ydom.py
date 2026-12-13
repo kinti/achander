@@ -1276,11 +1276,30 @@ _JS = r'''(maxEj, maskNodes = []) => {
     return acc;
   };
 
+  // Visual checks only. Transparent elements can still expose accessible names.
+  // Local to this synchronous scan. Walk iteratively even on deeply nested pages.
+  const effectiveOpacity = new WeakMap();
+  const visuallyOpaqueEnough = el => {
+    const pending = [];
+    let n = el;
+    while (n && !effectiveOpacity.has(n)) {
+      pending.push(n);
+      n = n.assignedSlot || n.parentElement || n.getRootNode().host;
+    }
+    let opacity = n ? effectiveOpacity.get(n) : 1;
+    while (pending.length) {
+      const current = pending.pop();
+      const style = getComputedStyle(current);
+      if (style.display !== 'contents') opacity *= Number(style.opacity);
+      effectiveOpacity.set(current, opacity);
+    }
+    return opacity > 0.05;
+  };
   const vis = el => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
     const s = getComputedStyle(el);
-    return s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity || '1') > 0.05
+    return s.visibility === 'visible' && s.display !== 'none' && visuallyOpaqueEnough(el)
       && !el.closest('[aria-hidden="true"]');
   };
   const visText = el => {
@@ -2204,7 +2223,10 @@ _JS = r'''(maxEj, maskNodes = []) => {
     }
     if ((el.getAttribute('tabindex') || '').trim() === '-1') continue;
     const _role = (el.getAttribute('role') || '').trim().toLowerCase();
-    if (_role === 'none' || _role === 'presentation') continue;
+    // Match the source pass. The native iframe tabIndex defaults to zero.
+    if ((_role === 'none' || _role === 'presentation')
+        && !(parseInt(el.getAttribute('tabindex'), 10) >= 0)
+        && ![...globalAria].some(attr => (el.getAttribute(attr) || '').trim())) continue;
     if (!name) {
       out.iframesTotal++;
       if (out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
@@ -2216,6 +2238,64 @@ _JS = r'''(maxEj, maskNodes = []) => {
         || el.closest('[hidden],[inert],[role="presentation" i],[role="none" i]')
         || (el.checkVisibility && !el.checkVisibility({opacityProperty: true}))) continue;
     ask('hidden_image', [el]);
+  }
+
+  // Text stays in this document. Different language spans are sampled separately.
+  const languageHints = new Map(Object.entries({
+    en: 'the and this that these those for from with without have has will would should you your they their which there about into through',
+    es: 'los las del con para por que una como este esta estos estas tiene desde sin entre también puede pueden cuando donde',
+    fr: 'les des une avec dans pour est cette ces sont votre vous nous sur aux pas mais comme sans quand plus',
+    nl: 'het een van met voor niet zijn wordt deze dit dat hij zij wij bij naar uit door ook hebben geen op',
+    de: 'der die das den dem und mit für von eine einer einem nicht sind ist wird werden aus auf auch bei sich',
+    it: 'gli della delle degli alla nella che per con una sono questo questa anche come non può senza tra più',
+    pt: 'dos das uma com para que não por este esta são mais como também entre pode sem quando pela pelo'
+  }).map(([code, words]) => [code, new Set(words.split(' '))]));
+  const primaryLanguage = el => (el.closest('[lang]')?.getAttribute('lang') || '')
+    .trim().toLowerCase().split('-')[0];
+  const sampled = new WeakSet();
+  for (const root of roots) {
+    const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
+    let node, budget = 2048;
+    while (budget-- && (node = walker.nextNode())) {
+      const el = node.parentElement;
+      if (!el || sampled.has(el) || el.closest('script,style,noscript,code,pre,textarea,[contenteditable]')) continue;
+      const declared = primaryLanguage(el);
+      if (!languageHints.has(declared)) continue;
+      const words = node.data.slice(0, 512).toLowerCase().match(/\p{L}+/gu) || [];
+      if (words.length < 6) continue;
+      const unique = new Set(words);
+      const hits = code => {
+        let count = 0;
+        for (const word of languageHints.get(code)) if (unique.has(word)) count++;
+        return count;
+      };
+      if (hits(declared) || !vis(el) || hiddenStatic(el) || hiddenInDetails(el)) continue;
+      if ([...languageHints.keys()].filter(code => hits(code) >= 3).length === 1) {
+        ask('language_text', [el]);
+        sampled.add(el);
+      }
+    }
+  }
+  for (const el of deepQ('[aria-labelledby]')) {
+    if (!primaryLanguage(el) || hiddenStatic(el) || notRendered(el) || hiddenInDetails(el)) continue;
+    for (const id of el.getAttribute('aria-labelledby').trim().split(/\s+/).slice(0, 32)) {
+      const label = el.getRootNode().getElementById(id);
+      if (label && label.hasAttribute('lang') && primaryLanguage(label)
+          && primaryLanguage(label) !== primaryLanguage(el) && label.textContent.trim()) {
+        ask('language_label', [el, label]);
+        break;
+      }
+    }
+  }
+  for (const el of deepQ('video[controls],audio[controls]')) {
+    if (hiddenStatic(el) || !vis(el) || hiddenInDetails(el)) continue;
+    for (const other of [el.previousElementSibling, el.nextElementSibling]) {
+      if (!other || hiddenStatic(other) || !vis(other) || hiddenInDetails(other)) continue;
+      if (other.matches('p,figcaption,blockquote') && hasVisibleText(other))
+        ask('media_text', [el, other]);
+      else if (el.localName === 'video' && other.matches('audio[controls]'))
+        ask('media_audio', [el, other]);
+    }
   }
 
   // Localise candidates by node. The display path may match several controls.
@@ -2350,8 +2430,22 @@ _JS = r'''(maxEj, maskNodes = []) => {
       out.videoSubs++;
   }
   for (const el of deepQ('audio[controls]')) {
-    if (paintedHidden(el) || el.querySelector(':scope > track')
-        || (el.getAttribute('aria-describedby') || '').trim()) continue;
+    if (paintedHidden(el)) continue;
+    const textTrack = [...el.children].some(child => child.localName === 'track'
+      && (child.getAttribute('src') || '').trim()
+      && ['captions', 'subtitles', ''].includes((child.getAttribute('kind') || '').toLowerCase()));
+    const described = (el.getAttribute('aria-describedby') || '').split(/\s+/)
+      .some(id => {
+        const ref = id && el.getRootNode().getElementById(id);
+        if (!ref || ref.matches('script,style,template,noscript')) return false;
+        const walker = document.createTreeWalker(ref, NodeFilter.SHOW_TEXT);
+        let text;
+        while ((text = walker.nextNode())) {
+          if (text.data.trim() && !text.parentElement.closest('script,style,template,noscript')) return true;
+        }
+        return false;
+      });
+    if (textTrack || described) continue;
     out.audioReviewTotal++;
     if (out.audioReview.length < 6) out.audioReview.push(path(el));
   }
@@ -2376,6 +2470,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
   for (const r of roots) {
     for (const el of r.querySelectorAll('[id]')) out.ids[el.id] = (out.ids[el.id] || 0) + 1;
   }
+  out.standaloneSvg = document.documentElement instanceof SVGSVGElement;
   out.lang = document.documentElement.getAttribute('lang');
   out.title = document.title || '';
   const vp = document.querySelector('meta[name="viewport"]');
@@ -2986,9 +3081,10 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     if data.get('ariaHidden'):
         _add(findings, lang, 'high', '4.1.2', 'aria_hidden_focusable',
                 n=data.get('ariaHiddenTotal') or len(data['ariaHidden']), tag='control')
-    if not (data.get('lang') or '').strip():
+    html_document = not data.get('standaloneSvg')
+    if html_document and not (data.get('lang') or '').strip():
         _add(findings, lang, 'medium', '3.1.1', 'lang_missing')
-    if not (data.get('title') or '').strip():
+    if html_document and not (data.get('title') or '').strip():
         _add(findings, lang, 'medium', '2.4.2', 'title_missing')
     if data.get('iframes'):
         _add(findings, lang, 'medium', '4.1.2', 'iframe_title',
@@ -3031,7 +3127,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '1.3.1', 'dl_structure',
                 examples=data['dlBad'],
                 n=data.get('dlBadTotal') or len(data['dlBad']))
-    if not (data.get('main') or data.get('skip')):
+    if html_document and not (data.get('main') or data.get('skip')):
         _add(findings, lang, 'low', '2.4.1', 'no_bypass')
 
     levels = [h['lvl'] for h in (data.get('headings') or []) if h['text']]
@@ -3050,7 +3146,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         if jumps:
             _add(findings, lang, 'low', '1.3.1', 'heading_skips',
                     skips=', '.join(jumps[:5]))
-    else:
+    elif html_document:
         _add(findings, lang, 'low', '1.3.1', 'no_headings')
     if empties:
         _add(findings, lang, 'low', '1.3.1', 'empty_heading', n=empties)
@@ -3563,15 +3659,19 @@ _JS_SPACING = r'''() => {
   css.id = 'a11y-spacing-1412';
   css.textContent = '*{line-height:1.5!important;letter-spacing:0.12em!important;'
     + 'word-spacing:0.16em!important} p{margin-bottom:2em!important}';
-  document.head.appendChild(css);
+  // Scripts can remove head before the scan. Always restore the page.
   const clip = [];
-  document.querySelectorAll(SEL).forEach((el, i) => {
-    if (clip.length >= 15) return;
-    if (!el.offsetParent) return;
-    if (!snap[i] && clippedBy(el))
-      clip.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''));
-  });
-  css.remove();
+  (document.head || document.documentElement).appendChild(css);
+  try {
+    document.querySelectorAll(SEL).forEach((el, i) => {
+      if (clip.length >= 15) return;
+      if (!el.offsetParent) return;
+      if (!snap[i] && clippedBy(el))
+        clip.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''));
+    });
+  } finally {
+    css.remove();
+  }
   return clip;
 }'''
 
@@ -5274,7 +5374,8 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
 
         data = collect(page)
         # 1.4.12: inject the WCAG spacing overrides, count clipped texts
-        data['spacingClipped'] = page.evaluate(_JS_SPACING)
+        if not data.get('standaloneSvg'):
+            data['spacingClipped'] = page.evaluate(_JS_SPACING)
         # 1.4.3 real: captura + muestreo píxel a píxel de las zonas sobre
         # imagen/degradado que el contraste computado no puede calcular
         # (main frame; los iframes quedan como conteo de "revisar")
@@ -5354,6 +5455,10 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
     report_out = audit_dom(data, final_url, lang=lang, color_scheme=color_scheme)
     report_out['authenticated'] = bool(auth_state)
     report_out['browser'] = browser_kind
+    if data.get('standaloneSvg'):
+        report_out['coverage_truncated'] = True
+        report_out.setdefault('page_errors', []).append({
+            'url': final_url, 'error': _t(lang, 'svg_partial_scope')})
     _gap = report_out.get('frame_coverage') or {}
     _gap_n = int(_gap.get('skipped') or 0) + int(_gap.get('unavailable') or 0)
     if _gap_n:

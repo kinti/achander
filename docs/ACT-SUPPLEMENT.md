@@ -36,7 +36,7 @@ Additional checks during review included selected video frames, FFmpeg audio mea
 
 ## Use reviewer evidence on another page
 
-Save this illustrative assessment as `page.json`. Supply one rule and page per invocation. The reviewer determines applicability, identifies all targets and evaluates the checks following `procedures.json`. The script does not fetch the page.
+Save this illustrative assessment as `page.json`. Supply one rule and page or a JSON array of reviews. The reviewer determines applicability, identifies all targets and evaluates the checks following `procedures.json`. The script does not fetch the page.
 
 ```json
 {
@@ -61,6 +61,47 @@ python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review --
 Read `assessment.json` for individual and overall outcomes. This path uses no stored reviews. For atomic rules, use the exact expectation headings as check keys. All must pass on the same target. For composite rules use input rule IDs. At least one must pass on that target. Use `passed`, `failed` or `cantTell`. An input rule may also be `inapplicable`. Missing checks remain unknown unless another check decides the outcome. Set applicability to false or null with empty checks for excluded or unresolved targets.
 
 One failed target fails the page for that rule. Otherwise incomplete enumeration or unresolved targets yield `cantTell`. Only a complete inventory can pass or return inapplicable when there are no applicable targets. The example above passes if the reviewer has verified that the button is the only target.
+
+### Reuse observations in a batch
+
+The same `--evidence` command accepts a nonempty array. Give each snapshot
+a distinct `source` string, including a revision or a content hash and
+state identifier. Use the same target ID across rules only for the same
+element. The script compares these identifiers literally. It does not
+verify snapshot identity or the accuracy of observations.
+
+For example, the following reviewer found a matching transcript. The audio
+composite can reuse that result for the same player.
+
+```json
+[
+  {
+    "rule": "2eb176", "source": "lesson@v1", "complete": true,
+    "targets": [{
+      "id": "#lecture", "applicable": true,
+      "observation": "The adjacent transcript conveys all speech and sounds.",
+      "checks": {"Expectation": "passed"}
+    }]
+  },
+  {
+    "rule": "e7aa44", "source": "lesson@v1", "complete": true,
+    "targets": [{
+      "id": "#lecture", "applicable": true,
+      "observation": "The recording contains the lesson without video.",
+      "checks": {}
+    }]
+  }
+]
+```
+
+The output is an array in input order. Composite rows list the atomic
+checks used under `reused`. A missing target remains unknown even on a
+page with a passing overall result. For input rules outside the supplementary
+set, supply independently verified checks directly on the composite.
+The script rejects repeated JSON keys, duplicate source/rule pairs,
+duplicate target IDs within one review and conflicting direct and reused
+checks. Stored judgments, expected labels and engine alerts are never
+used to fill blanks.
 
 ## Agreement by proposal
 

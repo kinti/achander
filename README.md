@@ -130,7 +130,8 @@ achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits
 achander dom https://example.com > rendered.json  # includes keyboard focus under CSS masks
 achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
 achander dom https://example.com/booking > booking.json  # field names and page rotation
-achander dom https://example.com/media > media.json  # review unnamed SVGs and audio transcripts
+achander dom https://example.com/media > media.json  # inspect language, frame and media evidence
+achander dom https://example.com/chart.svg > chart.json  # partial coverage, inspect page_errors
 achander dom https://example.com/news > news.json  # inspect review_prompts for frames and hidden images
 # Rendered baselines now use field_name_missing (4.1.2) in place of field_label (3.3.2).
 # orientation_rotation (1.3.4) records a measured quarter-turn. Check essential use manually.
@@ -158,13 +159,20 @@ WebKit, Chrome and Edge.
 
 The [media and graphics checks](docs/MEDIA-REVIEW.md) flag standalone
 unnamed SVGs and audio players without transcript clues for review. They
-cannot determine whether a transcript is accurate. The rendered pass
+cannot determine whether a transcript is accurate. Chapters and empty
+description references leave the review open. Rendered visual checks
+account for ancestor opacity. Source checks resolve repeated inline display
+and visibility declarations. Both passes check unnamed presentation frames
+with an explicit nonnegative tabindex or nonblank global ARIA, subject to
+the usual visibility and tab order exclusions. The rendered pass
 also checks hidden ancestors before reporting unnamed controls and uses
 the resolved role to exclude presentation tables.
 
 Rendered JSON may include `review_prompts` with a question and target
 selectors for matching frame names with different sources or images
-that have alt text and explicitly set aria-hidden. `review_prompt_count`
+that have alt text and explicitly set aria-hidden. Additional questions
+highlight possible language mismatches and nearby media alternatives.
+`review_prompt_count`
 includes prompts beyond the 20 samples. These questions do not affect
 the score. The [supplementary ACT capture](docs/ACT-SUPPLEMENT.md) also
 records keyboard and structural changes in trusted local examples.
@@ -417,11 +425,12 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | --- | --- |
 | [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 11 of 42 proposed rules complete by the W3C consistency algorithm. The development build detected 238 of 253 expected failures and matched 746 of 781 outcomes exactly at `1255390`. All 35 unresolved outcomes need content review. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | Behavioral comparisons with axe-core 4.14.1: on three public pages (candidate coverage, real totals, description lists, target size geometry, focus occlusion), and against its 93 published rule suites, where audits now report 334 of 748 expected failures on the same element (227 before) and 231 by the rule's criterion (124 before). |
-| [Assisted ACT review](docs/act-oracle-review.md) | 37 approved and 12 proposed rules complete with 35 verified records. Of 253 failures, 238 were automatic and 15 assisted. Exact agreement was 781/781. The review was not blind. [Remaining 430 examples](docs/ACT-COVERAGE.md). |
+| [Assisted ACT review](docs/act-oracle-review.md) | 37 approved and 12 proposed rules complete with 35 verified records. Of 253 failures, 238 were automatic and 15 assisted. Exact agreement was 781/781. The review was not blind. [430 examples outside the automatic mapping](docs/ACT-COVERAGE.md). |
 | [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
 | [ARIA spec sync](corpus/aria/README.md) | The engine's ARIA tables are pinned against the official `roleInfo.js` and `html-aria` at exact commits; a weekly workflow fails when the W3C sources move. Measured divergences are documented exceptions (2 draft-1.3 roles accepted, 3 deliberately stricter required attributes). |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 781 rule-case pairs. It rejects false positives on 779 pairs (two documented exceptions depend on layout) and enforces 237 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
+| [Seven local engine profiles](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 known examples with per-rule evidence. The combined source and browser passes flagged the target criterion on 62 of 105 expected failures and 4 of 104 controls. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
@@ -444,7 +453,7 @@ python3 scripts/act_report.py --repo /path/to/wcag-act-rules --lang en --develop
 # Review the other 430 examples separately. Add --capture for local Chromium evidence.
 python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review \
   --reviews docs/act-supplement-reviews.json
-# Apply the same procedures to reviewer checks on another page
+# Assess one review or a JSON array of reviews with matching snapshot and target IDs
 python3 scripts/act_review.py --repo /tmp/act-rules --out-dir /tmp/act-review --evidence page.json
 ```
 

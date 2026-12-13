@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
+from media_controls import CASES, RENDERED
 from a11y_toolkit import a11ydom  # noqa: E402
 from a11y_toolkit.a11yaudit import audit_html  # noqa: E402
 
@@ -164,6 +165,13 @@ print('2. video_captions: muted exento en los dos pases; video_autoplay y audio_
       'sin cambio ✓')
 
 # Hidden ancestors suppress visual checks, but never prove that audio is silent.
+for name, signal, expected, fragment in CASES:
+    st, rd = both(name, fragment)
+    assert count(st, signal) == count(rd, signal) == expected, (name, st['findings'], rd['findings'])
+for name, expected, fragment in RENDERED:
+    st, rd = both(name, fragment)
+    assert count(rd, 'svg_purpose_review') == expected, (name, rd['findings'])
+
 st, rd = both('hidden_media', '<div style="display:none"><details><summary></summary></details>'
               '<video autoplay></video><audio controls></audio><table><tr><td>A</td></tr></table></div>'
               '<video controls><track src="text.vtt"></video>')

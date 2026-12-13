@@ -2,7 +2,29 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Fixed a text spacing probe crash on standalone SVG documents found
+  during supplementary ACT checks. Rendered HTML can now use its root
+  when a script removes the head. Standalone SVG reports flag incomplete
+  coverage and skip HTML document checks and spacing. A partial score
+  cannot establish SVG accessibility.
+
+- Added unscored rendered questions for possible language mismatches,
+  cross-language labels and adjacent media alternatives. Script and style
+  text alone no longer count as a transcript clue in rendered audits.
+  Language hints cover seven languages and require human confirmation.
+  The supplementary ACT reviewer now accepts evidence batches, reuses
+  atomic results only for matching source and target IDs, and rejects
+  conflicting or duplicate evidence. This does not extend automatic ACT
+  coverage or verify that the reviewer selected the right targets.
+
+- Fixed four cases from a source and browser comparison. Rendered frame
+  title checks now account for explicit nonnegative tabindex and nonblank
+  global ARIA on presentational frames. Source visibility checks resolve
+  repeated inline display and visibility declarations, including importance.
+  Rendered visual checks account for ancestor opacity. Audio review remains
+  active for chapters, missing track sources and unresolved or empty text
+  references. Findings and scores can change. These heuristics do not
+  evaluate transcript quality, implement a complete CSS cascade or add ACT rules.
 
 ## 5.64.0 — 2026-12-12
 

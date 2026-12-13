@@ -87,6 +87,20 @@ if os.environ.get('A11Y_ACT_REPO'):
         assert len(procedures['36b590']['expectations']) == 3
         for spec in procedures.values():
             exercise(spec)
+        # Missing evidence must never infer a pass from the reference label.
+        pending = [dict(rule=r, source=u, complete=False, targets=[]) for r, u in targets]
+        assert len(pending) == 430
+        assert all(result['outcome'] == 'cantTell'
+                   for result in review.evaluate_batch(procedures, pending))
+        # Exercise all composite procedures with synthetic atomic checks.
+        batch = []
+        for rid, spec in procedures.items():
+            checks = {} if spec['inputs'] else dict.fromkeys(spec['expectations'], 'passed')
+            batch.append(dict(rule=rid, source='demo@1', complete=True,
+                              targets=[target('#sample', checks)]))
+        computed = review.evaluate_batch(procedures, batch)
+        assert len(computed) == 38 and all(r['outcome'] == 'passed' for r in computed)
+        assert sum(bool(r.get('reused')) for r in computed) == 8
         reviews = review.replay(targets, bundle, commit)
         rows = review.compare(cases, targets, reviews)
         assert len(rows) == 430
@@ -96,3 +110,37 @@ if os.environ.get('A11Y_ACT_REPO'):
         differences = [(r['rule'], r['reference'], r['reviewed']) for r in rows if r['reviewed'] != r['reference']]
         assert differences == [('80af7b', 'passed', 'failed')], differences
 print('Supplementary ACT evidence verified')
+
+# No page-level or cross-snapshot evidence can stand in for a target.
+atomic = dict(rule='a', source='sample@1', complete=True, targets=[
+    target('one', {'first': 'passed', 'second': 'passed'}),
+    target('two', {'first': 'failed'}),
+    target('three', {}, False),
+])
+composite = dict(rule='b', source='sample@1', complete=True, targets=[
+    target('one', {}), target('two', {'c': 'failed'}),
+    target('three', {'c': 'passed'}), target('four', {}),
+])
+original = copy.deepcopy(composite)
+other = dict(composite, source='sample@2')
+joined, separate, single = review.evaluate_batch(specs, [composite, other, atomic])
+assert joined['targets'] == dict(one='passed', two='failed', three='passed', four='cantTell')
+assert joined['outcome'] == single['outcome'] == 'failed'
+assert joined['reused']['three'] == {'a': 'inapplicable'}
+assert separate['reused'] == {} and separate['outcome'] == 'cantTell'
+assert review.evaluate_batch(specs, [atomic, composite])[1] == joined
+assert original == composite
+for invalid in [[], [atomic, atomic], [None], [dict(atomic, rule='unknown')],
+                [atomic, dict(composite, targets=[target('one', {'a': 'failed'})])]]:
+    try:
+        review.evaluate_batch(specs, invalid)
+    except ValueError:
+        continue
+    raise AssertionError(invalid)
+try:
+    json.loads('{"a":"failed","a":"passed"}', object_pairs_hook=review._unique_fields)
+except ValueError:
+    pass
+else:
+    raise AssertionError('Duplicate evidence was accepted')
+print('Target-level ACT evidence joins verified')
