@@ -141,6 +141,11 @@ def main():
             return 2
         r = subprocess.run(['git', 'commit', '-q', '-m', f'v{nueva}: versioned via scripts/versionar.py'],
                            cwd=AQUI)
+        if r.returncode != 0:
+            # reanudación tras un gate rojo con el bump YA COMMITTEADO:
+            # no hay diff que commitear, el v-commit sale vacío (lección 5.67.0)
+            r = subprocess.run(['git', 'commit', '-q', '--allow-empty', '-m',
+                                f'v{nueva}: versioned via scripts/versionar.py'], cwd=AQUI)
         assert r.returncode == 0
         r = subprocess.run(['git', 'tag', f'v{nueva}'], cwd=AQUI)
         assert r.returncode == 0
