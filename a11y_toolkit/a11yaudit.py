@@ -2345,9 +2345,7 @@ class _Auditor(HTMLParser):
         self._icon_links = []
         self._ahf_deferred = []    # (tag, id) off-screen: decidir post-parse con los scripts completos
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
-        self._role_field_ids = set()   # ids de campos por rol: su texto directo es su nombre
-        self._field_buffers = {}       # id → texto directo (rescatado al cerrar)
-        self._role_field_text = []     # (attrs, texto directo) de campos por rol, con o sin id
+        self._role_field_text = {}  # parser element identity -> direct text
         self._nav_ids = set()      # ids de <nav>: bloque repetido abatible por botón (3e12e1)
         self._toggle_onclicks = []
         # candidatos en cruto para las decisiones de nombre post-parse
@@ -2468,8 +2466,8 @@ class _Auditor(HTMLParser):
         self.aria_hidden_doc = ''       # 1.3.1: aria-hidden=true en html/body
         self._p_bullets = None           # contador de viñetas del <p> abierto
         self._p_brs = 0
-        self.links = {}         # nombre normalizado → set de hrefs
-        self.links_elems = {}   # entry_key → primeros elems (marcas 2.4.4)
+        self._pending_links = []  # Resolve forward references after parsing.
+        self._generic_names = {}
         self.generics = 0
         self.generic_link_elems = []   # marcas 2.4.4
         self._label_elem_stack = []    # elem por <label> abierto (marcas 3.3.2)
@@ -2503,7 +2501,6 @@ class _Auditor(HTMLParser):
         self.drag_handlers = []
         self.status_regions = 0
         self.placeholder_only = []     # 3.3.2: placeholder sin label (decisión post-parse)
-        self._placeholder_candidates = []
         self.required_no_indication = [] # 3.3.2: required sin * ni "obligatorio"
         self.missing_fieldsets = 0      # 1.3.1: radio/check groups sin fieldset
         self._radio_group = {}
@@ -2515,7 +2512,7 @@ class _Auditor(HTMLParser):
         self._confirm_form = False    # 3.3.4: pista de confirmación en form financiero
         self._in_nav = 0
         self._fieldset_depth = 0    # <fieldset> abiertos (anidar no cierra al padre)
-        self._group_role_depth = 0    # <div role=group/radiogroup> abierto (con nombre)
+        self._named_groups = set()    # <div role=group/radiogroup> abierto (con nombre)
         self.has_search = False
         self.has_sitemap = False
         self.has_index = False    # índice/TOC/relacionados: vía 2.4.5 (4ª pasada)
@@ -2642,17 +2639,15 @@ class _Auditor(HTMLParser):
                 if (a.get('href') or '').strip()[1:] in self._landmark_ids \
                         or _SKIP_TEXT.search(text):
                     self.hay_skip = True
-            name = (text or a.get('aria-label') or a.get('title') or '').strip()
             href = (a.get('href') or '').strip()
-            if name and href:
-                entry_key = ' '.join(name.lower().split())[:60]
-                self.links.setdefault(entry_key, set()).add(href)
-                _le_list = self.links_elems.setdefault(entry_key, [])
-                if len(_le_list) < 5:
-                    _le_list.append(a)
-                if entry_key in _GENERIC_TEXT:
+            if href:
+                self._pending_links.append((a, href, text, c.get('link_parts', [])))
+                wording = (_vis or text or _al or a.get('title') or '').strip()
+                key = ' '.join(wording.lower().split())
+                if key in _GENERIC_TEXT:
+                    self._generic_names[key] = None
                     self.generics += 1
-                    if len(self.generic_link_elems) < 5:
+                    if len(self.generic_link_elems) < MAX_PATHS:
                         self.generic_link_elems.append(a)
 
     def _note_spacing_text(self):
@@ -2983,6 +2978,8 @@ class _Auditor(HTMLParser):
                     and (a.get('aria-label') or a.get('aria-labelledby')) \
                     and (a.get('aria-hidden') or '').strip().lower() != 'true':
                 self._ctrl[-1]['img_attrs'].append(a)
+                if self._ctrl[-1]['tag'] == 'a':
+                    self._ctrl[-1].setdefault('link_parts', []).append(a)
             # y los ROLES sobre el propio svg: svg[role=img] sin nombre ES un
             # 1.1.1 (ACT 23a2a8); svg[role=button] exige nombre+tabindex.
             # svg[role=img] entra en imgs_all UNA vez, por la rama genérica
@@ -3050,6 +3047,8 @@ class _Auditor(HTMLParser):
                 # la imagen interna aporta SU nombre completo al control
                 # (alt, aria-label, title, labelledby — resuelto post-parse)
                 self._ctrl[-1]['img_attrs'].append(a)
+                if self._ctrl[-1]['tag'] == 'a':
+                    self._ctrl[-1].setdefault('link_parts', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
             if image_name and not self._in_template:
                 for ref, _, root_hidden in self._open_ids:
@@ -3312,11 +3311,10 @@ class _Auditor(HTMLParser):
             if _role_v in ('group', 'radiogroup') and not self._in_template:
                 # grupo con nombre accesible = alternativa legítima al fieldset
                 # (técnica ARIA de H71): se computa al abrir, se cierra en endtag
-                if a.get('aria-label') or a.get('aria-labelledby'):
-                    self._group_role_depth += 1
+                if tag not in _VOID and ((a.get('aria-label') or '').strip()
+                                         or (a.get('aria-labelledby') or '').strip()):
+                    self._named_groups.add(id(a))
             if _role_v in _ROLE_FIELDS and _role_v not in ('none', 'presentation'):
-                if a.get('id'):
-                    self._role_field_ids.add(a['id'])
                 # campos por rol (textbox, searchbox…): mismos requisitos de
                 # nombre — pero un <label> envolvente NO los etiqueta: el
                 # label solo asocia con elementos LABELABLE (input, select,
@@ -3396,11 +3394,6 @@ class _Auditor(HTMLParser):
             if re.search(r'login|log-in|signin|sign-in|auth|session|sso|register|'
                          r'registro|acces|password', action, re.I):
                 self._form_auth = True
-        if tag in ('input', 'textarea') and a.get('placeholder') \
-                and not (a.get('aria-label') or a.get('aria-labelledby')):
-            # candidato a placeholder-only: se confirma POST-parse (un
-            # <label for> con su id le da nombre real y lo retira)
-            self._placeholder_candidates.append((tag, a, self._wrap_labels(a), _hidden))
         if not self._in_template:
             _kind_f = ((a.get('type') or 'text').strip().lower()
                        if tag == 'input' else tag)
@@ -3417,7 +3410,7 @@ class _Auditor(HTMLParser):
             # hace falta fieldset O un grupo ARIA con nombre (H71 / ARIA17)
             if _kind_f == 'radio' and (a.get('name') or '').strip():
                 owner = self._form_owners[-1] if self._form_owners else None
-                self._pending_choices.append((a, owner, self._fieldset_depth, self._group_role_depth))
+                self._pending_choices.append((a, owner, self._fieldset_depth, bool(self._named_groups)))
         if tag == 'fieldset':
             self._fieldset_depth += 1
         if tag in ('button', 'input'):
@@ -3929,13 +3922,10 @@ class _Auditor(HTMLParser):
                         if _ofr[0] == 'object':
                             _ofr[2].append(' '.join(_ebuf))
                             break
-                if _eattrs.get('id') and _eattrs['id'] in self._role_field_ids:
-                    self._field_buffers[_eattrs['id']] = _ebuf
-                elif (_eattrs.get('role') or '').strip().lower() in _ROLE_FIELDS:
-                    self._role_field_text.append((_eattrs, ' '.join(_ebuf).strip()))
-                if (_eattrs.get('role') or '').strip().lower() in ('group', 'radiogroup') \
-                        and self._group_role_depth > 0:
-                    self._group_role_depth -= 1
+                if (_eattrs.get('role') or '').strip().lower() in _ROLE_FIELDS:
+                    # fields_raw retains the actual attrs even for duplicate or missing HTML IDs.
+                    self._role_field_text[id(_eattrs)] = ' '.join(_ebuf).strip()
+                self._named_groups.discard(id(_eattrs))
                 # candidato stray-click que cierra: confirmar salvo delegación
                 for _sp in self._stray_pend[:]:
                     if _sp[1] is _eattrs:
@@ -3979,6 +3969,8 @@ class _Auditor(HTMLParser):
                         # del texto VISIBLE y el título-vía-svg entra aquí
                         self._ctrl[-1]['text'].append(_svgtxt)
                         self._ctrl[-1].setdefault('text_alt', []).append(_svgtxt)
+                        if self._ctrl[-1]['tag'] == 'a':
+                            self._ctrl[-1].setdefault('link_parts', []).append(' ' + _svgtxt + ' ')
                     for _fr in reversed(self._el_stack):
                         # nombra al ancestro con rol explícito de gráfico más
                         # cercano (ACT 7d6734: <circle role=graphics-symbol><title>)
@@ -4345,6 +4337,8 @@ class _Auditor(HTMLParser):
                 # oculto SOLO por recorte (.sr-only: clip, 1px, opacity 0)
                 # queda: el lector lo anuncia igual
                 self._ctrl[-1].setdefault('text_name', []).append(data)
+                if self._ctrl[-1]['tag'] == 'a':
+                    self._ctrl[-1].setdefault('link_parts', []).append(data)
             if data.strip() and self._el_stack:
                 _top_style = self._el_stack[-1][1].get('style') or ''
                 if '!' in _top_style and _SPACING_QUICK_RX.search(_top_style):
@@ -5031,11 +5025,6 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                 p.vague_headings.append(f'h{level} "{heading_name[:40]}"')
             elif re.fullmatch(r'[\d.\s]+', lowered):
                 p.vague_headings.append(f'h{level} "{heading_name[:40]}"')
-    # texto directo de campos por rol (name-from-content): buffer salvado al
-    # cerrar el elemento, recuperado por id
-    _direct_text = {}
-    for _tid, _buf in p._field_buffers.items():
-        _direct_text[_tid] = ' '.join(_buf).strip()
     for tag, kind, a, en_label, hidden in p.fields_raw:
         if hidden or (a.get('role') or '').strip().lower() in ('none', 'presentation'):
             continue
@@ -5048,33 +5037,19 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                               'menuitemcheckbox', 'menuitemradio', 'tab', 'treeitem'}
         _content_name = ''
         if kind.startswith('role:') and kind.split(':', 1)[1] in _NAME_FROM_CONTENT:
-            _content_name = _direct_text.get(a.get('id'), '') or next(
-                (_txt for _fa, _txt in p._role_field_text
-                 if _fa.get('role') == a.get('role') and not a.get('id') and not _fa.get('id')),
-                '')
-        _placeholder = (a.get('placeholder') or '').strip() if tag != 'select' else ''
-        # el <label> SOLO cuenta con TEXTO (4ª pasada: un label VACÍO daba
-        # nombre y Chromium exponía el campo sin nombre)
-        _label_txt = (getattr(p, '_label_text_for', {}).get(a.get('id'), '')
-                      or getattr(p, '_wrap_label_text', {}).get(id(a), '')).strip()
-        _has_real_name = bool(al or lb or ti
-                or (en_label and _is_labelable and _label_txt)
-                or (_is_labelable and a.get('id') and a['id'] in p._labels_for
-                    and p._first_targets.get(a['id'], (None, None))[1] is a
-                    and getattr(p, '_label_text_for', {}).get(a.get('id'), '').strip())
-                or _content_name)
+            _content_name = p._role_field_text.get(id(a), '')
+        supports_hint = tag == 'textarea' or (tag == 'input' and kind in (
+            'text', 'search', 'url', 'tel', 'email', 'password', 'number'))
+        _placeholder = (a.get('placeholder') or '').strip() if supports_hint else ''
+        explicit = (a.get('id') and p._first_targets.get(a['id'], (None, None))[1] is a
+                    and p._label_text_for.get(a['id'], '').strip())
+        wrapped = en_label and p._wrap_label_text.get(id(a), '').strip()
+        _has_real_name = bool(al or lb or ti or _content_name
+                              or (_is_labelable and (wrapped or explicit)))
         if not (_has_real_name or _placeholder):
             p.fields_no_label.append((kind or tag, (a.get('name') or '')[:60], a.get('id')))
             p.fields_no_label_elems.append(a)
-    for tag, a, en_label, hidden in p._placeholder_candidates:
-        # placeholder como ÚNICO nombre: revisión 3.3.2 (el accname del
-        # navegador lo cuenta, pero como etiqueta es débil — se declara)
-        if hidden:
-            continue
-        lb, al, ti = _name_sources(a)
-        if not (lb or al or ti or en_label
-                or (a.get('id') and a['id'] in p._labels_for
-                    and p._first_targets.get(a['id'], (None, None))[1] is a)):
+        elif _placeholder and not _has_real_name:
             p.placeholder_only.append(f'{tag}[placeholder="{(a.get("placeholder") or "")[:30]}"]')
             p.placeholder_only_elems.append(a)
 
@@ -5708,16 +5683,49 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                if t[1] > 1 and t[0] == t[1]]
     if lm_dups:
         add('low', '1.3.1', 'landmark_dup', n=len(lm_dups), example=', '.join(lm_dups[:4]))
-    if p.generics >= 2:   # un enlace genérico único suele desambiguarse por contexto
-        gen = [f'«{k}»' for k in p.links if k in _GENERIC_TEXT][:4]
-        add('low', '2.4.4', 'generic_link', n=p.generics, example=', '.join(gen),
-            paths=p._finding_paths(p.generic_link_elems))
-    same = sum(1 for _k, hrefs in p.links.items() if len(hrefs) > 1)
-    if same:
-        _same_elems = [p.links_elems.get(_k, [None])[0]
-                       for _k, _hs in p.links.items() if len(_hs) > 1]
-        add('low', '2.4.4', 'same_name_links', n=same,
-            paths=p._finding_paths(_same_elems))
+    def _link_context(path):
+        segments = path.split('>')
+        for i in range(len(segments) - 2, -1, -1):
+            if segments[i].partition(':')[0] in ('p', 'li', 'td', 'th'):
+                return {'path': path, 'context_path': '>'.join(segments[:i + 1])}
+        return {'path': path, 'context_path': None}
+
+    if p.generics >= 2:
+        gen = [f'«{k}»' for k in p._generic_names][:4]
+        paths = p._finding_paths(p.generic_link_elems)
+        add('low', '2.4.4', 'generic_link', n=p.generics, example=', '.join(gen), paths=paths)
+        findings[-1]['link_contexts'] = [[_link_context(path)] for path in paths]
+
+    # One representative per name keeps paths aligned with the regression budget.
+    # Retain the first distinct destination even after many repeated links.
+    first_links = {}
+    conflicts = {}
+    for attrs, href, text, content in p._pending_links:
+        lb, al, title = _name_sources(attrs)
+        name = lb or al
+        if not name:
+            parts = []
+            for part in content:
+                if isinstance(part, str):
+                    parts.append(part)
+                else:
+                    ref, label, tip = _name_sources(part)
+                    alt = (part.get('alt') or '').strip() if 'alt' in part else tip
+                    alternative = ref or label or alt
+                    if alternative:
+                        parts.append(' ' + alternative + ' ')
+            name = ''.join(parts).strip() or text
+        key = ' '.join((name or title).lower().split())
+        if key:
+            first_href, first = first_links.setdefault(key, (href, attrs))
+            if first_href != href:
+                conflicts.setdefault(key, (first, attrs))
+    if conflicts:
+        pairs = [conflicts[key] for key in first_links if key in conflicts][:MAX_PATHS]
+        add('low', '2.4.4', 'same_name_links', n=len(conflicts),
+            paths=p._finding_paths(pair[0] for pair in pairs))
+        findings[-1]['link_contexts'] = [
+            [_link_context(path) for path in p._finding_paths(pair)] for pair in pairs]
     ak_dups = [f'"{k}" ×{v}' for k, v in p.accesskeys.items() if v > 1]
     if ak_dups:
         add('low', '2.1.1', 'accesskey_dup', n=len(ak_dups), example=', '.join(ak_dups[:4]))

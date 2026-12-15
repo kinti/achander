@@ -207,6 +207,8 @@ for flag in ('0', '1'):
                 patch.dict(sys.modules, {'playwright.sync_api': api}), \
                 patch.object(dom, '_detect_browser', return_value=(browser, 'chromium')):
             nav = dom._get_browser()
+            if flag == "1":
+                check("pool reutiliza con auto", dom._get_browser(preferred="auto") is nav)
             if failed:
                 context.new_page.side_effect = RuntimeError('page creation failed')
                 try:
@@ -226,8 +228,7 @@ for flag in ('0', '1'):
             browser.close.assert_called_once_with()
             driver.stop.assert_called_once_with()
 check('ciclos playwright cerrados (pool y no-pool)', _dom.count('sync_playwright().start()') == 1)
-check('pool reutiliza con auto',
-      "(preferred in (None, 'auto') or _POOL['type'] == preferred)" in _dom)
+# Auto reuse and fallback ownership are exercised in test_browser_ownership.py.
 _pat = open(os.path.join(os.path.dirname(__file__), '..', 'a11y_toolkit', 'a11ypatterns.py'),
             encoding='utf-8').read()
 check('tablist vertical: ArrowDown aceptado', 'ArrowDown' in _pat)

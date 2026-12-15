@@ -148,7 +148,7 @@ import atexit
 # TODAS las llamadas siguientes del servidor MCP). Las auditorías nunca cierran
 # el navegador del pool: cierran su página/contexto y lo devuelven caliente;
 # el driver muere una sola vez, al reciclar el pool o al acabar el proceso.
-_POOL = {'playwright': None, 'browser': None, 'type': None}
+_POOL = {'playwright': None, 'browser': None, 'type': None, 'requested': None}
 
 # cadena de detección: el primer navegador disponible gana.
 # El usuario puede forzar con el parámetro 'browser' (chromium, firefox,
@@ -161,27 +161,9 @@ _CHAIN = [
     ('msedge', lambda pw: pw.chromium.launch(channel='msedge', headless=True)),
 ]
 
-_BROWSER_BY_PARAM = {
-    'chromium': lambda pw: pw.chromium.launch(headless=True),
-    'firefox': lambda pw: pw.firefox.launch(headless=True),
-    'webkit': lambda pw: pw.webkit.launch(headless=True),
-    'chrome': lambda pw: pw.chromium.launch(channel='chrome', headless=True),
-    'msedge': lambda pw: pw.chromium.launch(channel='msedge', headless=True),
-}
-
-
 def _detect_browser(pw, preferred=None):
-    """Devuelve (browser, nombre). Usa el preferido si está disponible,
-    si no prueba la cadena completa y devuelve el primero que arranque."""
-    if preferred and preferred != 'auto':
-        fn = _BROWSER_BY_PARAM.get(preferred)
-        if fn:
-            try:
-                br = fn(pw)
-                return br, preferred
-            except Exception:
-                pass
-    for name, fn in _CHAIN:
+    """Try the requested engine first and launch each channel at most once."""
+    for name, fn in sorted(_CHAIN, key=lambda item: item[0] != preferred):
         try:
             br = fn(pw)
             return br, name
@@ -232,12 +214,13 @@ def _get_browser(headless=True, preferred=None):
     if _os.environ.get('A11Y_BROWSER_POOL', '1') == '0':
         return _NoPoolBrowser(headless, preferred)
     if _POOL['browser'] is not None and _POOL['browser'].is_connected() and \
-            (preferred in (None, 'auto') or _POOL['type'] == preferred):
+            (preferred in (None, 'auto') or preferred in (_POOL['type'], _POOL['requested'])):
         return _POOL['browser']
     _close_pool()
     pw, br, kind = _start_browser(preferred)
     _POOL['playwright'] = pw
     _POOL['browser'] = br
+    _POOL['requested'] = preferred
     _POOL['type'] = kind
     return br
 
@@ -248,6 +231,7 @@ def _close_pool():
     br, pw = _POOL['browser'], _POOL['playwright']
     _POOL['browser'] = None
     _POOL['playwright'] = None
+    _POOL['requested'] = None
     _POOL['type'] = None
     if br is not None:
         try:

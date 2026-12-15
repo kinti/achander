@@ -1,4 +1,4 @@
-"""Small executable contracts for F01–F11. Run from any working directory."""
+"""Small executable contracts for F01–F16. Run from any working directory."""
 import subprocess
 import sys
 import tempfile
@@ -21,6 +21,75 @@ def signals(body):
 
 
 class EnginePrecision(unittest.TestCase):
+    def test_f12_role_names_are_local(self):
+        for attrs in ('', ' id="same"', ' id=""'):
+            for names in [('News', ''), ('', 'News'), ('', ''), ('News', 'Offers')]:
+                with self.subTest(attrs=attrs, names=names):
+                    body = ''.join(f'<div role="checkbox"{attrs}>{name}</div>' for name in names)
+                    self.assertEqual(signals(body).get('field_label', 0), names.count(''))
+        self.assertEqual(signals('<div role="textbox">Value</div>')['field_label'], 1)
+
+    def test_f13_placeholder_needs_an_actual_alternative(self):
+        field = '<input id=x placeholder="Email">'
+        for body in ('<label for=x></label>' + field, '<label>' + field + '</label>',
+                     '<textarea aria-labelledby=missing placeholder="Email"></textarea>',
+                     '<input aria-label=" " placeholder="Email">'):
+            self.assertEqual(signals(body).get('placeholder_only'), 1, body)
+        for body in ('<label for=x>Email</label>' + field, '<label>Email' + field + '</label>',
+                     '<input aria-labelledby=y placeholder="Email"><span id=y>Email</span>',
+                     '<input type=checkbox placeholder="Email">', '<input placeholder=" ">'):
+            self.assertNotIn('placeholder_only', signals(body), body)
+        self.assertIn('field_label', signals('<input type=checkbox placeholder="Email">'))
+
+    def test_f14_nested_group_ownership(self):
+        radios = '<input type=radio name=q>' * 2
+        outer = '<div role=radiogroup aria-label="Choose">'
+        for inner in ('<div role=group></div>', '<div role=group aria-label=" "></div>'):
+            self.assertNotIn('fieldset_missing', signals(outer + inner + radios + '</div>'))
+        self.assertIn('fieldset_missing', signals(outer + '</div>' + radios))
+        self.assertIn('fieldset_missing', signals('<div role=group aria-label=" ">' + radios + '</div>'))
+        self.assertIn('fieldset_missing', signals('<br role=group aria-label="X">' + radios))
+
+    def test_f15_link_name_identity(self):
+        pair = ('<a href="/a" aria-label="Read more A">Read more</a>'
+                '<a href="/b" aria-labelledby="b">Read more</a><span id=b>Read more B</span>')
+        self.assertNotIn('same_name_links', signals(pair))
+        self.assertEqual(signals(pair)['generic_link'], 2)
+        self.assertIn('same_name_links', signals(pair.replace('Read more B', 'Read more A')))
+        self.assertIn('same_name_links', signals(pair.replace('aria-labelledby="b"', 'aria-label="Read more A"')))
+        long = ''.join(f'<a href="/{i}">{"x" * 60}{i}</a>' for i in range(2))
+        self.assertNotIn('same_name_links', signals(long))
+        images = '<a href="/a"><img alt="Map"></a><a href="/b">Map</a>'
+        self.assertIn('same_name_links', signals(images))
+        self.assertNotIn('same_name_links', signals(images.replace('/b', '/a')))
+
+        mixed = '<a href="/1">Plan <img alt="A"></a><a href="/2">Plan <img alt="B"></a>'
+        self.assertNotIn('same_name_links', signals(mixed))
+        self.assertIn('same_name_links', signals(mixed.replace('alt="B"', 'alt="A"')))
+        self.assertNotIn('same_name_links', signals(mixed.replace('Plan <img alt="B">', '<img alt="A"> Plan')))
+        hidden = '<a href="/1">Map<img hidden alt="A"></a><a href="/2">Map</a>'
+        self.assertIn('same_name_links', signals(hidden))
+
+    def test_f16_link_context(self):
+        body = ('<p><a href="/a">More</a></p>' * 7
+                + '<ul><li><span><a href="/b?secret=1">More</a></span></li></ul>')
+        for lang in ('es', 'en'):
+            findings = {f['signal']: f for f in audit_html(page(body), lang=lang)['findings']}
+            same = findings['same_name_links']
+            self.assertEqual(same['count'], 1)
+            self.assertEqual(len(same['paths']), 1)
+            left, right = same['link_contexts'][0]
+            self.assertEqual(left['path'], same['paths'][0])
+            self.assertTrue(left['context_path'].endswith('p:nth-of-type(1)'))
+            self.assertTrue(right['context_path'].endswith('li:nth-of-type(1)'))
+            self.assertNotIn('secret', str(same))
+            generic = findings['generic_link']
+            self.assertEqual(generic['count'], 8)
+            self.assertEqual(len(generic['link_contexts']), 5)
+        plain = '<a href="/1">More</a><a href="/2">More</a>'
+        same = next(f for f in audit_html(page(plain))['findings'] if f['signal'] == 'same_name_links')
+        self.assertIsNone(same['link_contexts'][0][0]['context_path'])
+
     def test_f01_literal_data(self):
         sample = '<meta name="viewport" content="user-scalable=no"><input type="email">'
         for tag in ('textarea', 'title', 'script', 'style', 'iframe', 'xmp'):

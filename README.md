@@ -333,6 +333,10 @@ Review a proposed fix in a separate file and check the working file against Git 
 
 ```sh
 achander audit --file page.html
+# Each ARIA checkbox needs its own name, even with missing or duplicate IDs.
+# Inspect link_contexts for generic wording and same-name links to different URLs.
+# Check empty labels, placeholder-only names and nested radio groups.
+# Rendered MCP checks reuse a live fallback for the same browser preference.
 achander fix --file page.html -o proposed.html
 achander guard --file page.html
 ```
@@ -584,6 +588,16 @@ HTML to its configured validator. Keep authenticated browser session
 files local. [Security policy and private reporting](SECURITY.md)
 
 ## 🤝 Contribute
+
+Maintainers can preview the entire working tree, including new files, before
+publishing the engine. Replace the example version with the intended release.
+Only the second command runs release tests and pushes main and the tag.
+Package publication runs separately in GitHub Actions. This does not deploy the website.
+
+```sh
+python3 scripts/deploy.py 5.69.0
+python3 scripts/deploy.py 5.69.0 --publish
+```
 
 Run `make test` from the repository root. Install Playwright and Chromium
 to exercise the browser suites. The tool inventory and agent index derive

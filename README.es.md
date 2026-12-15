@@ -350,6 +350,10 @@ Revisa la corrección propuesta en otro archivo y compara el archivo de trabajo 
 
 ```sh
 achander audit --file page.html --lang es
+# Cada casilla ARIA necesita su propio nombre, incluso con IDs ausentes o repetidos.
+# Revisa link_contexts para textos genéricos y enlaces de igual nombre con destinos distintos.
+# Revisa etiquetas vacías, campos con solo texto de ejemplo y grupos de opciones anidados.
+# Las pruebas MCP con navegador reutilizan la alternativa activa si se repite la preferencia.
 achander fix --file page.html --lang es -o propuesta.html
 achander guard --file page.html --lang es
 ```
@@ -619,6 +623,16 @@ del navegador que contienen datos de autenticación.
 [Política de seguridad y canal privado](SECURITY.md)
 
 ## 🤝 Contribuye
+
+Quien mantenga el motor puede revisar todos los cambios, incluidos los archivos nuevos.
+Sustituye la versión del ejemplo por la que quieras publicar. Solo la segunda orden
+ejecuta las pruebas de publicación y sube main y la etiqueta. GitHub Actions publica
+los paquetes por separado. Estas órdenes no despliegan la web.
+
+```sh
+python3 scripts/deploy.py 5.69.0
+python3 scripts/deploy.py 5.69.0 --publish
+```
 
 Ejecuta `make test` desde la raíz del repositorio. Instala Playwright y
 Chromium para ejecutar las pruebas con navegador. El catálogo de

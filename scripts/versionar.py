@@ -105,6 +105,11 @@ def main():
                 print('  ✓ vscode/package.json: versión')
     # test_mcp derives its version assertion from server.VERSION: nothing to bump there.
 
+    if con_tag:
+        from deploy import preview, git
+        release_head = git('rev-parse', 'HEAD')
+        release_tree = preview()
+
     print('— gate de release: TODAS las suites por descubrimiento (la lista')
     print('  manual omitía 8 suites — test_locate estuvo roto sin que se viera):')
     import glob as _glob
@@ -126,6 +131,11 @@ def main():
             print('SUITE ROJA — no se versiona nada más. Arregla y reintenta.')
             return 2
 
+    if con_tag and (preview() != release_tree or git('rev-parse', 'HEAD') != release_head
+                    or git('branch', '--show-current') != 'main'):
+        print('Checkout changed during release tests. Review and retry.')
+        return 2
+
     # llms.txt incrusta la versión: regenerar tras el bump o el --check del
     # Makefile enrojece al día siguiente (lección v5.17.0: bump sin regen)
     r = subprocess.run([sys.executable, os.path.join(AQUI, 'scripts', 'gen_llms.py')],
@@ -141,17 +151,16 @@ def main():
         if r.returncode != 0:
             print('Public tree check failed. Review the staged content before releasing.')
             return 2
-        r = subprocess.run(['git', 'commit', '-q', '-m', f'v{nueva}: versioned via scripts/versionar.py'],
-                           cwd=AQUI)
-        if r.returncode != 0:
-            # reanudación tras un gate rojo con el bump YA COMMITTEADO:
-            # no hay diff que commitear, el v-commit sale vacío (lección 5.67.0)
-            r = subprocess.run(['git', 'commit', '-q', '--allow-empty', '-m',
-                                f'v{nueva}: versioned via scripts/versionar.py'], cwd=AQUI)
-        assert r.returncode == 0
+        # An empty diff can resume a version commit. Never retry a failing hook.
+        if git('write-tree') != git('rev-parse', 'HEAD^{tree}'):
+            subprocess.run(['git', 'commit', '-q', '-m', f'v{nueva}: versioned via scripts/versionar.py'],
+                           cwd=AQUI, check=True)
+        elif not git('log', '-1', '--format=%s').startswith(f'v{nueva}:'):
+            print('No version commit to resume.')
+            return 2
         r = subprocess.run(['git', 'tag', f'v{nueva}'], cwd=AQUI)
         assert r.returncode == 0
-        r = subprocess.run(['git', 'push', '-q', 'origin', 'main', f'v{nueva}'], cwd=AQUI)
+        r = subprocess.run(['git', 'push', '--atomic', '-q', 'origin', 'refs/heads/main', f'refs/tags/v{nueva}'], cwd=AQUI)
         assert r.returncode == 0, 'push falló'
         print(f'✓ v{nueva} commiteada, etiquetada y empujada (PyPI publica el tag; '
               f'registro: mcp-publisher publish)')

@@ -42,6 +42,26 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F09 | A second image without alt is added next to an accepted one | Guard allowed the save | Guard blocks. A default budget reports one new blocking instance. Moving an unchanged anchored image alone stays allowed. |
 | F10 | Replace image ID logo with map at one unchanged path | No change reported | One new and one resolved `img_no_alt`. Legacy paths without an anchor still match. |
 | F11 | Email input has data-autocomplete only | No token added | Add one real autocomplete attribute. Preserve existing tokens. Do not infer email from the name of a checkbox or hidden field. |
+| F12 | Two ARIA checkboxes, one named, with absent or duplicate IDs | Both inherited the same text | One `field_label` in either order. Match direct text by parser element identity. Textbox values still do not supply names. |
+| F13 | Empty label or broken ARIA reference with a placeholder | Presence suppressed review | Report `placeholder_only` only for supported controls without another name. A checkbox still needs a label. |
+| F14 | Unnamed inner group closes before radios | Outer group lost | Only remove the frame that registered a named group. A void tag cannot open one. |
+| F15 | Two links share visible wording or a 60-character prefix | Distinct names merged | Compare full normalized names after parsing. Prefer resolved ARIA references, then aria-label, content and title. |
+| F16 | Seven identical links followed by one different target | Only one path available | Retain the first link and first different destination for review, keeping one regression path per conflicting name. |
+
+### Reviewing link context
+
+For static `generic_link` and `same_name_links` findings, `link_contexts`
+contains up to five groups aligned with `paths`. Each group holds one link
+for generic wording or two links for a name conflict. Each entry supplies
+`path` and `context_path`. The latter identifies the nearest enclosing
+paragraph, list item or table cell, or is null. The sample adds no URLs or
+surrounding text. Counts cover all qualifying links or conflicting names.
+
+Inspect the paths in the source. Compare the wording, programmatic names
+and destinations. A paragraph may help readers even when two links say
+“More”. A container alone says nothing about whether it describes a link.
+This static approximation does not resolve scripted changes, compute full
+browser names or issue an ACT 5effbb verdict.
 
 ## Where to make changes
 

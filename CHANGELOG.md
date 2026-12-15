@@ -2,6 +2,17 @@
 
 ## main — pendiente
 
+- Added an offline engine release preview and an explicit publish mode. Release checks detect checkout changes during tests and push branch and tag atomically. Remote ref verification does not verify package availability or deploy the hosted service.
+
+- Static link checks now compare full names, resolve forward ARIA references and retain image alternatives in reading order. Shared prefixes and identical visible wording can conceal different names. This may change low-severity counts and scores. The new link_contexts samples point reviewers to both destinations’ links and nearby structural containers. They do not determine ACT 5effbb outcomes.
+
+- Ubuntu CI isolates browser dependency installation from unrelated package feeds. The Python matrix finishes all jobs. ACT watch lists changed cases and accepts only the documented pair of unmapped 5effbb additions. The published baseline and detection lock remain unchanged.
+
+- Empty labels and unresolved ARIA references no longer mask placeholder-only fields. A placeholder on a checkbox cannot replace its label. An unnamed nested group no longer cancels an outer named radio group. Counts and scores may change. These static checks do not evaluate dynamic grouping.
+- Browser discovery tries each channel once. A repeated preference reuses the live fallback until disconnection, a different engine request or shutdown. This avoids redundant headless launches and does not manage personal browser windows.
+
+- Static audits now check direct text separately for each ARIA field, even when IDs are missing or duplicated. Reordering checkboxes could hide or double a missing label and change scores. This does not add browser name computation.
+
 - Release checks now pin the editable package in `uv.lock` to the engine version and include stderr on suite failure. The version bump leaves dependency versions unchanged.
 
 - Static forms now resolve implicit labels to the first labelable child in tree order, check explicit targets against the first matching ID, count all orphan labels beyond the example cap and scope radio names by form owner. Referenced names distinguish hidden roots from hidden descendants and include nested image alternatives. These fixes can move scores. They do not model scripted form associations or the full accessibility tree.

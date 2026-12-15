@@ -113,3 +113,25 @@ for case in json.loads(corpus.read_text())['testcases']:
 for rid in sorted(groups):
     print(rid, meta[rid]['frontmatter']['rule_type'], dict(groups[rid]))
 ```
+
+
+## Manifest review, 15 December 2026
+
+[Revision 23a5763](https://github.com/w3c/wcag-act-rules/tree/23a5763dabf173219e14447635e7f7b66641671c)
+adds two cases to the proposed rule 5effbb (link in context is descriptive).
+The manifest comparison found no removed or modified records. The candidate
+has 1,213 cases, including 20 for 5effbb. These two await supplementary review.
+
+| New fixture | W3C expectation |
+|---|---|
+| [7dd9f45](https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/7dd9f45c0bcd592473aa23d12cc47f4413ef20ac.html) | failed |
+| [b1eaa7f](https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/5effbb/b1eaa7fd41517bbc520bbf516dd0b0451152f416.html) | passed |
+
+These are reference labels only. The 430 prior supplementary reviews and
+published measurements above still refer to 1255390. Manifest comparison
+does not check fixture bytes or measure engine performance.
+
+Run `python3 scripts/act_diff.py` for the strict comparison. The CI watch
+uses `--watch` to warn on this exact pair of SHA-256 digests only while
+5effbb remains unmapped. Other drift fails. Retire this acknowledgment
+when regenerating the report and lock on a new baseline.
