@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.69.0 — 2026-12-15
+
 - Added an offline engine release preview and an explicit publish mode. Release checks detect checkout changes during tests and push branch and tag atomically. Remote ref verification does not verify package availability or deploy the hosted service.
 
 - Static link checks now compare full names, resolve forward ARIA references and retain image alternatives in reading order. Shared prefixes and identical visible wording can conceal different names. This may change low-severity counts and scores. The new link_contexts samples point reviewers to both destinations’ links and nearby structural containers. They do not determine ACT 5effbb outcomes.
@@ -12,6 +16,8 @@
 - Browser discovery tries each channel once. A repeated preference reuses the live fallback until disconnection, a different engine request or shutdown. This avoids redundant headless launches and does not manage personal browser windows.
 
 - Static audits now check direct text separately for each ARIA field, even when IDs are missing or duplicated. Reordering checkboxes could hide or double a missing label and change scores. This does not add browser name computation.
+
+## 5.68.0 — 2026-12-15
 
 - Release checks now pin the editable package in `uv.lock` to the engine version and include stderr on suite failure. The version bump leaves dependency versions unchanged.
 
