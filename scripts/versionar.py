@@ -66,6 +66,8 @@ def main():
     else:
         print(f'versionando {actual} → {nueva}')
     if not ya_versionado:
+        package = 'name = "a11y-toolkit"\nversion = '
+        bump_fichero('uv.lock', f'{package}"{actual}"', f'{package}"{nueva}"', 'uv.lock')
         bump_fichero('pyproject.toml', f'version = "{actual}"', f'version = "{nueva}"', 'versión')
         bump_fichero('a11y_toolkit/server.py', f"VERSION = '{actual}'", f"VERSION = '{nueva}'", 'VERSION')
         sj = os.path.join(AQUI, 'server.json')
@@ -119,7 +121,7 @@ def main():
         print(f'  {estado} {os.path.basename(t)}')
         if r.returncode != 0:
             # el porqué, no solo el qué: cola del output capturado
-            tail = (r.stdout or b'')[-600:].decode('utf-8', 'replace')
+            tail = (r.stdout + b'\n' + r.stderr)[-1200:].decode('utf-8', 'replace')
             print(f'  ── cola de {os.path.basename(t)}:\n{tail}')
             print('SUITE ROJA — no se versiona nada más. Arregla y reintenta.')
             return 2

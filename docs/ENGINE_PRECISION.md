@@ -1,0 +1,132 @@
+# Static engine precision contracts
+
+Use this page when changing Achander's static HTML engine, its fixer or either
+regression check. The identifiers below refer to the audit against commit
+`51d33fa`. They are documentation keys. The public API continues to emit
+signal names such as `field_label`.
+
+## Start here
+
+Run from the repository root with Python 3.9 or later.
+
+```sh
+python3 tests/test_engine_precision.py -v
+python3 tests/test_gate.py
+python3 tests/test_revision_externa.py
+python3 tests/test_naming.py
+python3 tests/test_contract.py
+python3 tests/test_solido.py
+python3 scripts/gen_readme.py --check
+python3 scripts/gen_llms.py --check
+make test
+```
+
+[Executable examples](../tests/test_engine_precision.py) use a complete
+document with language, title, main landmark and heading. Copy its `page()`
+wrapper when isolating a change. Assert signals, instance counts, source
+preservation and decisions. A score alone cannot identify a regression.
+Run a single contract with `python3 tests/test_engine_precision.py EnginePrecision.test_f03_hidden_reference`.
+
+## Cases and expected behavior
+
+| ID | Input or change | Previous observation | Required result |
+| --- | --- | --- | --- |
+| F01 | A textarea contains a literal viewport meta tag disabling zoom | Fix removed user data | Preserve the value exactly. A real meta outside is still eligible. An error paragraph belongs after the closing textarea. |
+| F02 | `<label>Name<input><input></label>` | Both controls treated as named | One `field_label`. A hidden-type input before a text input does not consume the label. |
+| F03 | A button references a visible span whose only text is in a hidden child | Missing `ctrl_name` | Report `ctrl_name`. A directly referenced hidden span with text still supplies a name. |
+| F04 | A button references a span containing an image with alt text | Spurious `ctrl_name` | Use the image alternative. Hide the image inside a visible span and the finding returns. |
+| F05 | A label targets a div or hidden-type input | ID existence accepted | Report `label_orphan`. A later duplicate ID cannot take over the association. An output is a valid target. |
+| F06 | A label with an empty or valueless for wraps a text field | Treated as implicit | Report `label_orphan` and `field_label` if no other name exists. |
+| F07 | Two equal radio names in different forms | Spurious `fieldset_missing` | Separate owners. An external radio with form pointing to the same owner participates even if the form comes later. |
+| F08 | 60 labels reference absent IDs | Count stopped at 40 | Report 60. The retained examples are bounded independently. Check 39, 40 and 41 as well. |
+| F09 | A second image without alt is added next to an accepted one | Guard allowed the save | Guard blocks. A default budget reports one new blocking instance. Moving an unchanged anchored image alone stays allowed. |
+| F10 | Replace image ID logo with map at one unchanged path | No change reported | One new and one resolved `img_no_alt`. Legacy paths without an anchor still match. |
+| F11 | Email input has data-autocomplete only | No token added | Add one real autocomplete attribute. Preserve existing tokens. Do not infer email from the name of a checkbox or hidden field. |
+
+## Where to make changes
+
+### Source preservation and input attributes
+
+[Fixer](../a11y_toolkit/a11yfix.py) · `autofix`, `_ProtectedHTML`, `_input_fix`.
+
+1. Audit the source first. A failed audit returns the original with an error.
+2. Use HTMLParser positions to protect raw text, nonempty titles, comments
+   and textarea values. The textarea boundaries remain available for the
+   form error layer. Only real input start tags indexed during parsing can
+   receive an autocomplete token. Restrict name hints to text inputs.
+3. Restore protected substrings in order. A token collision, missing token
+   or ambiguous protected delimiter returns the original with an error and
+   no applied fixes. Check the error even when an output file exists.
+4. The file command reads strict UTF-8 and preserves line endings. Invalid
+   UTF-8 fails before writing. Test a second pass for idempotence.
+
+The fixer still uses targeted text transformations outside protected ranges.
+It does not implement browser error recovery, evaluate scripts, or prove that
+a guessed personal-data purpose is correct. Keep the original and inspect the
+diff before accepting proposed edits.
+
+### Associations and names
+
+[Static auditor](../a11y_toolkit/a11yaudit.py) · `_Auditor.handle_starttag`,
+`_wrap_labels`, `handle_data`, `handle_endtag`, `audit_html`.
+
+- Preserve the distinction between absent and empty attributes. Keep the
+  first element for each ID. Resolve forward references after parsing.
+  Hyphenated custom elements may be form-associated at runtime. The static
+  orphan check abstains on those explicit targets.
+- Use the first native labelable descendant for an implicit label. Exclude
+  hidden-type inputs. An explicit for takes precedence over containment.
+- Resolve radio groups by owner and name. An explicit form takes precedence
+  over ancestry. An unresolved explicit reference has no owner. The existing
+  fieldset or named group heuristic does not prove group quality.
+- Keep root visibility with open ID entries. Include hidden subtree text
+  when the referenced root is itself hidden. Exclude hidden descendants
+  under a visible root. Feed nested image aria-label or alt into that same
+  collector. This is a one-hop static approximation. Dynamic styles, shadow
+  boundaries and full accessible name recursion require browser checks.
+- Increment the orphan total independently of the retained element sample.
+  Never derive the affected population from a truncated path list.
+
+### Decisions and compatibility
+
+[Guard](../a11y_toolkit/a11ygate.py) · `verdict`.
+[Budget](../a11y_toolkit/a11ybudget.py) · `_page_index`, `_instance_delta`.
+
+The guard compares with Git HEAD. The budget compares with the accepted
+report and also enforces its own age, coverage and blocking settings. Use
+identical baselines and default severity settings when comparing decisions.
+
+1. Match stable selectors first with multiplicity. For unmatched instances
+   at one location, different known anchors imply a replacement.
+2. Fall back to the positional path if either side lacks an anchor. An ID
+   rename can count as replacement. Identical selectors cannot prove that
+   the underlying application object is unchanged.
+3. When paths are sampled, report only additions or removals established
+   beyond the missing slots or by count. The guard blocks new high or medium
+   instances. Its `before`, `after` and `known` fields still describe kinds.
+   Use budget `changes` for per-signal additions and resolutions.
+4. The file guard exits 0 for allow, 1 for an audit error and 2 for block.
+   The hook protocol uses 2 for both block and failed measurement.
+
+## Independent validation and release
+
+- Compare fixture controls with browser `labels`, `label.control`, `input.form`
+  and accessible-name assertions in Chromium, Firefox and WebKit. Include
+  both reference directions and hidden negative controls. Check the textarea
+  default value and the final form submission behavior.
+- Run the full suite with local loopback available, Playwright and its
+  browsers installed. A skipped browser check or rejected socket bind leaves
+  that coverage unverified. Report interpreter version, failures and skips
+  separately. Do not describe a partial run as a release pass.
+- Keep changes to scores and findings together with their regression tests,
+  both README files and the pending changelog entry. Review changed
+  baselines before accepting new ones. Never reset a budget to hide a failure.
+- These contracts cover the engine checkout. Consumers pin or vendor a
+  separate revision. Verify their revision and repeat the fixtures after
+  syncing before claiming the hosted service has changed.
+
+## Standards used for review
+
+- [HTML label associations](https://html.spec.whatwg.org/multipage/forms.html#the-label-element)
+- [HTML radio button groups](https://html.spec.whatwg.org/multipage/input.html#radio-button-state-(type=radio))
+- [Accessible Name and Description Computation 1.2, text equivalent computation](https://www.w3.org/TR/accname-1.2/#computation-steps)

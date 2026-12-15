@@ -2,7 +2,11 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Release checks now pin the editable package in `uv.lock` to the engine version and include stderr on suite failure. The version bump leaves dependency versions unchanged.
+
+- Static forms now resolve implicit labels to the first labelable child in tree order, check explicit targets against the first matching ID, count all orphan labels beyond the example cap and scope radio names by form owner. Referenced names distinguish hidden roots from hidden descendants and include nested image alternatives. These fixes can move scores. They do not model scripted form associations or the full accessibility tree.
+- The fix command preserves literal markup in textarea and raw text, checks actual input attributes and restricts name-based autocomplete guesses to text inputs. Failed input audits and ambiguous protected boundaries leave the source unchanged. Review fixes before applying them.
+- The write guard now blocks demonstrable new high/medium instances of existing findings. Guard and budget treat different known anchors at the same position as a replacement. Legacy reports without anchors retain positional matching. See [F01–F11](docs/ENGINE_PRECISION.md).
 
 ## 5.67.0 — 2026-12-13
 

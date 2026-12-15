@@ -189,6 +189,9 @@ assert set(_TD['es']) == set(_TD['en']), 'catálogo DOM desparejo'
 from a11y_toolkit import server  # noqa: E402
 pp = re.search(r'version = "([\d.]+)"', open(os.path.join(ROOT, "pyproject.toml"), encoding="utf-8").read()).group(1)
 sj = json.load(open(os.path.join(ROOT, 'server.json')))['version']
+with open(os.path.join(ROOT, 'uv.lock'), encoding='utf-8') as lock:
+    locked = re.findall(r'(?m)^name = "a11y-toolkit"\nversion = "([^"]+)"$', lock.read())
+assert locked == [pp], f'uv.lock={locked}, pyproject={pp}'
 assert pp == server.VERSION == sj, f'versión derivada: pyproject={pp} server={server.VERSION} server.json={sj}'
 
 # ---------- 3. conteos en las superficies públicas ----------

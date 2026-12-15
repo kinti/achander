@@ -346,6 +346,24 @@ puede auditar (más de 3 MB, no parseable) devuelve `decision: "error"` y sale c
 código 1 en vez de `allow`; `A11Y_GATE=off` salta el hook y `--lang es`
 responde en español.
 
+Revisa la corrección propuesta en otro archivo y compara el archivo de trabajo con HEAD de Git.
+
+```sh
+achander audit --file page.html --lang es
+achander fix --file page.html --lang es -o propuesta.html
+achander guard --file page.html --lang es
+```
+
+La auditoría comprueba la asociación de etiquetas, el formulario de cada botón
+de opción y los nombres derivados de texto e imágenes referenciados. El total
+de etiquetas huérfanas incluye las que no caben en la muestra. El corrector
+conserva los ejemplos de HTML en campos de texto multilínea y distingue
+`data-autocomplete` de `autocomplete`. La barrera bloquea casos nuevos de
+gravedad alta o media aunque ya exista otro del mismo tipo. Tanto la barrera
+como el presupuesto registran una sustitución si cambia la identidad estable
+conocida en una misma posición.
+[Ejemplos, límites y pruebas de regresión en inglés](docs/ENGINE_PRECISION.md)
+
 <details open>
 <summary>Guardado bloqueado, correcciones y guardado permitido (GIF animado)</summary>
 

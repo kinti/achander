@@ -24,6 +24,7 @@ CLI:
 
 import argparse
 import html as _html
+from html.parser import HTMLParser
 import json
 import re
 import sys
@@ -46,7 +47,7 @@ _TOKEN_BY_HINT = [
 ]
 
 _RE_TAG_Q = r'(?:[^>\"\']|\"[^\"]*\"|\'[^\']*\')*'
-_RE_FIELD = re.compile(r'<input' + _RE_TAG_Q + r'>|<(select|textarea)' + _RE_TAG_Q + r'>.*?</\1\s*>', re.I | re.S)
+_RE_FIELD = re.compile(r'<input(?=[\s/>])' + _RE_TAG_Q + r'>|<(select|textarea)(?=[\s/>])' + _RE_TAG_Q + r'>.*?</\1\s*>', re.I | re.S)
 _RE_FORM_BLOCK = re.compile(r'<form\b.*?</form>', re.S | re.I)
 
 _PHRASES = a11yi18n.pair('fix')  # locales/<lang>.json — community-editable
@@ -107,19 +108,10 @@ _JS_PHRASES = """<script>
 })();
 </script>"""
 
-_RE_INPUT = re.compile(r'<input' + _RE_TAG_Q + r'>', re.I)
+_RE_INPUT = re.compile(r'<input(?=[\s/>])' + _RE_TAG_Q + r'>', re.I)
 _RE_VIEWPORT = re.compile(r'(<meta\s[^>]*name=["\']viewport["\'][^>]*content=["\'])([^"\']*)(["\'])', re.I)
 _RE_HTML_TAG = re.compile(r'<html\b(' + _RE_TAG_Q + r')>', re.I)
 _RE_TITLE = re.compile(r'<title>\s*</title>', re.I)
-
-
-def _attrs(tag_html):
-    out = {}
-    for m in re.finditer(
-            r'([\w-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', tag_html):
-        dbl, sgl, bare = m.group(2), m.group(3), m.group(4)
-        out[m.group(1)] = dbl if dbl is not None else (sgl if sgl is not None else bare)
-    return out
 
 
 def _clean_viewport(content):
@@ -157,50 +149,99 @@ def _drop_selfclose(base):
     return base
 
 
+class _ProtectedHTML(HTMLParser):
+    """Locate opaque source ranges. Never serialize or normalize user data."""
+
+    CDATA_CONTENT_ELEMENTS = ('script', 'style', 'xmp', 'iframe', 'noembed',
+                              'noframes', 'textarea', 'title')
+    RCDATA_CONTENT_ELEMENTS = ()
+
+    def __init__(self, source):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.lines = [0] + [m.end() for m in re.finditer('\n', source)]
+        self.ranges = []
+        self.scripts = []
+        self.inputs = {}
+        self.pending = None
+        self.feed(source)
+        self.close()
+        if self.pending:
+            self.ranges.append((self.pending[1], len(source)))
+
+    def source_position(self):
+        line, column = self.getpos()
+        return self.lines[line - 1] + column
+
+    def handle_starttag(self, tag, attrs):
+        start = self.source_position()
+        raw = self.get_starttag_text()
+        if tag in self.CDATA_CONTENT_ELEMENTS:
+            self.pending = (tag, start, start + len(raw))
+        elif tag == 'plaintext':
+            raise ValueError('ambiguous plaintext boundary')
+        elif '<' in raw[1:]:
+            self.ranges.append((start, start + len(raw)))
+        elif tag == 'input':
+            # HTML keeps the first occurrence of duplicate attributes.
+            self.inputs[raw] = dict(reversed(attrs))
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in self.CDATA_CONTENT_ELEMENTS:
+            raise ValueError('ambiguous self-closing raw text')
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if not self.pending or self.pending[0] != tag:
+            return
+        _, start, body = self.pending
+        self.pending = None
+        end = self.source_position()
+        if tag == 'textarea' and '<' not in self.source[start + 1:body]:
+            if body < end:
+                self.ranges.append((body, end))
+        elif tag != 'title' or self.source[body:end].strip():
+            stop = self.source.index('>', end) + 1
+            self.ranges.append((start, stop))
+            if tag == 'script':
+                self.scripts.append(self.source[start:stop])
+
+    def handle_comment(self, data):
+        start = self.source_position()
+        stop = start + 4 + len(data)
+        if self.source[stop:stop + 3] != '-->':
+            raise ValueError('ambiguous comment boundary')
+        self.ranges.append((start, stop + 3))
+
+
+def _attrs(tag_html):
+    """Parse a single input using the same attribute rules as autofix."""
+    return _ProtectedHTML(tag_html).inputs.get(tag_html, {})
+
+
 def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
     """Aplica los arreglos seguros. Devuelve fixed_html + aplicados + no_aplicados."""
     applied = []
-    fixed = html_text
+    report = audit_html(html_text, url, lang=lang)
+    if report.get('error'):
+        return {'fixed_html': html_text, 'applied': [], 'not_applied': [], 'error': report['error']}
 
-    # 0. máscara REAL: el contenido de script/style/textarea y los comentarios
-    #    no son marcado — ninguna regex de transformación debe verlo. Sin este
-    #    paso, el "no toco scripts" era falso (revisión externa, ronda 2).
-    _masks = []
-    # bloques <script> ORIGINALES, capturados ANTES de enmascarar: el guard
-    # de 4b decide sobre el código real — en el texto vivo ya no son buscables
-    _scripts_raw = []
-
-    def _mask(text):
-        def _cap_script(m):
-            _scripts_raw.append(m.group(0))
-            return _pon(m)
-
-        def _pon(m):
-            tok = '\x00A11YFXMASK%d\x00' % len(_masks)
-            _masks.append((tok, m.group(0)))
-            return tok
-        # codeql[py/bad-html-filtering-regexp]: this does not FILTER html for
-        # output safety — it MASKS script/style/comment segments to keep them
-        # verbatim and restore them later; the document is data, not a
-        # sanitizer boundary
-        text = re.sub(r'<script\b[^>]*>.*?</script\s*>', _cap_script, text, flags=re.I | re.S)
-        text = re.sub(r'<style\b[^>]*>.*?</style\s*>', _pon, text, flags=re.I | re.S)
-        # textarea NO se enmascara: la capa de error se inserta tras su cierre
-        # (5.2.1) y el contenido queda intacto; ocultarlo quitaría el 3.3.1
-        text = re.sub(r'<!--.*?-->', _pon, text, flags=re.S)
-        return text
-
-    def _unmask(text):
-        # orden INVERSO de creación: un mask puede vivir dentro del ORIGINAL
-        # de otro (un <script> dentro de un comentario) — restaurar primero el
-        # contenedor devuelve los tokens internos al texto vivo; en orden de
-        # creación el interno se restauraba dentro del original almacenado
-        # (no en el texto) y el token quedaba filtrado en la salida
-        for tok, original in reversed(_masks):
-            text = text.replace(tok, original)
-        return text
-
-    fixed = _mask(fixed)
+    # Keep textarea boundaries available for the form error layer.
+    try:
+        protected = _ProtectedHTML(html_text)
+    except (ValueError, AssertionError, IndexError):
+        protected = None
+    prefix = '\x00A11YFXMASK'
+    if protected is None or prefix in html_text:
+        return {'fixed_html': html_text, 'applied': [], 'not_applied': [],
+                'error': _label(lang, 'unsafe_source')}
+    _scripts_raw = protected.scripts
+    originals, parts, cursor = [], [], 0
+    for start, end in protected.ranges:
+        parts.extend((html_text[cursor:start], f'{prefix}{len(originals)}\x00'))
+        originals.append(html_text[start:end])
+        cursor = end
+    fixed = ''.join(parts) + html_text[cursor:]
 
     # 1. viewport: zoom sin bloqueos (1.4.4) — solo si algo se quita de verdad:
     # un maximum-scale=5 no bloquea el zoom y reescribirlo sin cambios sería
@@ -236,14 +277,14 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
     def _input_fix(mtag):
         nonlocal n_ac
         tag = mtag.group(0)
-        if 'autocomplete' in tag.lower():
+        a = protected.inputs.get(tag)
+        if a is None or 'autocomplete' in a:
             return tag
-        a = _attrs(tag)
         kind = (a.get('type') or 'text').lower()
         token = _TOKEN_BY_TYPE.get(kind)
         if not token:
             hint = (a.get('name') or '') + ' ' + (a.get('id') or '')
-            if kind in ('search', 'password'):
+            if kind != 'text':
                 return tag
             for rx, tok in _TOKEN_BY_HINT:
                 if rx.search(hint):
@@ -379,7 +420,6 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
 
     # 5. lo que NO se toca — honestidad operativa (bilingüe: el report y los
     # remediation ya llegan en `lang`; el why_not también debe)
-    report = audit_html(html_text, url, lang=lang)
     do_not_touch = _DO_NOT_TOUCH.get(lang, _DO_NOT_TOUCH['en'])
     already = {a['signal'] for a in applied}
     not_applied = []
@@ -392,13 +432,12 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                                  'why_not': do_not_touch[signal],
                                  'remediation': h['remediation']})
 
-    fixed = _unmask(fixed)
+    tokens = re.compile(prefix + r'([0-9]+)\x00')
+    if tokens.findall(fixed) != [str(i) for i in range(len(originals))]:
+        return {'fixed_html': html_text, 'applied': [], 'not_applied': [],
+                'error': _label(lang, 'unsafe_source')}
+    fixed = tokens.sub(lambda m: originals[int(m[1])], fixed)
     result = {'fixed_html': fixed, 'applied': applied, 'not_applied': not_applied}
-    if report.get('error'):
-        # `not_applied` nace de esa auditoría: si el motor no pudo mirar el
-        # HTML (más de 3 MB, no parseable), una lista vacía leía como "nada
-        # pendiente" cuando es "no medido" — el error viaja (2026-11-25)
-        result['error'] = report['error']
     return result
 
 
@@ -456,14 +495,14 @@ def main(argv):
     ap.add_argument('-o', '--out')
     a = ap.parse_args(argv)
     try:
-        with open(a.file, encoding='utf-8', errors='replace') as f:
+        with open(a.file, encoding='utf-8', newline='') as f:
             html_text = f.read()
-    except OSError as e:
+    except (OSError, UnicodeError) as e:
         print(json.dumps({'error': f'could not read {a.file}: {e}'}))
         return 1
     res = autofix(html_text, lang=a.lang, title=a.title, url=a.file)
     if a.out:
-        with open(a.out, 'w', encoding='utf-8') as f:
+        with open(a.out, 'w', encoding='utf-8', newline='') as f:
             f.write(res['fixed_html'])
         print(json.dumps({'file': a.out, 'applied': res['applied'],
                           'not_applied': res['not_applied'],

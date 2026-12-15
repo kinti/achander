@@ -156,7 +156,7 @@ def _unmatched_by_anchor(located, matched):
         if anchor and used[anchor] < matched[anchor]:
             used[anchor] += 1
             continue
-        out.append(path)
+        out.append((path, anchor))
     return out
 
 
@@ -172,13 +172,18 @@ def _instance_delta(before, after):
                & Counter(anchor for _, anchor in located_after if anchor))
     before_paths = _unmatched_by_anchor(located_before, matched)
     after_paths = _unmatched_by_anchor(located_after, matched)
-    old, new = Counter(before_paths), Counter(after_paths)
+    # Different known anchors cannot cancel at an identical position.
+    # A missing anchor on either side keeps legacy positional matching.
+    conflicts = ({path for path, anchor in before_paths if anchor}
+                 & {path for path, anchor in after_paths if anchor})
+    old = Counter((path, anchor if path in conflicts else None) for path, anchor in before_paths)
+    new = Counter((path, anchor if path in conflicts else None) for path, anchor in after_paths)
     before_missing = max(0, before_count - len(located_before))
     after_missing = max(0, after_count - len(located_after))
     added_paths = sum((new - old).values())
     removed_paths = sum((old - new).values())
     if not before_missing and not after_missing:
-        return added_paths, removed_paths, 'stable-paths' if matched else 'paths'
+        return added_paths, removed_paths, 'stable-paths' if matched or conflicts else 'paths'
     # A path observed on one side could be among the hidden paths on the other.
     # Any excess over those hidden slots is still a demonstrated change.
     added_by_count = max(0, after_count - before_count)

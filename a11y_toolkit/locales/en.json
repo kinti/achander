@@ -147,7 +147,7 @@
   "object_no_name_rem": "Give each <object> an accessible name with aria-label or title (or aria-labelledby pointing to visible text), or link to an equivalent text alternative. If it is purely decorative, mark it with role=\"presentation\".",
   "label_in_name": "{n} controls whose accessible name does not contain the visible text («{example}»): voice-input users say what they see (2.5.3).",
   "label_in_name_rem": "The accessible name must CONTAIN the visible label: \"Summer offers (opens in new window)\", not \"More info\". Use visible text + suffix.",
-  "label_orphan": "{n} <label> that label nothing: no nested field, or their for points at an id that does not exist.",
+  "label_orphan": "{n} labels have no associated control. Check the first labelable descendant or the first element matching for.",
   "label_orphan_rem": "Connect the label to its field via for=\"id\", or move the field inside the label.",
   "label_vague": "{n} suspiciously vague labels: {example} (2.4.6).",
   "label_vague_rem": "Labels should describe the field: \"Contact email address\", not \"Field\" or \"Text\" (2.4.6).",
@@ -544,6 +544,7 @@
   "url": "Enter a URL like https://example.com."
  },
  "fix_labels": {
+  "unsafe_source": "Cannot safely isolate HTML content. Source unchanged.",
   "viewport": "viewport without {removed} (1.4.4: zoom no longer blocked)",
   "autocomplete": "{n} inputs with their autocomplete token (1.3.5)",
   "lang": "<html lang=\"{code}\"> added (3.1.1)",

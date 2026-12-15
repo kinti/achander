@@ -12,6 +12,15 @@ that audit, fix, document,
 watch and hand off accessibility findings. The remaining human review is grouped by effort class. Zero dependencies at the core; Playwright/Pillow optional behind
 import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
+## Static engine contracts
+
+[Precision contracts F01–F11](ENGINE_PRECISION.md) connect each behavior to a regression test.
+`a11yaudit` records first ID targets and form owners while parsing, then resolves
+forward references. `a11yfix` indexes opaque source ranges before edits.
+`a11ygate` imports the page index and instance comparison from `a11ybudget`.
+The guard compares against HEAD, while a budget uses an accepted report.
+Neither creates stable identity when the HTML lacks one.
+
 ## Module map
 
 | Module | One line |

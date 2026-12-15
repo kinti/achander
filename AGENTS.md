@@ -82,3 +82,11 @@ SAME commit** — no exceptions, no "later":
    cost an hour of diagnosis).
 
 Red means the publication invariant you touched is load-bearing.
+
+## Static audit, autofix and regression comparison
+
+Read [docs/ENGINE_PRECISION.md](docs/ENGINE_PRECISION.md) before changing
+label associations, referenced names, protected HTML, form owners or instance
+identity. It maps F01–F11 to implementation and counterexamples. Run
+`python3 tests/test_engine_precision.py` for focused feedback, then `make test`.
+Record skipped browser or local HTTP coverage separately from passing checks.

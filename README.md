@@ -329,6 +329,22 @@ links are recorded in `page_errors` while valid siblings are still audited.
 unparseable) returns `decision: "error"` and exit 1 instead of `allow`;
 `A11Y_GATE=off` bypasses the hook and `--lang es` answers in Spanish.
 
+Review a proposed fix in a separate file and check the working file against Git HEAD.
+
+```sh
+achander audit --file page.html
+achander fix --file page.html -o proposed.html
+achander guard --file page.html
+```
+
+The audit checks label targets, radio ownership and names derived from referenced
+text and images. Orphan totals include cases beyond the displayed examples.
+The fixer preserves literal markup in textareas and distinguishes
+`data-autocomplete` from `autocomplete`. The guard blocks new high or medium
+instances even within a known finding. Two different known anchors at the
+same position count as a replacement in both guard and budget.
+[Examples, limits and regression tests](docs/ENGINE_PRECISION.md)
+
 <details open>
 <summary>Save blocked, fixes applied, save allowed (animated GIF)</summary>
 

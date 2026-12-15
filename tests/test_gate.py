@@ -48,8 +48,8 @@ check('identical save → allow (known warns)', v['decision'] == 'allow'
       and any('known finding kind(s)' in w for w in v['warnings']))
 
 v = verdict(BROKEN, BROKEN2, 'page.html')
-check('same kinds (engine aggregates by kind) → allow + known warning',
-      v['decision'] == 'allow'
+check('growth within a known kind → block + known warning',
+      v['decision'] == 'block'
       and any('known finding kind(s)' in w for w in v['warnings']))
 
 v = verdict(CLEAN, BROKEN, 'page.html')

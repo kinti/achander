@@ -36,6 +36,7 @@ import subprocess
 import sys
 
 from .a11yaudit import audit_html, normalize_signal
+from .a11ybudget import _instance_delta, _page_index
 
 USER_SUFFIXES = ('.html', '.htm', '.css', '.jsx', '.tsx', '.vue', '.svelte',
                  '.astro', '.ejs', '.hbs', '.mustache', '.erb', '.twig',
@@ -96,10 +97,8 @@ def old_version(path, project='.'):
 def verdict(old_content, new_content, path='(file)', lang='en'):
     """Compare findings in OLD (git HEAD) vs NEW (the save in flight).
 
-    The engine aggregates findings by KIND (one 'img without alt' finding
-    covers N images), so the gate works on KINDS, like the budget module:
-    a NEW kind with high/medium severity refuses the save; new LOW kinds
-    and kinds already in HEAD are warnings. Returns {decision, blocked[],
+    Compare instances using the budget matcher, including growth within
+    a known kind. New high/medium instances refuse the save. Returns {decision, blocked[],
     warnings[], known, before, after, score}; if the engine cannot audit
     either side: {decision: 'error', failed: 'new'|'old', error, note}."""
     lang = _lang(lang)
@@ -125,12 +124,20 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
 
     before = _counts(old.get('findings', []))
     after = _counts(new.get('findings', []))
+
+    def entries(report):
+        return _page_index([dict(report, url=path or '(file)')])[path or '(file)']['findings']
+
+    prior, current = entries(old), entries(new)
     blocked, warnings = [], []
     for h in new.get('findings', []):
         key = (normalize_signal(h.get('signal', '')),
                (h.get('criterion') or '').split(' ')[0])
-        if key in before:
-            continue
+        previous = prior.get(key[0])
+        if key in before and previous and (previous['severity'] in BLOCKING) == (h.get('severity') in BLOCKING):
+            added, _, _ = _instance_delta(previous, current[key[0]])
+            if not added:
+                continue
         sev = h.get('severity', 'low')
         if sev in BLOCKING:
             blocked.append(h)
@@ -140,8 +147,8 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
                             f"{h.get('signal', '?')}")
     known = len(before)
     if known:
-        warnings.append(f'{known} known finding kind(s) in this file — '
-                        f'not blocking (fix and re-run audit to lower)')
+        warnings.append(f'{known} tipos de hallazgo en la versión anterior' if lang == 'es'
+                        else f'{known} known finding kind(s) in the previous version')
     blocked.sort(key=lambda h: (_SEV_ORDER.get(h.get('severity'), 3),
                                 h.get('signal', '')))
     decision = 'block' if blocked else 'allow'

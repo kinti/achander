@@ -147,7 +147,7 @@
   "object_no_name_rem": "Dale a cada <object> un nombre accesible con aria-label o title (o aria-labelledby que apunte a texto visible), o enlaza un texto equivalente. Si es puramente decorativo, márcalo con role=\"presentation\".",
   "label_in_name": "{n} controles cuyo nombre accesible no contiene el texto visible («{example}»): quien dicta por voz dice lo que ve (2.5.3).",
   "label_in_name_rem": "Incluye la etiqueta visible en el nombre accesible. Puedes conservar información adicional después del texto, como «Ofertas de verano (abre en ventana nueva)».",
-  "label_orphan": "{n} <label> que no etiquetan nada: sin campo anidado, o con un for que apunta a un id que no existe.",
+  "label_orphan": "{n} etiquetas sin control asociado. Revisa el primer descendiente etiquetable o el primer elemento cuyo id coincide con for.",
   "label_orphan_rem": "Conecta el label con su campo: for=\"id\" del campo, o mueve el campo dentro del label.",
   "label_vague": "{n} labels sospechosamente vagos: {example} (2.4.6).",
   "label_vague_rem": "Los labels deben describir el campo: \"Correo electrónico de contacto\", no \"Campo\" o \"Texto\" (2.4.6).",
@@ -544,6 +544,7 @@
   "url": "Escribe una URL como https://ejemplo.com."
  },
  "fix_labels": {
+  "unsafe_source": "No se puede aislar el contenido HTML con seguridad. Se conserva el original.",
   "viewport": "viewport sin {removed} (1.4.4: el zoom ya no está bloqueado)",
   "autocomplete": "{n} campo(s) con su token de autocomplete (1.3.5)",
   "lang": "<html lang=\"{code}\"> añadido (3.1.1)",

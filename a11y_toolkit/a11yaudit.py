@@ -2225,6 +2225,10 @@ def _short_decimal_ref(match):
 
 
 class _Auditor(HTMLParser):
+    # Older Python versions otherwise tokenize example markup as live controls.
+    if not hasattr(HTMLParser, 'RCDATA_CONTENT_ELEMENTS'):
+        CDATA_CONTENT_ELEMENTS = HTMLParser.CDATA_CONTENT_ELEMENTS + ('textarea', 'title')
+
     def feed(self, data):
         if '&#' in data:
             data = _LONG_DECIMAL_REF.sub(_short_decimal_ref, data)
@@ -2285,8 +2289,11 @@ class _Auditor(HTMLParser):
         # Pila de controles interactivos (a/button/summary) para recoger su
         # texto interno, que es la fuente más habitual de nombre accesible.
         self._ctrl = []
+        self._first_targets = {}
+        self._implicit_targets = []
+        self._form_owners = []
+        self._pending_choices = []
         self._label_depth = 0
-        self._labels_stack = []   # un booleano por <label> abierto: ¿contiene campo?
         self._label_visible_stack = []   # ¿es visible el <label> abierto?
         self._label_for_pend = []        # (label, id del for): ¿existe? post-parse
         self._labels_for = {}     # id → nº de <label for> que lo apuntan
@@ -2648,11 +2655,6 @@ class _Auditor(HTMLParser):
                     if len(self.generic_link_elems) < 5:
                         self.generic_link_elems.append(a)
 
-    def _field_note(self):
-        """El elemento que acaba de abrirse es un campo: marca su <label> ancestro."""
-        if self._labels_stack:
-            self._labels_stack[-1] = True
-
     def _note_spacing_text(self):
         """El elemento abierto acaba de recibir su primer nodo de texto no
         vacío y su estilo en línea nombra un spacing (1.4.12, ACT
@@ -2720,14 +2722,10 @@ class _Auditor(HTMLParser):
             _fr[1] is record[2] for _fr in self._el_stack)]
 
     def _wrap_labels(self, a):
-        """¿Un <label> ABIERTO etiqueta ESTE campo? El label envolvente solo
-        asocia cuando NO tiene `for` (o su `for` apunta al propio campo):
-        <label for=email>…<input id=pw>> NO etiqueta a pw (el for manda)."""
+        """Only the first labelable descendant consumes an implicit label."""
         if not self._label_for_stack:
             return False
-        _fid = a.get('id')
-        return any(_f is None or (_fid and _f == _fid)
-                   for _f in self._label_for_stack)
+        return self._label_for_stack[-1] is None and self._implicit_targets[-1] is a
 
     def _dl_bad_add(self, attrs):
         self._dl_bad += 1
@@ -2838,6 +2836,13 @@ class _Auditor(HTMLParser):
         if not self._in_template and (tag in ('dl', 'dt', 'dd') or self._dl_stack):
             self._dl_start(tag, a)
         self.elements += 1
+        labelable = tag in self._ID_HARM_TAGS and not (
+            tag == 'input' and (a.get('type') or '').lower() == 'hidden')
+        if not self._in_template:
+            if a.get('id'):
+                self._first_targets.setdefault(a['id'], (tag, a, labelable))
+            if labelable and self._implicit_targets and self._implicit_targets[-1] is None:
+                self._implicit_targets[-1] = a
         # delegación de eventos: un control interactivo REAL dentro de un
         # candidato a «click no enfocable» lo exime (wrapper de analytics
         # sobre un <button> real). «Interactivo» exige OPERABILIDAD: un <a>
@@ -2938,7 +2943,7 @@ class _Auditor(HTMLParser):
             if 'inert' in a:
                 self._inert_depth += 1
             if a.get('id'):
-                self._open_ids.append((a['id'], self._depth))
+                self._open_ids.append((a['id'], self._depth, _hidden))
             self._el_stack.append((tag, a, [], context))
             if _hidden:
                 # marcos ocultos: su texto no sube a ningún candidato de
@@ -2965,10 +2970,6 @@ class _Auditor(HTMLParser):
                  any((_fr[1].get('aria-label') or '').strip()
                      or (_fr[1].get('aria-labelledby') or '').strip()
                      for _fr in (self._el_stack if tag in _VOID else self._el_stack[:-1]))))
-        if tag in ('meter', 'output', 'progress'):
-            # elementos etiquetables (HTML, igual que input, select, textarea y
-            # button): un <label> que los envuelve sí lo está etiquetando
-            self._field_note()
         if tag == 'template':
             self._in_template += 1
         elif tag == 'svg':
@@ -3049,10 +3050,15 @@ class _Auditor(HTMLParser):
                 # la imagen interna aporta SU nombre completo al control
                 # (alt, aria-label, title, labelledby — resuelto post-parse)
                 self._ctrl[-1]['img_attrs'].append(a)
-            if a.get('id') and alt and not self._in_template:
+            image_name = (a.get('aria-label') or '').strip() or alt
+            if image_name and not self._in_template:
+                for ref, _, root_hidden in self._open_ids:
+                    if root_hidden or not _hidden:
+                        self._id_text_parts.setdefault(ref, []).append(image_name)
+            if a.get('id') and image_name and not self._in_template:
                 # el alt de una img ES su nombre accesible: un aria-labelledby
                 # que apunte a esta img resuelve al alt (accname), no a ''
-                self._id_text_parts.setdefault(a['id'], []).append(alt)
+                self._id_text_parts.setdefault(a['id'], []).append(image_name)
             if alt and not _hidden:
                 # el alt SE LEE: cuenta como texto bajo el lang de su
                 # contexto (de46e4 — una img con alt es contenido textual)
@@ -3083,10 +3089,6 @@ class _Auditor(HTMLParser):
         elif tag == 'nav':
             self._in_nav += 1
         elif tag in _CONTROLS:
-            # un <label> que ENVUELVE un botón lo está etiquetando: los botones
-            # son elementos etiquetables (HTML, categoría «labelable»)
-            if tag == 'button':
-                self._field_note()
             # Enlace no interactivo (ancla pura sin href): no se audita.
             if tag == 'a' and not (a.get('href') or '').strip():
                 if (a.get('role') or '').strip().lower() == 'menuitem':
@@ -3137,7 +3139,6 @@ class _Auditor(HTMLParser):
                                  _seg):
                         self.has_index = True
         elif tag == 'input':
-            self._field_note()
             kind = (a.get('type') or 'text').lower()
             if kind == 'password':
                 self._form_auth = True   # 3.3.8: form con password = autenticación
@@ -3208,7 +3209,6 @@ class _Auditor(HTMLParser):
                 self.autocomplete_invalid.append(
                     f'{_mal} (input name={a.get("name") or "?"})'[:60])
         elif tag in ('select', 'textarea'):
-            self._field_note()
             if self._wrap_labels(a):
                 self._fields_in_label.append(id(a))
             self.fields_raw.append((tag, tag, a, self._wrap_labels(a), _hidden))
@@ -3216,16 +3216,17 @@ class _Auditor(HTMLParser):
             self._label_depth += 1
             self._label_text_current = []
             self._fields_in_label = []   # campos que ESTE label envuelve
-            self._labels_stack.append(False)
             self._label_elem_stack.append(a)
-            self._label_for_stack.append(a.get('for') or None)
+            self._label_for_stack.append((a.get('for') or '') if 'for' in a else None)
+            self._implicit_targets.append(None)
             self._label_visible_stack.append(not _hidden)
-            if a.get('for'):
+            if 'for' in a and not self._in_template:
+                self._label_for_pend.append((a, a.get('for') or ''))
+            if a.get('for') and not self._in_template:
                 self._labels_for[a['for']] = self._labels_for.get(a['for'], 0) + 1
                 if self._labels_for[a['for']] > 1:
                     self.labels_for_dups[a['for']] = self._labels_for[a['for']]
-                self._labels_stack[-1] = True
-                self._label_for_pend.append((a, a['for']))
+
         elif tag == 'marquee':
             self.mobiles.append('<marquee>')
         elif tag == 'blink':
@@ -3320,7 +3321,6 @@ class _Auditor(HTMLParser):
                 # nombre — pero un <label> envolvente NO los etiqueta: el
                 # label solo asocia con elementos LABELABLE (input, select,
                 # textarea…), un div con role no lo es (e086e5)
-                self._field_note()
                 self.fields_raw.append((tag, 'role:' + _role_v, a, False, _hidden))
             elif _role_v in ('button', 'link', 'menuitem') or _role_v in _NAME_REQUIRED_CONTROLS:
                 # controles por rol: también necesitan nombre (97a4e1, m6b1q3) —
@@ -3385,6 +3385,7 @@ class _Auditor(HTMLParser):
         # forms: placeholder-only, required sin indicio, financial
         if tag == 'form':
             self._form_depth += 1
+            self._form_owners.append(a)
             self._financial_form = False
             self._confirm_form = False
             self._form_captchas = []
@@ -3415,14 +3416,8 @@ class _Auditor(HTMLParser):
             # 1.3.1: grupo de radios (mismo name, ≥2). El cierre es POST-parse:
             # hace falta fieldset O un grupo ARIA con nombre (H71 / ARIA17)
             if _kind_f == 'radio' and (a.get('name') or '').strip():
-                nm = a['name']
-                self._radio_group[nm] = self._radio_group.get(nm, 0) + 1
-                # vale con UNO del grupo dentro: un fieldset que deja radios
-                # fuera es raro, y acusarlo era un falso positivo
-                if self._fieldset_depth > 0:
-                    self._radio_in_fieldset.add(nm)
-                if self._group_role_depth > 0:
-                    self._radio_in_group.add(nm)
+                owner = self._form_owners[-1] if self._form_owners else None
+                self._pending_choices.append((a, owner, self._fieldset_depth, self._group_role_depth))
         if tag == 'fieldset':
             self._fieldset_depth += 1
         if tag in ('button', 'input'):
@@ -3957,7 +3952,7 @@ class _Auditor(HTMLParser):
                 if 'inert' in _eattrs:
                     self._inert_depth = max(0, self._inert_depth - 1)
             self._depth = max(0, self._depth - _nframes)
-            self._open_ids = [(i, d) for (i, d) in self._open_ids if d <= self._depth]
+            self._open_ids = [entry for entry in self._open_ids if entry[1] <= self._depth]
             if self._spacing_fixed_open:
                 self._prune_spacing_fixed()
         # controles cierran con SU etiqueta Y a SU profundidad — un <div>
@@ -4020,24 +4015,25 @@ class _Auditor(HTMLParser):
                     txt = ''
                 if self._label_for_stack:
                     _lfor = self._label_for_stack.pop()
-                    if _lfor and txt:
+                    target = self._implicit_targets.pop()
+                    element = self._label_elem_stack.pop()
+                    if target is None and _lfor is None and not self._in_template:
+                        self.orphan_labels += 1
+                        if len(self.orphan_label_elems) < 40:
+                            self.orphan_label_elems.append(element)
+                    if _lfor and txt and not self._in_template:
                         self._label_text_for[_lfor] = txt
                 # texto del label ENVOLVENTE por campo (a11ylocate indexa el
                 # campo por su nombre visible — la misma resolución del auditor)
                 if txt:
                     for _fa in getattr(self, '_fields_in_label', []):
                         self._wrap_label_text[_fa] = txt
-            if self._labels_stack:
-                # pila paralela de elems: pop SIEMPRE (un pop por cierre)
-                _le = self._label_elem_stack.pop() if self._label_elem_stack else None
-                if not self._labels_stack.pop():
-                    self.orphan_labels += 1
-                    if _le is not None and len(self.orphan_label_elems) < 5:
-                        self.orphan_label_elems.append(_le)
         elif tag == 'fieldset':
             self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
             self._form_depth = max(0, self._form_depth - 1)
+            if self._form_owners:
+                self._form_owners.pop()
             if self._financial_form and not self._confirm_form:
                 self.financial_no_confirm += 1
             # 3.3.8 Accessible Authentication: SOLO en proceso de autenticación
@@ -4298,7 +4294,9 @@ class _Auditor(HTMLParser):
             # registro para resolver aria-labelledby a un salto: todo texto
             # dentro de un elemento con id alimenta su entrada (los ids dentro
             # de <template> no existen en el DOM)
-            for _id, _d in self._open_ids:
+            for _id, _d, root_hidden in self._open_ids:
+                if self._hidden_stack[-1][0] and not root_hidden:
+                    continue
                 # lista por id + join único post-parse: la concatenación por
                 # nodo era cuadrática en páginas con wrappers id grandes
                 self._id_text_parts.setdefault(_id, []).append(data)
@@ -4776,6 +4774,16 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
 
     # 1.3.1: grupos de radio (name compartido, ≥2) sin fieldset NI grupo ARIA
     # con nombre (role=group/radiogroup + aria-label: la otra técnica de H71)
+    for radio, owner, fieldset, group in p._pending_choices:
+        if 'form' in radio:
+            target = p._first_targets.get(radio['form'])
+            owner = target[1] if target and target[0] == 'form' else None
+        key = (id(owner), radio['name'])
+        p._radio_group[key] = p._radio_group.get(key, 0) + 1
+        if fieldset:
+            p._radio_in_fieldset.add(key)
+        if group:
+            p._radio_in_group.add(key)
     for nm, count in p._radio_group.items():
         if count >= 2 and nm not in p._radio_in_fieldset \
                 and nm not in p._radio_in_group:
@@ -4796,9 +4804,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     # 3.3.2: un <label for=…> cuyo id no existe en el documento etiqueta
     # nada (el target puede declararse después: decisión post-parse)
     for _la, _lfor in p._label_for_pend:
-        if _lfor not in p.ids and len(p.orphan_label_elems) < 40:
+        target = p._first_targets.get(_lfor)
+        # Custom elements may be form-associated at runtime.
+        if not target or (not target[2] and '-' not in target[0]):
             p.orphan_labels += 1
-            p.orphan_label_elems.append(_la)
+            if len(p.orphan_label_elems) < 40:
+                p.orphan_label_elems.append(_la)
 
     # id→texto resuelto de una vez (partes acumuladas en streaming)
     for _id, _parts in p._id_text_parts.items():
@@ -5049,6 +5060,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         _has_real_name = bool(al or lb or ti
                 or (en_label and _is_labelable and _label_txt)
                 or (_is_labelable and a.get('id') and a['id'] in p._labels_for
+                    and p._first_targets.get(a['id'], (None, None))[1] is a
                     and getattr(p, '_label_text_for', {}).get(a.get('id'), '').strip())
                 or _content_name)
         if not (_has_real_name or _placeholder):
@@ -5061,7 +5073,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             continue
         lb, al, ti = _name_sources(a)
         if not (lb or al or ti or en_label
-                or (a.get('id') and a['id'] in p._labels_for)):
+                or (a.get('id') and a['id'] in p._labels_for
+                    and p._first_targets.get(a['id'], (None, None))[1] is a)):
             p.placeholder_only.append(f'{tag}[placeholder="{(a.get("placeholder") or "")[:30]}"]')
             p.placeholder_only_elems.append(a)
 
