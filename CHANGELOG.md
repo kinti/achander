@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.72.0 — 2026-12-18
+
 - Buttons ignore inert text and inherited aria-hidden even under aria-hidden=false. Visible labelled graphics and nested ARIA checkbox content can supply names.
 - Mutation scoring compares each edited page with its source. Failed measurements suppress the rate. Exports include both pages and a pairing manifest. A separate name challenge supports optional local axe-core comparison.
 
