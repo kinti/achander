@@ -28,7 +28,12 @@ name evaluation. Keyboard reachability is tested separately.
 
 Track ownership in the source parser follows the immediate parent through
 explicit closing tags, parser unwinding and end of input. Both media heuristics
-accept omitted and empty track kind as subtitles. The checks do not verify
+require nonblank src. Missing kind defaults to subtitles. An explicitly
+empty kind is invalid and does not qualify. Only captions or subtitles
+suppress the text-track warning. A descriptions track needs its own source.
+[HTML track semantics](https://html.spec.whatwg.org/multipage/media.html#the-track-element)
+also require a valid URL and srclang for subtitles. This heuristic checks
+neither URL validity nor srclang. The checks do not verify
 track loading, language, timing or accuracy. The source audio instance count
 is independent of the six-example display limit.
 
@@ -67,7 +72,7 @@ second suite. The tests include hidden ancestors, a visible sibling,
 presentational and focusable tables, nested players, omitted track kinds,
 named and decorative graphics and transcript references. Run `make test`
 for the complete suite. The [shared control bank](../tests/media_controls.py)
-checks 19 source/browser pairs and four additional rendered SVGs. Each
+checks 28 source/browser pairs and four additional rendered SVGs. Each
 fixture has an expected count for one signal. A zero is a guard against
 unwanted findings on that signal, not a page-level conformance judgment.
 An unavailable browser skips the browser assertions.
@@ -114,3 +119,13 @@ proposals are [4b1c6c](https://www.w3.org/WAI/standards-guidelines/act/rules/4b1
 and [e88epe](https://www.w3.org/WAI/standards-guidelines/act/rules/e88epe/proposed/).
 Run `python3 tests/test_review_prompts.py` with Chromium to exercise the
 positive and negative examples, localization and sample limit.
+
+
+The source findings `video_autoplay` and `video_captions`, and rendered
+`video_captions`, carry `requires_media_review: true`. Existing severity,
+score weights and signal names are preserved. Keep them separate from
+confirmed violations in new evaluations. The rendered summary includes up
+to six sample paths and the full count. Verify actual sound, duration and
+available controls, along with speech, open captions and the
+[clearly labelled text alternative exception](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html).
+Silent autoplay and equivalent media alternatives can still trigger alerts.

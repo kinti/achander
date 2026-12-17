@@ -91,9 +91,9 @@ print('TEST MEDIOS WAVE ESTATICO PASA ✓ (audio, live region oculta, VT motion)
 # A hidden nested player or a template cannot borrow the outer player's
 # tracks, close its record prematurely or suppress the next sibling.
 for fragment, expected in [
-    ('<video><template><video><track></video></template><track></video>', 0),
-    ('<video><video hidden><track></video></video>', 1),
-    ('<video hidden></video><video><div><track></div></video>', 1),
+    ('<video><template><video><track></video></template><track src="text.vtt" srclang="en"></video>', 0),
+    ('<video><video hidden><track src="text.vtt"></video></video>', 1),
+    ('<video hidden></video><video><div><track src="text.vtt"></div></video>', 1),
     ('<video><track kind="descriptions"></video>', 1),
     ('<video style="display:none"></video><video aria-hidden="true"></video>', 1),
     ('<video controls>', 1),

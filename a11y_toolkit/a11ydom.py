@@ -1172,7 +1172,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
   const out = { actTargets: {'0ssw9k': 0, afw4f7: 0, "09o5cg": 0}, contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], roles: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
-                blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
+                blank: 0, videos: 0, videoSubs: 0, videoReview: [], tables: 0, tableTh: 0,
                 audioReview: [], audioReviewTotal: 0, svgReview: [], svgReviewTotal: 0,
                 focus: [], focusFail: [], focusReview: [], focusContrast: [], focusObscured: [],
                 focusObscuredReview: [], marks: 0,
@@ -2406,20 +2406,18 @@ _JS = r'''(maxEj, maskNodes = []) => {
     const t = (el.innerText || '') + ' ' + (el.getAttribute('aria-label') || '');
     if (!/(nueva|nuevo|ventana|pesta|tab\b|window|external|externo|exterior)/i.test(t)) out.blank++;
   }
+  const hasTextTrack = el => [...el.children].some(child => child.localName === 'track'
+    && (child.getAttribute('src') || '').trim()
+    && ['captions', 'subtitles'].includes((child.getAttribute('kind') ?? 'subtitles').toLowerCase()));
   for (const el of deepQ('video')) {
-    // muted = el hero de fondo sin pista audible: 1.2.2 aplica a vídeo CON
-    // audio — no se cuenta, igual que el estático (a11yaudit.py, tag video)
     if (el.hasAttribute('muted') || paintedHidden(el)) continue;
     out.videos++;
-    if ([...el.children].some(child => child.localName === 'track'
-        && ['captions', 'subtitles', ''].includes((child.getAttribute('kind') || '').toLowerCase())))
-      out.videoSubs++;
+    if (hasTextTrack(el)) out.videoSubs++;
+    else if (out.videoReview.length < 6) out.videoReview.push(path(el));
   }
   for (const el of deepQ('audio[controls]')) {
     if (paintedHidden(el)) continue;
-    const textTrack = [...el.children].some(child => child.localName === 'track'
-      && (child.getAttribute('src') || '').trim()
-      && ['captions', 'subtitles', ''].includes((child.getAttribute('kind') || '').toLowerCase()));
+    const textTrack = hasTextTrack(el);
     const described = (el.getAttribute('aria-describedby') || '').split(/\s+/)
       .some(id => {
         const ref = id && el.getRootNode().getElementById(id);
@@ -3104,7 +3102,9 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              examples=data['svgReview'], n=data['svgReviewTotal'])
     videos, subframes = data.get('videos', 0), data.get('videoSubs', 0)
     if videos and subframes < videos:
-        _add(findings, lang, 'medium', '1.2.2', 'video_captions', n=videos - subframes)
+        _add(findings, lang, 'medium', '1.2.2', 'video_captions',
+             examples=data.get('videoReview'), n=videos - subframes)
+        findings[-1]['requires_media_review'] = True
     disabled, maximum = _zoom_restrictions(data.get('viewport'))
     if disabled:
         _add(findings, lang, 'high', '1.4.4', 'zoom_no')
@@ -4502,7 +4502,7 @@ _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields',
                   'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
                   'placeholderContrast', 'canvasNoName', 'chartsNoEquiv',
                   'readingFlow', 'roleOrphans', 'badOwned', 'badGlobals', 'unassignedHeaders',
-                  'audioReview', 'svgReview')
+                  'audioReview', 'videoReview', 'svgReview')
 _IFRAME_COUNTERS = ('reviewPromptTotal', 'audioReviewTotal', 'svgReviewTotal', 'blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',

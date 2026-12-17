@@ -529,10 +529,15 @@ pattern exposed by the comparison was implemented from WAI-ARIA 1.2,
 HTML-AAM and WCAG 2.2, with its own test first
 (`tests/test_axe_fixture_patterns.py`).
 
-**Method.** `scripts/axe_fixtures.py` builds each snippet the way the axe
-runner does, runs the toolkit's static and rendered passes on the same DOM,
-marks the expected nodes and resolves the selectors of every finding to
-nodes. It covers 93 suites of non-deprecated rules: 748 expected failures,
+**Correction.** The v5.58.0 scorer counted matches on ancestors and
+descendants as well as the expected element. It could also truncate a
+selector beginning with an ID. The original same-element interpretation
+is withdrawn. The figures below document the old method only. They cannot
+be converted to exact-node totals from aggregates. See
+[exact-node/2](VALIDATION.md#axe-fixture-replay) before rerunning.
+
+**Historical method.** The harness created each snippet in a fixture
+container and compared findings across separate page loads. It covers 93 suites of non-deprecated rules: 748 expected failures,
 1,389 expected passes, 151 nodes left for review. Two runs are reported:
 with the public report caps (five paths and six examples per finding), and
 with the caps raised in memory (60) to separate detection from
@@ -540,8 +545,8 @@ localization. The caps are public behavior: `count` carries the total.
 
 | Expected failures detected | 5.57.1 | 5.58.0 public caps | 5.58.0 raised caps |
 | --- | --- | --- | --- |
-| Reported on the same element, by any finding | 227 | 334 | 479 |
-| Reported by one of the rule's WCAG criteria | 124 | 231 | 366 |
+| Any finding, historical proximity match | 227 | 334 | 479 |
+| Historical proximity match on a rule criterion | 124 | 231 | 366 |
 
 **What the comparison changed.** Naming a role that forbids a name
 (`aria_name_prohibited`, with a review twin when the element has text);
@@ -1038,6 +1043,10 @@ remapping and focus scope still require separate review. Simulated
 orientation events are not evidence of physical device behavior.
 
 ## 23. Criterion panel and visibility regressions
+
+Run `python3 bench/panel.py` to verify the archived CSV digest and recount
+the results. The [validation protocol](VALIDATION.md) distinguishes the
+historical panel from a future reserved evaluation.
 
 On 12 December 2026 the development build based on 5.64.0 repeated the
 [209 paired observations](criterion-panel-2026-12-12.csv) in Chromium

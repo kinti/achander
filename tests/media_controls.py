@@ -3,6 +3,13 @@
 Each row isolates one signal. Zero means silence for that signal only.
 """
 CASES = (
+    ('video_no_src', 'video_captions', 1, '<video controls><track kind="captions"></video>'),
+    ('video_blank_src', 'video_captions', 1, '<video controls><track src="  "></video>'),
+    ('video_empty_kind', 'video_captions', 1, '<video controls><track kind="" src="v.vtt"></video>'),
+    ('audio_empty_kind', 'audio_no_transcript', 1, '<audio controls><track kind="" src="v.vtt"></audio>'),
+    ('video_default_kind', 'video_captions', 0, '<video controls><track src="v.vtt" srclang="gl"></video>'),
+    ('video_tracks', 'video_captions', 0,
+     '<video controls><track kind="CAPTIONS" src="v.vtt"><track kind="captions"></video>'),
     ('padded_frame', 'iframe_title', 0, '<iframe tabindex="-01"></iframe>'),
     ('signed_tab', 'tabindex_pos', 1, '<button tabindex=" +2x">Go</button>'),
     ('unicode_space', 'tabindex_pos', 0, '<button tabindex="&nbsp;2">Go</button>'),

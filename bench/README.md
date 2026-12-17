@@ -204,3 +204,11 @@ Local CPython 3.14.7 on macOS, one observation per size in each run. These
 figures describe flat repeated markup. They do not measure browser latency,
 deep nesting or application performance. The small timing difference does
 not establish a speedup.
+
+## Auditable comparisons
+
+Run `python3 bench/panel.py` to reproduce the pinned criterion tables.
+Use `python3 tests/test_validation.py` to check the scorers. See
+[VALIDATION.md](../docs/VALIDATION.md) for the correction to historical axe
+fixture counts and the separate reserved-panel protocol. No independent
+holdout data or comparative accuracy estimate ships with the scorer.

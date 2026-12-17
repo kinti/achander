@@ -14,7 +14,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 ## Static engine contracts
 
-[Precision contracts F01–F47](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F51](ENGINE_PRECISION.md) connect each behavior to a regression test.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
 forward references. The innermost open ARIA field accumulates visible descendant
 text and image alternatives by element identity. Only roles that accept content
@@ -271,3 +271,14 @@ The audit findings and scores come from their existing rule checks.
 - Skill: `skill/a11y-toolkit/` (mirror at `~/.zcode/skills/a11y-toolkit/`)
 - Benchmark vs axe: `bench/` · CI: `.github/workflows/` (ci, publish on `v*`, monthly bench)
 - Contribution rules incl. the signal checklist: `.github/CONTRIBUTING.md`
+
+
+## Comparison boundaries
+
+The source parser records direct tracks per player. The rendered pass checks
+direct children and merges capped examples separately from counters. See
+[MEDIA-REVIEW.md](MEDIA-REVIEW.md). Offline evaluation has three separate
+units. The archived CSV counts criterion matches per example. The axe
+fixture harness compares DOM identities. The holdout scorer joins locked
+targets and adjudicated labels. [VALIDATION.md](VALIDATION.md) defines the
+inputs and what each denominator supports.

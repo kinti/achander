@@ -34,8 +34,8 @@ check('svg[role=img] con <title> → sin hallazgo',
       not any(x['signal'] == 'img_no_alt' for x in r['findings']))
 
 # per-video captions: dos tracks en un vídeo NO salvan al segundo
-r = audit_html(BASE.format('<h1>k</h1><main><video controls><track kind="captions" srclang="en">'
-                           '<track kind="subtitles" srclang="es"></video>'
+r = audit_html(BASE.format('<h1>k</h1><main><video controls><track kind="captions" src="en.vtt" srclang="en">'
+                           '<track kind="subtitles" src="es.vtt" srclang="es"></video>'
                            '<video controls src="b.mp4"></video></main>'))
 f = [x for x in r['findings'] if x['signal'] == 'video_captions']
 check('captions por-VÍDEO (no por-track)', f and '1' in f[0]['issue'])

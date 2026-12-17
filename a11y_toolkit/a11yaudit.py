@@ -3286,16 +3286,12 @@ class _Auditor(HTMLParser):
         elif tag == 'blink':
             self.mobiles.append('<blink>')
         elif tag == 'track':
-            # sin kind (o kind vacío/None), el valor por defecto del spec HTML
-            # es «subtitles» — cuenta como captions (no exigir el atributo).
-            # SOLO dentro de un <video>: un track huérfano (o en <template>)
-            # jamás acredita captions de un vídeo que no es suyo
-            kind = (a.get('kind') or 'subtitles').lower()
+            # Only a missing kind defaults to subtitles. Empty is invalid.
+            kind = (a.get('kind', 'subtitles') or '').lower()
             # Track is void. Only its immediate media parent owns it.
             if self._el_stack and not self._in_template:
                 kinds = self._media_tracks.get(id(self._el_stack[-1][1]))
-                if kinds is not None and (self._el_stack[-1][0] == 'video'
-                                          or (a.get('src') or '').strip()):
+                if kinds is not None and (a.get('src') or '').strip():
                     kinds.add(kind)
         elif tag in ('video', 'audio'):
             if not self._in_template and not self._css_hidden_stack[-1]:
@@ -5262,6 +5258,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.videos and p.videos_no_caps_elems:
         add('medium', '1.2.2', 'video_captions', n=len(p.videos_no_caps_elems),
             paths=p._finding_paths(p.videos_no_caps_elems))
+        findings[-1]['requires_media_review'] = True
     disabled, maximum = _zoom_restrictions(p.viewport)
     if disabled:
         add('high', '1.4.4', 'zoom_no', paths=p._finding_paths([p._viewport_elem]))
@@ -5589,6 +5586,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.media_autoplay:
         add('medium', '1.4.2', 'video_autoplay', n=p.media_autoplay,
             paths=p._finding_paths(p.media_autoplay_elems))
+        findings[-1]['requires_media_review'] = True
     # 2.5.3, veredicto POST-parse (4ª pasada): el nombre EFECTIVO por
     # precedencia accname — labelledby (ids resueltos, unidos en orden) GANA
     # a aria-label. El nombre del propio contenido cumple trivialmente.

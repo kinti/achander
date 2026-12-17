@@ -261,8 +261,8 @@
   },
   "video_autoplay_rem": "Quita autoplay o añade muted + control visible de pausa/parada (1.4.2): el audio que arranca solo desordena a quien usa lector de pantalla.",
   "video_captions": {
-   "one": "1 <video> sin <track kind=\"captions\">.",
-   "other": "{n} <video> sin <track kind=\"captions\">."
+   "one": "1 <video> sin pista directa de subtítulos con src no vacío.",
+   "other": "{n} <video> sin pista directa de subtítulos con src no vacío."
   },
   "video_captions_rem": "Comprueba si hay audio pregrabado y subtítulos integrados o una alternativa al texto claramente identificada. Añade subtítulos sincronizados cuando corresponda.",
   "zoom_max": "El viewport limita el zoom (maximum-scale={v}; se recomienda no limitar o ≥2).",

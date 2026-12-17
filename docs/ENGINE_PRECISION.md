@@ -78,6 +78,10 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F45 | Focus starts in an open shadow root | Host received the restoration attempt | Restore the deepest connected active element with preventScroll. |
 | F46 | Empty Tab trace with shadow controls | A focusable control could be missed | Query open roots and check the candidate against its own root. Test positive and negative tabindex. |
 | F47 | Light DOM text projected into a dark component | Wrong effective background | Follow assignedSlot before parentElement and host. Test white and black text on the same slot. |
+| F48 | Empty track src or empty kind | Missing caption or media review | Require direct ownership and nonblank src. Default only an omitted kind. Preserve review metadata and full counts. |
+| F49 | Finding on a parent or child | Historical scorer credited the expected node | Match a unique node by identity. Missing, ambiguous and frame targets stay unresolved. |
+| F50 | Known criterion panel | Changing samples could change the apparent ranking | Check the pinned digest and count explicit and review outcomes separately. |
+| F51 | Missing predictions or mismatched targets | Failed measurements could look clean | Require identical case sets and targets. Explicit unmeasured outcomes suppress aggregate rates. |
 
 ### Interpreting name and contrast results
 
@@ -297,3 +301,9 @@ local bundle. The monthly or manual benchmark workflow archives the comparison
 as `paired-name-evidence`. A disagreement generates a warning for review.
 An incomplete comparison fails the benchmark step. Keep the static counts,
 browser outcomes and external engine outcomes separate.
+
+
+Run `python3 tests/test_validation.py` for F48–F51 and
+`python3 tests/test_media_static_extra.py` for media ownership. Use
+`python3 tests/test_r0_rendered.py` with Chromium for the shared fixtures.
+Read [VALIDATION.md](VALIDATION.md) before publishing any results.

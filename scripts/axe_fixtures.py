@@ -13,8 +13,7 @@ same DOM and compares node by node.
   of the rule's WCAG criteria. Those are candidates for review, not proven
   false positives: the two engines scope their rules differently.
 
-Suites of deprecated rules are skipped, as the axe runner does. Selectors
-are resolved through same-origin frames. The output is a JSON file with
+Suites of deprecated rules are skipped, as the axe runner does. Expected frame targets remain unresolved until findings carry frame identity. The output is a JSON file with
 every expected node and a per-rule table sorted by undetected failures.
 """
 import argparse
@@ -32,7 +31,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 WCAG_TAG = re.compile(r'^wcag(\d)(\d)(\d{1,2})$')
-AA_TAGS = ('wcag2a', 'wcag2aa')
+AA_TAGS = ('wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa')
 PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<title>axe-core rule fixture</title></head><body><div id="fixture"></div>'
         '<script type="application/json" id="axe-fixture">%s</script>'
@@ -40,32 +39,28 @@ PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         'JSON.parse(document.getElementById("axe-fixture").textContent);</script>'
         '</body></html>')
 
-_TAG_EXPECTED = '''chains => chains.map((chain, index) => {
-  let node = null, scope = document;
-  for (const selector of chain) {
-    node = scope.querySelector(selector);
-    if (!node) return 0;
-    scope = node.contentDocument;
+_RESOLVE = r'''([chains, entries]) => {
+  // Compare node identities without annotating (and thus changing) the DOM.
+  const unique = selector => {
+    try {
+      const nodes = document.querySelectorAll(selector);
+      return nodes.length === 1 ? nodes[0] : null;
+    } catch { return null; }
+  };
+  const byNode = new Map();
+  let unmatched = 0;
+  for (const [selector, signal, criterion] of entries) {
+    const node = unique(selector);
+    if (!node) { unmatched++; continue; }
+    if (!byNode.has(node)) byNode.set(node, []);
+    byNode.get(node).push([signal, criterion, 'self']);
   }
-  node.setAttribute('data-axe-expected', String(index));
-  return chain.length;
-})'''
-
-_RESOLVE = r'''entries => {
-  const hits = [];
-  for (const entry of entries) {
-    let nodes;
-    try { nodes = document.querySelectorAll(entry[0]); } catch (error) { continue; }
-    if (!nodes) continue;
-    nodes.forEach(node => {
-      const above = node.closest('[data-axe-expected]');
-      if (above) hits.push([above.getAttribute('data-axe-expected'), entry[1], entry[2],
-                            above === node ? 'self' : 'descendant']);
-      node.querySelectorAll('[data-axe-expected]').forEach(below => hits.push(
-        [below.getAttribute('data-axe-expected'), entry[1], entry[2], 'ancestor']));
-    });
-  }
-  return hits;
+  const targets = chains.map(chain => {
+    if (chain.length !== 1) return null;
+    const node = unique(chain[0]);
+    return node ? byNode.get(node) || [] : null;
+  });
+  return {targets, unmatched};
 }'''
 
 
@@ -116,27 +111,14 @@ def _suites(root):
             yield spec, json.loads(spec.read_text(encoding='utf-8')).get('rule') or spec.stem
 
 
-_ID = re.compile(r'^(#[\w.-]+)')
-_PATH_LIKE = re.compile(r'^(?:html\b|[a-z][\w-]*\s*(?:>|:nth))')
-_ANNOTATION = re.compile(r'^(.*?)(?:\s+\(.*\)|\s+=\s+.*|\s+\u2192.*)$', re.S)
+_PATH_LIKE = re.compile(r'^(?:#|html\b|[a-z][\w-]*\s*(?:>|:nth))')
+_ANNOTATION = re.compile(r'\s+(?:\(.*\)|=\s+.*|→.*)$', re.S)
 
 
 def _selector(value):
-    """The element selector inside an example, or None. Examples carry either a
-    path ("#id", "html:nth-of-type(1)>body>button"), a path plus a measurement
-    ("#id (worst 1.45:1)", "#id = 1:1") or a description that is not a selector
-    ("div[role=slider] (aria-valuenow)", a role or attribute name)."""
-    found = _ID.match(value)
-    if found:
-        return found.group(1)
-    if _PATH_LIKE.match(value):
-        return value
-    stripped = _ANNOTATION.match(value)
-    if stripped:
-        found = _ID.match(stripped.group(1))
-        return found.group(1) if found else (
-            stripped.group(1) if _PATH_LIKE.match(stripped.group(1)) else None)
-    return None
+    # Never reduce "#form > input" or an escaped ID to its prefix.
+    candidate = _ANNOTATION.sub('', value.strip())
+    return candidate if _PATH_LIKE.match(candidate) else None
 
 
 def _selectors(report):
@@ -146,10 +128,14 @@ def _selectors(report):
     locatable, unlocatable = [], []
     for section in ('findings', 'aaa'):
         for finding in report.get(section) or []:
-            if not isinstance(finding, dict):
+            if (not isinstance(finding, dict) or finding.get('status') == 'rejected'
+                    or finding.get('disprover_status') == 'rejected'):
                 continue
             entries = []
+            # Prefer primary paths. Stable paths and examples are fallback evidence.
             for field in ('paths', 'stable_paths', 'examples'):
+                if entries:
+                    break
                 values = finding.get(field)
                 if isinstance(values, list):
                     entries.extend((selector, finding.get('signal'), finding.get('criterion'))
@@ -162,17 +148,19 @@ def _selectors(report):
     return locatable, unlocatable
 
 
-def _build(page, origin, suite, chains):
+def _build(page, origin, suite):
     url = '%s/test/integration/rules/%s.html?harness=1' % (origin, suite)
-    page.goto(url, wait_until='load', timeout=20000)
-    return url, page.evaluate(_TAG_EXPECTED, chains)
+    response = page.goto(url, wait_until='load', timeout=20000)
+    if not response or not response.ok:
+        raise RuntimeError('fixture unavailable: ' + suite)
+    return url
 
 
 def _measure(specs, origin):
     """Three passes: build every DOM and read its HTML, audit it (the rendered
     audit starts its own browser), then rebuild each DOM to resolve nodes."""
     from playwright.sync_api import sync_playwright
-    from a11y_toolkit.a11yaudit import audit_html
+    from a11y_toolkit.a11yaudit import audit_html, completed_report_pages
     from a11y_toolkit.a11ydom import audit_dom_url
 
     os.environ.setdefault('A11Y_BROWSER_POOL', '0')
@@ -187,12 +175,14 @@ def _measure(specs, origin):
             for kind, label in (('violations', 'violation'), ('passes', 'pass'),
                                 ('incomplete', 'review')):
                 for chain in expectation.get(kind) or []:
-                    if isinstance(chain, list):
-                        chains.append(chain)
-                        kinds.append(label)
-            url, depth = _build(page, origin, suite, chains)
+                    if not isinstance(chain, list) or not chain or not all(
+                            isinstance(css, str) and css.strip() for css in chain):
+                        raise ValueError('invalid selector chain in ' + suite)
+                    chains.append(chain)
+                    kinds.append(label)
+            url = _build(page, origin, suite)
             built.append({'rule': rule, 'suite': suite, 'chains': chains, 'kinds': kinds,
-                          'url': url, 'depth': depth, 'html': page.content()})
+                          'url': url, 'html': page.content()})
         browser.close()
 
     rows, errors = [], []
@@ -201,9 +191,14 @@ def _measure(specs, origin):
         try:
             reports = [audit_html(item['html'], url=item['url'], lang='en'),
                        audit_dom_url(item['url'], timeout=60, lang='en')]
-            errors.extend('%s: %s' % (item['suite'], r['error']) for r in reports if r.get('error'))
+            for report in reports:
+                pages, error = completed_report_pages(report)
+                if error or len(pages) != 1:
+                    raise ValueError(error or 'unexpected page count')
         except Exception as exc:  # noqa: BLE001 - a crashing suite is a result
+            reports = []
             errors.append('%s: %r' % (item['suite'], exc))
+        item['measured'] = bool(reports)
         item['selectors'], item['unlocatable'] = [], []
         for report in reports:
             locatable, unlocatable = _selectors(report)
@@ -214,19 +209,21 @@ def _measure(specs, origin):
         browser = pw.chromium.launch()
         page = browser.new_page()
         for item in built:
-            page.goto(item['url'], wait_until='load', timeout=20000)
-            page.evaluate(_TAG_EXPECTED, item['chains'])
-            hits = defaultdict(list)
-            for index, signal, criterion, relation in page.evaluate(_RESOLVE, item['selectors']):
-                hits[int(index)].append((signal, criterion, relation))
-            for index, (chain, kind) in enumerate(zip(item['chains'], item['kinds'])):
-                depth = item['depth'][index] or 0
+            _build(page, origin, item['suite'])
+            if page.content() != item['html']:
+                item['measured'] = False
+                errors.append(item['suite'] + ': fixture changed on reload')
+            result = page.evaluate(_RESOLVE, [item['chains'], item['selectors']])
+            if result['unmatched']:
+                errors.append('%s: %d nonunique or missing selectors' %
+                              (item['suite'], result['unmatched']))
+            for chain, kind, hits in zip(item['chains'], item['kinds'], result['targets']):
+                resolved = item['measured'] and hits is not None
                 rows.append({
                     'rule': item['rule'], 'suite': item['suite'],
                     'selector': ' >> '.join(chain), 'expected': kind,
-                    'in_frame': depth > 1, 'resolved': bool(depth),
-                    'found': sorted(set(hits.get(index, [])),
-                                    key=lambda hit: (hit[0], str(hit[1]), hit[2])),
+                    'in_frame': len(chain) > 1, 'resolved': resolved,
+                    'found': sorted(set(map(tuple, hits)), key=str) if resolved else [],
                 })
         browser.close()
     return rows, errors, [dict(rule=item['rule'], **{'signal': signal, 'criterion': criterion})
@@ -251,18 +248,19 @@ def _summary(rows, root):
         bucket['criteria'] = _criteria(tags)
         # the toolkit reports the criterion with its title ("4.1.2 Name, Role,
         # Value"): the code is the first token
-        same = [hit for hit in row['found']
+        exact = [hit for hit in row['found'] if hit[2] == 'self']
+        same = [hit for hit in exact
                 if str(hit[1]).split(' ')[0] in bucket['criteria']]
         if not row['resolved']:
             bucket['unresolved'] += 1
         elif row['expected'] == 'violation':
             bucket['failures'] += 1
-            bucket['failures_any'] += bool(row['found'])
+            bucket['failures_any'] += bool(exact)
             bucket['failures_same'] += bool(same)
         elif row['expected'] == 'pass':
             bucket['passes'] += 1
             bucket['passes_flagged_same'] += bool(same)
-            bucket['passes_flagged_any'] += bool(row['found'])
+            bucket['passes_flagged_any'] += bool(exact)
         else:
             bucket['review'] += 1
             bucket['review_flagged_same'] += bool(same)
@@ -286,14 +284,16 @@ def main():
         a11yaudit.MAX_EXAMPLES = 60
         a11ydom.MAX_EXAMPLES = 60
     if not args.repo:
-        print('axe_fixtures: skipped (missing --repo, an axe-core checkout)')
-        return 0
+        parser.error('provide --repo or A11Y_AXE_REPO')
     root = Path(args.repo).resolve()
     wanted = {name.strip() for name in args.rules.split(',') if name.strip()}
     deprecated = {rule['id'] for rule in _rule_details(root).values()
                   if 'deprecated' in rule.get('tags', [])}
     specs = [(spec, rule) for spec, rule in _suites(root)
              if rule not in deprecated and (not wanted or rule in wanted)]
+    missing = wanted - {rule for _, rule in specs}
+    if not specs or missing:
+        parser.error('no eligible suites or missing requested rules: ' + ', '.join(sorted(missing)))
     server = ThreadingHTTPServer(('127.0.0.1', 0), _quiet(root))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = 'http://127.0.0.1:%d' % server.server_port
@@ -301,9 +301,13 @@ def main():
         rows, errors, unlocatable = _measure(specs, origin)
     finally:
         server.shutdown()
+        server.server_close()
     rules = _summary(rows, root)
+    complete = bool(rows) and not errors and all(row['resolved'] for row in rows)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({'rows': rows, 'errors': errors,
+    args.output.write_text(json.dumps({'protocol': 'exact-node/2', 'complete': complete,
+                                      'raised_caps': args.raised_caps, 'rules': rules,
+                                      'rows': rows, 'errors': errors,
                                       'unlocatable': unlocatable}, ensure_ascii=False,
                                      indent=1) + '\n', encoding='utf-8')
     totals = defaultdict(int)
@@ -332,7 +336,7 @@ def main():
                                 key=lambda pair: -pair[1])[:12]:
         print('  %-34s %5d findings' % (signal, count))
     print('→ %s' % args.output)
-    return 0
+    return 0 if complete else 1
 
 
 if __name__ == '__main__':

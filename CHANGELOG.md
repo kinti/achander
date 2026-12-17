@@ -2,7 +2,8 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Media checks now require a nonblank track source, distinguish omitted from empty kind and retain rendered examples. Caption and autoplay findings identify the need for review. Resource availability and audio content remain unverified.
+- Corrected the historical axe fixture interpretation. The old scorer credited related elements. The new one requires unique exact matches and marks missing evidence incomplete. Added a pinned panel recount and a scorer for separately labelled reserved cases. No new external ranking is claimed.
 
 ## 5.73.0 — 2026-12-18
 

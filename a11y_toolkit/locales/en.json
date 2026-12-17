@@ -261,8 +261,8 @@
   },
   "video_autoplay_rem": "Remove autoplay or add muted + a visible pause/stop control (1.4.2): audio that starts on its own disrupts screen-reader users.",
   "video_captions": {
-   "one": "1 <video> without <track kind=\"captions\">.",
-   "other": "{n} <video> without <track kind=\"captions\">."
+   "one": "1 <video> without a direct caption or subtitle track with a nonblank src.",
+   "other": "{n} <video> without a direct caption or subtitle track with a nonblank src."
   },
   "video_captions_rem": "Check for prerecorded audio, embedded captions and clearly labeled media alternatives for text. Provide synchronized captions when required.",
   "zoom_max": "The viewport limits zoom (maximum-scale={v}; recommend no limit or ≥2).",
