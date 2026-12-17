@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.71.0 — 2026-12-17
+
 - Form fixes now parse validation attributes, preserve existing descriptions and trailing slashes in unquoted values and resolve explicitly associated controls before marking forms. Inert templates and forms without eligible controls stay unchanged. Scripted validation still needs review.
 - Patch records now use `a11y-patches/2`. Two different corrected titles could previously share a fix description and pass replay. Verification checks the output digest and lists. Legacy /1 records expose their narrower scope. The CLI preserves UTF-8 line endings, honors language selection and exits 2 for stale input. Digests do not authenticate the publisher.
 
