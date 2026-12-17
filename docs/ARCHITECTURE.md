@@ -14,9 +14,15 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 ## Static engine contracts
 
-[Precision contracts F01–F28](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F39](ENGINE_PRECISION.md) connect each behavior to a regression test.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
-forward references. Language owners follow open frames, so text lookup
+forward references. The innermost open ARIA field accumulates visible descendant
+text and image alternatives by element identity. Only roles that accept content
+names consume this buffer. An inert ancestor or inherited aria-hidden excludes
+button text. The paired exam rebuilds each source from its child seed and checks
+both reports with completed_report_pages before scoring the transition.
+See the [challenge protocol](../bench/README.md#paired-name-challenge).
+Language owners follow open frames, so text lookup
 does not scan ancestors. `a11ydom` shares `_zoom_restrictions` with the static
 auditor. `a11yfix` indexes protected ranges and verifies proposed viewport
 edits by auditing the candidate before accepting the change.
@@ -47,7 +53,7 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ywiz.py` | Guided CLI wizard (3 questions → standard, audit, scope). |
 | `a11yrgaa.py` | RGAA 4.1 (France) as data — the official government open-data JSON (DISIC, criteres.json) ingested by scripts/rgaa_ingest.py into rgaa.json (106 criteria / 13 topics, tests included, markdown flattened) with the complete mechanical bridge to WCAG (references → SC per criterion); loader + `rgaa_for_sc(sc)` reverse map + `standard_block`. The standard with NO levels (conformant/not) and French titles — the standard's own language. Data travels in-package (locales pattern). |
 | `a11yannotate.py` | Per-element annotation kernel: deterministic element routes (`tag:nth-of-type(n)` from the root, ids ignored by design) stamped on findings as `paths` during the parse, and `annotate(html, report)` re-parses the same html with the same parent-linked route builder from a11yaudit, including implicit `tbody`, to resolve offsets and inject `data-a11y-id` attrs in one pass over the source slices; findings that cannot be placed land in `unplaced` (never a wrong mark), reports seal their source (`source_sha256`) and annotation flags `source_mismatch` when the html is not the one audited — CLI `annotate`, not a tool. |
-| `a11ylocate.py` | Locate by accessible name: parses with the SAME `_Auditor` (shared deterministic routes and naming — locator and auditor cannot drift), indexes named surfaces (controls, headings h1-h6, images with alt, iframes with title, fields with an explicit name) and returns the route selector with confidence; several elements sharing a name refuse to be disambiguated (`ambiguous` + the full candidate list, `multiple` to list anyway) — a match is never invented. Headings carry their route in `headings_raw` since the auditor stamps it at start-tag. Tool `a11y_locate`, CLI `locate`. |
+| `a11ylocate.py` | Static name lookup shares native labels, ARIA field content and one-hop ID text with the auditor. One pass compares full normalized names. Returns counts and up to ten previews. Oversized input returns an error without a selector. |
 | `a11ypatches.py` | CLI `patches` and MCP `a11y_patches` build `a11y-patches/2` with SHA-256 digests of the source and corrected HTML. Replay checks the fix list, count, declined items and output digest. Legacy /1 records report a narrower scope. A changed source is stale. |
 | `a11ygate.py` | The write-time guard: `a11ytoolkit init` installs a client hook (Claude Code PreToolUse) so saves of user-facing files are audited against git HEAD — NEW high/medium findings refuse the write with the fix right there (the AI holding the pen applies it instantly); low severity and known findings warn. Fails open on unreadable input; `A11Y_GATE=off` disables; the refusal carries the honesty line (filter, not verdict). The anchoring of verdicts in git keeps no state file — the project's own history is the baseline. CLI `guard`, hook protocol `--hook`. A save the engine cannot audit fails closed: `decision: 'error'`, exit 1 from the CLI and exit 2 from the hook, with the cause in English or Spanish. `a11ytoolkit guard-hook` is the command `init` installs; the CLI dispatches it with the protocol of `guard --hook`. |
 | `a11yscope.py` | Tool 35: semi-automatic applicability scope (`a11y-scope/1`) — reads the reports' features block (positive evidence: media elements, form controls) and proposes structural exclusions (no video → 1.2.x, no forms → 3.3.x; embeds leave media undetermined), human confirms via answers, only confirmed exclusions become not-applicable downstream (evidence pack / VPAT / OpenACR); with standard=en301549 every row carries its EN clause and the families appear — machine proposes, human confirms, a proposal never excludes. |
@@ -69,7 +75,7 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ysarif.py` | SARIF 2.1.0 export for GitHub code scanning. Incomplete and failed source reports return errors. |
 | `a11ybadge.py` | Honest SVG badge (score + date + scope, XML-escaped). |
 | `a11yfix.py` | Deterministic autofix (zoom, autocomplete, lang/title, form-error layer). |
-| `contrast.py` | Contrast math (pairs, names, hsl/rgba) + pixel sampling over images. |
+| `contrast.py` | Literal sRGB parsing, alpha compositing and contrast. Image sampling reuses a 256-entry linear-light lookup table. |
 | `a11ystatement.py` | Legal statements: EAA / RD 1112/2018, es/en. |
 | `arialive_js.py` | Embedded aria-live monitor JS (`ARIALIVE_JS` string). |
 | `arialive.js` | The raw monitor script (package-data; regenerate `arialive_js.py` from it). |

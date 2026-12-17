@@ -2293,6 +2293,9 @@ class _Auditor(HTMLParser):
         self._implicit_targets = []
         self._form_owners = []
         self._pending_choices = []
+        self._pending_labels = []
+        self._native_names = {}
+        self._label_button = None
         self._label_depth = 0
         self._label_visible_stack = []   # ¿es visible el <label> abierto?
         self._label_for_pend = []        # (label, id del for): ¿existe? post-parse
@@ -2346,7 +2349,8 @@ class _Auditor(HTMLParser):
         self._ahf_deferred = []    # (tag, id) off-screen: decidir post-parse con los scripts completos
         self._language_owners = []
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
-        self._role_field_text = {}  # parser element identity -> direct text
+        self._role_field_text = {}  # parser element identity -> visible content
+        self._role_text_stack = []
         self._nav_ids = set()      # ids de <nav>: bloque repetido abatible por botón (3e12e1)
         self._toggle_onclicks = []
         # candidatos en cruto para las decisiones de nombre post-parse
@@ -2358,8 +2362,6 @@ class _Auditor(HTMLParser):
         self._details_with_summary = {}  # id(attrs del details) → attrs: ya tiene SU summary (ACT 2t702h)
         self.headings_raw = []   # (nivel, attrs, texto, hidden)
         self.fields_raw = []     # (tag, kind, attrs, dentro_de_label, hidden)
-        self._fields_in_label = []   # campos que el <label> ABIERTO envuelve
-        self._wrap_label_text = {}   # id(attrs del campo) → texto de su label envolvente
         self._heading_attrs = {}
         self.videos = 0
         self.videos_with_captions = 0
@@ -2474,7 +2476,6 @@ class _Auditor(HTMLParser):
         self._label_elem_stack = []    # elem por <label> abierto (marcas 3.3.2)
         self.labels_for_dups = {}  # id → n labels (los >1, varios)
         self._label_for_stack = []   # valor `for` de cada <label> abierto (None = envolvente)
-        self._label_text_for = {}    # id del for → texto del label (decisión post-parse)
         self.media_autoplay = 0
         self._list_depth = 0
         self._li_depth = 0
@@ -2717,6 +2718,27 @@ class _Auditor(HTMLParser):
         self._spacing_fixed_open = [record for record in self._spacing_fixed_open if any(
             _fr[1] is record[2] for _fr in self._el_stack)]
 
+    def resolve_id_texts(self):
+        """One-hop names shared by static auditing and element lookup."""
+        for key, parts in self._id_text_parts.items():
+            self._id_texts[key] = ' '.join(parts).strip()
+        for key, (tag, attrs, _) in self._first_targets.items():
+            author = (attrs.get('aria-label') or '').strip()
+            if author and (tag in ('button', 'img', 'input', 'select', 'textarea')
+                           or _explicit_role(attrs) in ('img', 'button', 'link')):
+                self._id_texts[key] = author
+
+    def native_label(self, attrs):
+        """Only the first native target of an ID can receive its explicit label."""
+        return self._native_names.get(id(attrs), '')
+
+    def role_content(self, kind, attrs):
+        if kind.startswith('role:') and kind[5:] in (
+                'checkbox', 'radio', 'switch', 'option', 'menuitem', 'menuitemcheckbox',
+                'menuitemradio', 'tab', 'treeitem'):
+            return ' '.join(self._role_field_text.get(id(attrs), ())).strip()
+        return ''
+
     def _wrap_labels(self, a):
         """Only the first labelable descendant consumes an implicit label."""
         if not self._label_for_stack:
@@ -2884,17 +2906,11 @@ class _Auditor(HTMLParser):
             self.ids_referenced.add(a['for'])
         if self.root_tag is None:
             self.root_tag = tag
-        # visibilidad heredada para accname y enfocabilidad: aria-hidden se
-        # hereda y aria-hidden="false" RE-ACTIVA el subárbol; hidden y
-        # display:none/visibility:hidden ocultan sin re-activación
+        # aria-hidden=false cannot expose descendants of a hidden ancestor.
         _own_hidden = 'hidden' in a or _inline_hidden(a)
         _inh, _inh_aria = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
-        _hidden_aria = _inh_aria
-        if _ah_val == 'true':
-            _hidden_aria = True
-        elif _ah_val == 'false':
-            _hidden_aria = False
+        _hidden_aria = _inh_aria or _ah_val == 'true'
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
         _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a
@@ -3055,7 +3071,9 @@ class _Auditor(HTMLParser):
                     self._ctrl[-1].setdefault('link_parts', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
             if image_name and not self._in_template:
-                if self._label_depth and not _hidden:
+                if self._role_text_stack and not _hidden:
+                    self._role_field_text[id(self._role_text_stack[-1])].append(image_name)
+                if self._label_depth and self._label_button is None and not _hidden:
                     self._label_text_current.append(image_name)
                 for ref, _, root_hidden in self._open_ids:
                     if root_hidden or not _hidden:
@@ -3094,6 +3112,8 @@ class _Auditor(HTMLParser):
         elif tag == 'nav':
             self._in_nav += 1
         elif tag in _CONTROLS:
+            if tag == 'button' and self._label_depth and self._label_button is None:
+                self._label_button = a
             # Enlace no interactivo (ancla pura sin href): no se audita.
             if tag == 'a' and not (a.get('href') or '').strip():
                 if (a.get('role') or '').strip().lower() == 'menuitem':
@@ -3157,8 +3177,6 @@ class _Auditor(HTMLParser):
             if kind == 'search' or re.search(r'search|busqueda|b[uú]squeda', (a.get('name') or '') + (a.get('id') or ''), re.I):
                 self.has_search = True
             if kind in _FIELDS:
-                if self._wrap_labels(a):
-                    self._fields_in_label.append(id(a))
                 self.fields_raw.append((tag, kind, a, self._wrap_labels(a), _hidden))
                 # 1.3.5 aplicabilidad y cobertura por SEPARADO (4ª pasada):
                 # type=email asumía «dato de la persona usuaria» aunque fuera
@@ -3214,13 +3232,10 @@ class _Auditor(HTMLParser):
                 self.autocomplete_invalid.append(
                     f'{_mal} (input name={a.get("name") or "?"})'[:60])
         elif tag in ('select', 'textarea'):
-            if self._wrap_labels(a):
-                self._fields_in_label.append(id(a))
             self.fields_raw.append((tag, tag, a, self._wrap_labels(a), _hidden))
         elif tag == 'label':
             self._label_depth += 1
             self._label_text_current = []
-            self._fields_in_label = []   # campos que ESTE label envuelve
             self._label_elem_stack.append(a)
             self._label_for_stack.append((a.get('for') or '') if 'for' in a else None)
             self._implicit_targets.append(None)
@@ -3326,6 +3341,9 @@ class _Auditor(HTMLParser):
                 # label solo asocia con elementos LABELABLE (input, select,
                 # textarea…), un div con role no lo es (e086e5)
                 self.fields_raw.append((tag, 'role:' + _role_v, a, False, _hidden))
+                if tag not in _VOID:
+                    self._role_field_text[id(a)] = []
+                    self._role_text_stack.append(a)
             elif _role_v in ('button', 'link', 'menuitem') or _role_v in _NAME_REQUIRED_CONTROLS:
                 # controles por rol: también necesitan nombre (97a4e1, m6b1q3) —
                 # entran en la pila de controles para recoger su texto interno
@@ -3344,6 +3362,18 @@ class _Auditor(HTMLParser):
             elif _role_v == 'img' and tag != 'img':
                 # div[role=img] con imagen de fondo: también necesita nombre (23a2a8)
                 self.imgs_all.append((a, _hidden))
+                image_name = (a.get('aria-label') or '').strip()
+                if not _hidden and tag != 'svg' and self._ctrl and (
+                        image_name or a.get('aria-labelledby')):
+                    self._ctrl[-1]['img_attrs'].append(a)
+                    if self._ctrl[-1]['tag'] == 'a':
+                        self._ctrl[-1].setdefault('link_parts', []).append(a)
+                if image_name and not self._in_template:
+                    if self._role_text_stack and not _hidden:
+                        self._role_field_text[id(self._role_text_stack[-1])].append(image_name)
+                    for ref, depth, root_hidden in self._open_ids:
+                        if depth < self._depth and (root_hidden or not _hidden):
+                            self._id_text_parts.setdefault(ref, []).append(image_name)
             elif _role_v in _SVG_NAMED_ROLES - {'img'} and self._svg_depth and tag != 'use' \
                     and not any(_fr[0] in _SVG_UNRENDERED for _fr in self._el_stack):
                 # elemento SVG con rol explícito graphics-document/graphics-symbol:
@@ -3905,6 +3935,8 @@ class _Auditor(HTMLParser):
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
                 if self._language_owners and self._language_owners[-1][1] is _eattrs:
                     self._language_owners.pop()
+                if _eattrs is self._label_button:
+                    self._label_button = None
                 self._name_proh_close(_eattrs, _ebuf)
                 if _etag in ('video', 'audio'):
                     self._finish_media(_etag, _eattrs)
@@ -3930,9 +3962,8 @@ class _Auditor(HTMLParser):
                         if _ofr[0] == 'object':
                             _ofr[2].append(' '.join(_ebuf))
                             break
-                if (_eattrs.get('role') or '').strip().lower() in _ROLE_FIELDS:
-                    # fields_raw retains the actual attrs even for duplicate or missing HTML IDs.
-                    self._role_field_text[id(_eattrs)] = ' '.join(_ebuf).strip()
+                if self._role_text_stack and self._role_text_stack[-1] is _eattrs:
+                    self._role_text_stack.pop()
                 self._named_groups.discard(id(_eattrs))
                 # candidato stray-click que cierra: confirmar salvo delegación
                 for _sp in self._stray_pend[:]:
@@ -4023,13 +4054,8 @@ class _Auditor(HTMLParser):
                         self.orphan_labels += 1
                         if len(self.orphan_label_elems) < 40:
                             self.orphan_label_elems.append(element)
-                    if _lfor and txt and not self._in_template:
-                        self._label_text_for[_lfor] = txt
-                # texto del label ENVOLVENTE por campo (a11ylocate indexa el
-                # campo por su nombre visible — la misma resolución del auditor)
-                if txt:
-                    for _fa in getattr(self, '_fields_in_label', []):
-                        self._wrap_label_text[_fa] = txt
+                    if txt and not self._in_template:
+                        self._pending_labels.append((_lfor, target, txt))
         elif tag == 'fieldset':
             self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
@@ -4127,6 +4153,16 @@ class _Auditor(HTMLParser):
 
     def close(self):
         super().close()
+        # Resolve forward references once. Explicit and wrapping labels
+        # contribute in document order, including multiple labels per field.
+        parts = {}
+        for reference, target, text in self._pending_labels:
+            if reference is not None:
+                first = self._first_targets.get(reference)
+                target = first[1] if first and first[2] else None
+            if target is not None:
+                parts.setdefault(id(target), []).append(text)
+        self._native_names = {key: ' '.join(texts) for key, texts in parts.items()}
         while self._table_stack:
             self._finish_table(self._table_stack.pop())
         while self._dl_stack:
@@ -4317,13 +4353,15 @@ class _Auditor(HTMLParser):
             # Un texto puede pertenecer a la vez a un enlace dentro de un
             # encabezado (<h2><a>Guías</a></h2>): alimenta a ambos. El texto
             # dentro de un subárbol aria-hidden NO es nombre de nada (accname).
-            _hidden_ah = self._hidden_stack[-1][1]
+            _hidden_ah = self._hidden_stack[-1][1] or bool(self._inert_depth)
+            if self._role_text_stack and not self._hidden_stack[-1][0]:
+                self._role_field_text[id(self._role_text_stack[-1])].append(data)
             if self._el_stack:
                 self._el_stack[-1][2].append(data)
                 if data.strip() and not self._css_hidden_stack[-1] \
                         and not self._hidden_class_style():
                     self._effective_lang_check()
-            if self._label_depth > 0 and not self._hidden_stack[-1][0]:
+            if self._label_depth and self._label_button is None and not self._hidden_stack[-1][0]:
                 if not self._el_stack or self._el_stack[-1][0] not in \
                         ('select', 'option', 'optgroup', 'textarea', 'datalist'):
                     self._label_text_current.append(data)
@@ -4823,8 +4861,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     for tag, a in p._required_pend:
         ph = (a.get('placeholder') or '').lower()
         title_ = (a.get('title') or '').lower()
-        _lbl = (p._label_text_for.get(a.get('id') or '', '')
-                + p._wrap_label_text.get(id(a), '')).lower()
+        _lbl = p.native_label(a).lower()
         if not re.search(r'\*|requerid|obligator|obrigat[oóò]ri|'
                          r'required|necesari|precisa',
                          ph + title_ + _lbl):
@@ -4841,8 +4878,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                 p.orphan_label_elems.append(_la)
 
     # id→texto resuelto de una vez (partes acumuladas en streaming)
-    for _id, _parts in p._id_text_parts.items():
-        p._id_texts[_id] = ' '.join(_parts).strip()
+    p.resolve_id_texts()
 
     # 4.1.2: nombre puesto a un elemento cuyo rol lo prohíbe. Con texto (el
     # propio o el de una referencia visible) el lector tiene algo que leer y
@@ -5018,7 +5054,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             # input de botón: su nombre es el value. submit y reset SIN el
             # atributo ponen la etiqueta por defecto del navegador; type=button
             # no pone ninguna, y value="" las deja a todas sin nombre
-            if al or lb or ti or (a.get('value') or '').strip() \
+            if al or lb or ti or p.native_label(a) or (a.get('value') or '').strip() \
                     or (kind != 'input:button' and 'value' not in a):
                 continue
             # su rol implícito es button: cuentan con los <button> (un hallazgo,
@@ -5036,7 +5072,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             _img_names.append((ia.get('alt') or '').strip() or ial or ilb or iti)
         if not (text.strip() or al or lb or ti
                 or ' '.join(x for x in _img_names if x).strip()
-                or (a.get('alt') or '').strip()):
+                or (kind == 'area' and (a.get('alt') or '').strip())
+                or (kind == 'button' and p.native_label(a))):
             p.controls_by_kind.setdefault(kind, []).append(a)
     for level, a, text, hidden in p.headings_raw:
         if hidden:
@@ -5068,19 +5105,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         # name-from-content SOLO aplica a los roles que toman nombre del
         # contenido (checkbox, radio, switch, option…): un textbox NO — su
         # contenido no es su etiqueta (e086e5)
-        _NAME_FROM_CONTENT = {'checkbox', 'radio', 'switch', 'option', 'menuitem',
-                              'menuitemcheckbox', 'menuitemradio', 'tab', 'treeitem'}
-        _content_name = ''
-        if kind.startswith('role:') and kind.split(':', 1)[1] in _NAME_FROM_CONTENT:
-            _content_name = p._role_field_text.get(id(a), '')
+        _content_name = p.role_content(kind, a)
         supports_hint = tag == 'textarea' or (tag == 'input' and kind in (
             'text', 'search', 'url', 'tel', 'email', 'password', 'number'))
         _placeholder = (a.get('placeholder') or '').strip() if supports_hint else ''
-        explicit = (a.get('id') and p._first_targets.get(a['id'], (None, None))[1] is a
-                    and p._label_text_for.get(a['id'], '').strip())
-        wrapped = en_label and p._wrap_label_text.get(id(a), '').strip()
         _has_real_name = bool(al or lb or ti or _content_name
-                              or (_is_labelable and (wrapped or explicit)))
+                              or (_is_labelable and p.native_label(a)))
         if not (_has_real_name or _placeholder):
             p.fields_no_label.append((kind or tag, (a.get('name') or '')[:60], a.get('id')))
             p.fields_no_label_elems.append(a)

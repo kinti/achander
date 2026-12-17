@@ -85,80 +85,92 @@ def _hue_deg(x):
                         ('rad', 180.0 / math.pi), ('deg', 1.0)):
         if x.endswith(suf):
             try:
-                return float(x[:-len(suf)]) * factor
+                return _number(x[:-len(suf)]) * factor
             except ValueError:
                 return None
     try:
-        return float(x)
+        return _number(x)
     except ValueError:
         return None
 
 
+_CSS_NUMBER = re.compile(r'[+-]?(?:[0-9]*\.[0-9]+|[0-9]+)(?:e[+-]?[0-9]+)?')
+
+
+def _number(token):
+    if not _CSS_NUMBER.fullmatch(token):
+        raise ValueError
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError
+    return value
+
+
+def _component(token, scale):
+    if token.endswith('%'):
+        return _number(token[:-1]) / 100 * scale
+    return _number(token)
+
+
+def _channel(token):
+    # Quantize to the nearest byte, including positive half steps.
+    return int(max(0, min(255, _component(token, 255))) + 0.5)
+
+
 def parse_color(s):
-    """'#rgb' | '#rrggbb' | '#rrggbbaa' | rgb()/rgba() | hsl()/hsla() | nombre CSS
-    → dict r,g,b (y 'a' si hay alfa). Acepta comas o espacios como separadores.
-    None si no válido."""
+    """Parse literal sRGB colors into byte channels and optional unit alpha."""
+    if not isinstance(s, str):
+        return None
     t = s.strip().lower()
-    m = re.fullmatch(r'#?([0-9a-f]{3})', t)
-    if m:
-        h = m.group(1)
-        return {'r': int(h[0] * 2, 16), 'g': int(h[1] * 2, 16), 'b': int(h[2] * 2, 16)}
-    m = re.fullmatch(r'#?([0-9a-f]{6})', t)
-    if m:
-        h = m.group(1)
-        return {'r': int(h[0:2], 16), 'g': int(h[2:4], 16), 'b': int(h[4:6], 16)}
-    m = re.fullmatch(r'#?([0-9a-f]{8})', t)
-    if m:
-        h = m.group(1)
-        return {'r': int(h[0:2], 16), 'g': int(h[2:4], 16), 'b': int(h[4:6], 16),
-                'a': int(h[6:8], 16) / 255.0}
-    # rgb()/rgba()/hsl()/hsla() con comas o espacios (sintaxis CSS moderna)
-    m = re.fullmatch(r'(rgba?|hsla?)\(\s*([^)]*)\)', t)
-    if m:
-        body = m.group(2)
-        alfa_ext = None
-        if '/' in body:
-            body, alfa_ext = re.split(r'\s*/\s*', body, 1)
-        parts = [p for p in (x.strip() for x in re.split(r'[\s,]+', body)) if p]
-        kind, v = m.group(1), parts
-        try:
-            if kind.startswith('rgb'):
-                if len(v) < 3:
-                    return None
-                def _channel(x):
-                    if x.endswith('%'):
-                        return max(0, min(255, round(float(x[:-1]) * 2.55)))
-                    return max(0, min(255, int(float(x))))
-                c = {'r': _channel(v[0]), 'g': _channel(v[1]), 'b': _channel(v[2])}
-                if len(v) >= 4:
-                    c['a'] = max(0.0, min(1.0, float(v[3].rstrip('%')) / (100 if v[3].endswith('%') else 1)))
-                elif alfa_ext:
-                    c['a'] = max(0.0, min(1.0, float(alfa_ext.strip().rstrip('%')) / (100 if alfa_ext.strip().endswith('%') else 1)))
-                return c
-            if len(v) < 3:
+    if t == 'transparent':
+        return {'r': 0, 'g': 0, 'b': 0, 'a': 0.0}
+    h = COLOR_NAMES.get(t)
+    if h is None and re.fullmatch(r'#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|#[0-9a-f]{4}', t):
+        h = t.lstrip('#')
+        if len(h) <= 4:
+            h = ''.join(ch * 2 for ch in h)
+    if h is not None:
+        color = dict(zip('rgb', bytes.fromhex(h[:6])))
+        if len(h) == 8:
+            color['a'] = int(h[6:], 16) / 255
+        return color
+    match = re.fullmatch(r'(rgba?|hsla?)\(([^()]*)\)', t)
+    if not match:
+        return None
+    kind, body = match.groups()
+    alpha = None
+    legacy = ',' in body
+    if legacy:
+        parts = [part.strip() for part in body.split(',')]
+        if len(parts) == 4:
+            alpha = parts.pop()
+    else:
+        body, slash, tail = body.partition('/')
+        if slash:
+            alpha = tail.strip()
+        parts = body.split()
+    if len(parts) != 3:
+        return None
+    try:
+        if kind.startswith('rgb'):
+            if legacy and len({part.endswith('%') for part in parts}) != 1:
                 return None
-            h_ = _hue_deg(v[0])
-            if h_ is None:
+            channels = [_channel(part) for part in parts]
+        else:
+            if legacy and not all(part.endswith('%') for part in parts[1:]):
                 return None
-            s_ = max(0.0, min(1.0, float(v[1].rstrip('%')) / 100.0))
-            l_ = max(0.0, min(1.0, float(v[2].rstrip('%')) / 100.0))
-            r, g, b = _hsl_a_rgb(h_, s_, l_)
-            c = {'r': max(0, min(255, r)), 'g': max(0, min(255, g)),
-                 'b': max(0, min(255, b))}
-            if len(v) >= 4:
-                c['a'] = max(0.0, min(1.0, float(v[3].rstrip('%')) / (100 if v[3].endswith('%') else 1)))
-            elif alfa_ext:
-                # hsl(0 0% 0% / 0.5) — sintaxis moderna con barra: MISMO trato
-                # que rgb() con barra (el canal existía solo para la rama rgb)
-                c['a'] = max(0.0, min(1.0, float(alfa_ext.strip().rstrip('%'))
-                                      / (100 if alfa_ext.strip().endswith('%') else 1)))
-            return c
-        except (ValueError, TypeError, OverflowError):
-            return None  # contrato: color inválido → None, nunca traceback
-    if t in COLOR_NAMES:
-        h = COLOR_NAMES[t]
-        return {'r': int(h[0:2], 16), 'g': int(h[2:4], 16), 'b': int(h[4:6], 16)}
-    return None
+            hue = _hue_deg(parts[0])
+            if hue is None or not math.isfinite(hue):
+                return None
+            sat, light = (max(0, min(1, _number(part.removesuffix('%')) / 100))
+                          for part in parts[1:])
+            channels = _hsl_a_rgb(hue, sat, light)
+        color = dict(zip('rgb', channels))
+        if alpha is not None:
+            color['a'] = max(0.0, min(1.0, _component(alpha, 1)))
+        return color
+    except (ValueError, OverflowError):
+        return None
 
 
 WHITE = {'r': 255, 'g': 255, 'b': 255}
@@ -206,6 +218,8 @@ def suggest(fg, bg, target=4.5, lang='en'):
     Prueba mezclas hacia blanco y hacia negro y elige la de menor distancia real,
     con búsqueda fina de 400 pasos."""
     t9 = _t(lang)
+    if bg.get('a', 1) < 1:
+        bg = composite(bg, WHITE)
     fg0 = composite(fg, bg) if fg.get('a', 1) < 1 else fg
     if ratio(fg0, bg) >= target:
         return None
@@ -420,6 +434,9 @@ def decode_png(data):
     return w, h, bytes(out)
 
 
+_LINEAR_BYTES = tuple(_lin(channel) for channel in range(256))
+
+
 def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     """Núcleo de muestreo compartido: bytes RGB + color de texto opaco → métricas.
 
@@ -428,6 +445,7 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     mide el FONDO real y no el propio texto (que siempre fallaría 1:1). Cuando
     se excluye >90% de la región no hay fondo medible → None.
     Incluye la rejilla 3×3 de zona hostil cuando la región es ≥99×99."""
+    linear = _LINEAR_BYTES
     l_text = luminance(text_color)
     tr, tg, tb = text_color['r'], text_color['g'], text_color['b']
     ratios = []
@@ -443,8 +461,8 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
                                   + (rgb[o + 2] - tb) ** 2) < 1600:
                 excluded += 1
                 continue
-            lpix = (0.2126 * _lin(rgb[o]) + 0.7152 * _lin(rgb[o + 1])
-                    + 0.0722 * _lin(rgb[o + 2]))
+            lpix = (0.2126 * linear[rgb[o]] + 0.7152 * linear[rgb[o + 1]]
+                    + 0.0722 * linear[rgb[o + 2]])
             l1, l2 = (l_text, lpix) if l_text > lpix else (lpix, l_text)
             r = (l1 + 0.05) / (l2 + 0.05)
             ratios.append(r)

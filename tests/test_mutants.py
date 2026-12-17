@@ -19,6 +19,8 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(AQUI)
@@ -100,6 +102,46 @@ assert rep_lang['kill_rate'] == 1.0
 # nota bilingüe
 assert a11ymutants.run_exam(7, 2, lang='es')['note'] != a11ymutants.run_exam(7, 2)['note']
 print('9. evaluador externo (con o sin lang=) y nota es/en ✓')
+
+# 10. Blanket predictions cannot distinguish either side of the edit.
+def blanket(html, lang):
+    assert lang == 'es'
+    return {'findings': [{'signal': op['signal']} for op in a11ymutants.OPERATORS]}
+
+
+blank = a11ymutants.run_exam(7, 18, engine=blanket, lang='es')
+assert blank['kill_rate'] == 0 and len(blank['baseline_hits']) == 18
+for invalid in [None, {}, {'findings': [{}]}, {'findings': [], 'truncated': True},
+                {'findings': [], 'error': 'missing'}]:
+    broken = a11ymutants.run_exam(1, 1, engine=lambda html: invalid)
+    assert broken['incomplete'] and broken['kill_rate'] is None
+    assert len(broken['measurement_errors']) == 3 and broken['pairs_measured'] == 0
+
+responses = iter([{'findings': []}, {'findings': []}])
+partial = a11ymutants.run_exam(1, 1, engine=lambda html: next(responses))
+assert partial['pairs_measured'] == 1 and partial['controls_measured'] == 0
+assert partial['kill_rate'] is None and partial['measurement_errors'][0]['reason'] == 'StopIteration'
+assert not a11ymutants.run_exam(572, 0, engine=lambda html: {
+    'findings': [{'signal': 'alt_quality', 'status': 'rejected'}]})['false_positives']
+
+# 11. Repeated descriptions still deserve review outside the generator.
+images = ''.join(f'<img src="{i}.png" alt="Photo of the reading room">' for i in range(4))
+assert any(f['signal'] == 'alt_quality' for f in audit_html(images)['findings'])
+controls = a11ymutants.generate(572, 2160)['control_pages']
+for index in (176, 178, 288):
+    assert not audit_html(controls[index]['html'])['findings']
+
+with tempfile.TemporaryDirectory() as output:
+    subprocess.run([sys.executable, '-m', 'a11y_toolkit.a11y', 'mutants',
+                    '--seed', '3', '--n', '2', '--out', output], cwd=ROOT,
+                   capture_output=True, check=True)
+    root = Path(output)
+    manifest = json.loads((root / 'answers.json').read_text(encoding='utf-8'))
+    assert len(manifest['pairs']) == 2
+    for pair, answer in zip(manifest['pairs'], manifest['sealed']):
+        for side in ('before', 'after'):
+            page = (root / pair[side]).read_text(encoding='utf-8')
+            assert (answer['signal'] in {f['signal'] for f in audit_html(page)['findings']}) == (side == 'after')
 
 print(f'MUTANTES OK ✓ (18 operadores de {len({op["criterion"] for op in a11ymutants.OPERATORS})} '
       'criterios, examen sellado, placebos, kill rate clavado a 1.0)')

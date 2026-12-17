@@ -2,7 +2,11 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Buttons ignore inert text and inherited aria-hidden even under aria-hidden=false. Visible labelled graphics and nested ARIA checkbox content can supply names.
+- Mutation scoring compares each edited page with its source. Failed measurements suppress the rate. Exports include both pages and a pairing manifest. A separate name challenge supports optional local axe-core comparison.
+
+- Static auditing and lookup now share native labels and visible ARIA field text. Button input values are searchable. An alt attribute alone no longer names a button or link. Lookup compares full names in one pass, caps previews and refuses oversized HTML rather than selecting from a prefix. Dynamic names still need browser review.
+- Contrast accepts #RGBA and transparent, rejects malformed components, rounds RGB channels to bytes and uses the same white backdrop for pair and suggestion calculations. Image sampling reuses linear channel values. This does not resolve CSS variables or infer the page backdrop.
 
 ## 5.71.0 — 2026-12-17
 

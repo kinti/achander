@@ -5,10 +5,10 @@ Given raw HTML and a query, returns the deterministic element route (the same
 `tag:nth-of-type(n)` identity the auditor and annotate() share) of the element
 whose accessible name matches, with a confidence — and the honesty rule of the
 house: when several elements share the name, it refuses to pick one
-(`ambiguous: true` + the full candidate list). What has no accessible name is
+(`ambiguous: true` + the total and bounded previews). What has no accessible name is
 never indexed, so a match is never invented.
 
-Indexed surfaces (only what the engine computes with full fidelity):
+Indexed surfaces (static approximations):
   controls (button, link, area, input:*, role:*) · headings h1-h6 ·
   images with alt · iframes with title · fields with an explicit accessible
   name (aria-label, aria-labelledby, title, name-from-content roles).
@@ -30,7 +30,7 @@ import json
 import sys
 
 from . import a11yi18n
-from .a11yaudit import MAX_HTML, _Auditor
+from .a11yaudit import MAX_HTML, _Auditor, _t as _audit_text
 
 T = a11yi18n.pair('locate')   # locales/<lang>.json — community-editable
 
@@ -55,9 +55,6 @@ _ROLE_ALIASES = {
     'image': {'img', 'role:img', 'input:image'},
     'heading': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
 }
-# roles whose name may come from content (mirrors the auditor's set)
-_NAME_FROM_CONTENT = {'checkbox', 'radio', 'switch', 'option', 'menuitem',
-                      'menuitemcheckbox', 'menuitemradio', 'tab', 'treeitem'}
 _MATCH_CAP = 10
 
 
@@ -106,7 +103,7 @@ def _index(p):
             return
         seen.add(id(a))
         it = {'path': path, 'tag': _tag_of(path), 'id': (a.get('id') or '').strip(),
-              'role': role, 'name': ' '.join(name.split())[:120]}
+              'role': role, 'name': ' '.join(name.split())}
         if match_extra:
             it.update(match_extra)
         items.append(it)
@@ -116,9 +113,7 @@ def _index(p):
             continue
         lb, al, ti = _name_sources(a)
         if kind.startswith('input:'):
-            # el value de un input NO es su nombre accesible (solo en botones
-            # reales lo es el texto): aquí solo nombran aria/title/labelledby
-            _add(a, kind, al or lb or ti)
+            _add(a, kind, lb or al or (a.get('value') or '').strip() or p.native_label(a) or ti)
             continue
         img_names = []
         for ia in img_attrs:
@@ -126,9 +121,10 @@ def _index(p):
             img_names.append((ia.get('alt') or '').strip() or ial or ilb or iti)
         # orden accname de la spec: labelledby → aria-label → contenido
         # (texto, imgs internas, alt) → title
-        _add(a, kind, lb or al or text.strip()
+        label = p.native_label(a) if kind == 'button' else ''
+        _add(a, kind, lb or al or label or text.strip()
              or ' '.join(x for x in img_names if x).strip()
-             or (a.get('alt') or '').strip() or ti)
+             or ((a.get('alt') or '').strip() if kind == 'area' else '') or ti)
 
     for level, a, text, hidden in p.headings_raw:
         if hidden:
@@ -140,7 +136,7 @@ def _index(p):
         if hidden:
             continue
         lb, al, ti = _name_sources(a)
-        _add(a, 'img', (a.get('alt') or '').strip() or al or lb or ti)
+        _add(a, 'img', lb or al or (a.get('alt') or '').strip() or ti)
 
     for a, hidden in p.iframes_all:
         if hidden:
@@ -148,20 +144,12 @@ def _index(p):
         lb, al, ti = _name_sources(a)
         _add(a, 'iframe', (a.get('title') or '').strip() or al or lb)
 
-    direct_text = {tid: ' '.join(buf).strip()
-                   for tid, buf in getattr(p, '_field_buffers', {}).items()}
     for tag, kind, a, _en_label, hidden in p.fields_raw:
         if hidden:
             continue
         lb, al, ti = _name_sources(a)
-        content_name = direct_text.get(a.get('id') or '', '') \
-            if kind.split(':', 1)[-1] in _NAME_FROM_CONTENT else ''
-        # label como nombre (la MISMA resolución que el auditor): el <label
-        # for=id> y el <label> envolvente cuentan — un campo correctamente
-        # etiquetado existe por su nombre visible (revisión externa
-        # 2026-11-22: se caía del índice y locate decía «no encontrado»)
-        label_name = (getattr(p, '_label_text_for', {}).get(a.get('id'), '')
-                      or getattr(p, '_wrap_label_text', {}).get(id(a), '')).strip()
+        content_name = p.role_content(kind, a)
+        label_name = p.native_label(a) if tag in ('input', 'textarea', 'select') else ''
         # el kind de un input es su type ('email'): normalizo al formato
         # 'input:email' que usan los aliases de rol
         role_kind = f'input:{kind}' if tag == 'input' else kind
@@ -177,27 +165,36 @@ def locate(html_text, query, role=None, multiple=False, lang='en'):
                 'selector': None, 'confidence': None, 'count': 0, 'matches': [],
                 'note': _t(lang, 'loc_no_query')}
     allowed = _allowed_roles(role)
+    if isinstance(html_text, str) and len(html_text) > MAX_HTML:
+        return {'query': query, 'role': role, 'found': False, 'ambiguous': False,
+                'selector': None, 'confidence': None, 'count': 0, 'matches': [],
+                'error': _audit_text(lang, 'err_too_big').format(mb=MAX_HTML // 1000000)}
     p = _Auditor()
     try:
-        p.feed((html_text or '')[:MAX_HTML])
+        p.feed(html_text or '')
         p.close()
     except Exception as e:  # noqa: BLE001 — html hostil: sin índice, sin caída
         return {'query': query, 'role': role, 'found': False, 'ambiguous': False,
                 'selector': None, 'confidence': None, 'count': 0, 'matches': [],
                 'error': f'unparseable HTML: {e}'}
 
-    for _id, _parts in p._id_text_parts.items():
-        p._id_texts[_id] = ' '.join(_parts).strip()
-
-    items = [it for it in _index(p) if _role_allowed(it['role'], allowed)]
+    p.resolve_id_texts()
     qn = _norm(query)
-    exact = [it for it in items if _norm(it['name']) == qn]
-    partial = [it for it in items if it not in exact and qn and qn in _norm(it['name'])]
+    exact, partial = [], []
+    for item in _index(p):
+        if not _role_allowed(item['role'], allowed):
+            continue
+        name = _norm(item['name'])
+        if name == qn:
+            exact.append(item)
+        elif qn and qn in name:
+            partial.append(item)
 
     def _out(found, ambiguous, selector, confidence, matches, total, note):
         return {'query': query, 'role': role, 'found': found, 'ambiguous': ambiguous,
                 'selector': selector, 'confidence': confidence, 'count': total,
-                'matches': matches[:_MATCH_CAP], 'note': note}
+                'matches': [dict(it, name=it['name'][:120]) for it in matches[:_MATCH_CAP]],
+                'note': note}
 
     if exact:
         if len(exact) == 1:
@@ -228,7 +225,7 @@ def main(argv):
     ap.add_argument('--query', '-q', required=True, help='accessible name to find')
     ap.add_argument('--role', help='filter: button, link, textbox, heading, h1, image…')
     ap.add_argument('--multiple', action='store_true',
-                    help='list every exact match instead of refusing')
+                    help='allow multiple exact matches with up to ten previews')
     ap.add_argument('--lang', default='en', choices=['es', 'en'])
     ap.add_argument('-o', '--out', help='write the result JSON here')
     a = ap.parse_args(argv)
@@ -242,6 +239,9 @@ def main(argv):
         return 1
     res = locate(html_text, a.query, role=a.role, multiple=a.multiple, lang=a.lang)
     payload = json.dumps(res, ensure_ascii=False, indent=1)
+    if res.get('error'):
+        print(payload)
+        return 1
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f:
             f.write(payload)

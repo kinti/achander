@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
 """a11y_mutants — the engine's sealed exam (WCAG mutation testing).
 
-Cross-industry translation: mutation testing — inject known defects into a
-working program and count what the test suite kills — applied to
-accessibility evaluation. The generator builds a CLEAN page that varies
-with the seed, injects ONE violation per mutant (each operator derived
-from the toolkit's own signal→criterion map), and keeps the sealed answer
-log (operator + expected signal + criterion). Same seed = same exam, to
-compare auditors fairly; fresh seed = an exam nobody has memorized.
-
-Placebo control pages (clean, no violation injected) catch false
-positives: any finding on them is a false positive by construction.
+Each operator injects one edit and specifies a signal and criterion.
+A detection counts only when the expected signal appears after the edit
+and was absent before it. Reproduce the same exam with the same version
+and seed. Review control hits for generator defects as well as audit errors.
+The answer log is separate from the pages, without cryptographic sealing.
 
 This is a self-exam, not a tool (D17): the engine that publishes its own
 kill rate is an engine that can be measured. CLI:
@@ -25,7 +20,7 @@ import random
 import re
 import sys
 
-from .a11yaudit import audit_html, normalize_signal
+from .a11yaudit import audit_html, completed_report_pages, normalize_signal
 
 # ── página limpia regenerable ──────────────────────────────────────────────
 # La estructura es siempre accesible; el contenido varía por semilla (títulos,
@@ -84,8 +79,13 @@ def base_page(rng):
     f2, n2 = rng.choice(_WORDS['field'])
     nav = '\n'.join(f'<li><a href="/{w.lower()}">{w}</a></li>'
                     for w in rng.sample(_WORDS['nav'], n_links))
-    imgs = '\n'.join(f'<img src="figure-{i}.png" alt="{rng.choice(_WORDS["alt"])}">'
-                     for i in range(1, n_imgs + 1))
+    # Keep the random stream stable while avoiding the repeated-alt review rule.
+    alts = [rng.choice(_WORDS['alt']) for _ in range(n_imgs)]
+    for index, alt in enumerate(alts):
+        if alts[:index].count(alt) >= 3:
+            alts[index] = next(value for value in _WORDS['alt'] if value not in alts)
+    imgs = '\n'.join(f'<img src="figure-{i}.png" alt="{alt}">'
+                     for i, alt in enumerate(alts, 1))
     btns = '\n'.join(f'<button type="button" id="act-{i}">{rng.choice(_WORDS["btn"])}'
                      f'</button>' for i in range(1, n_btns + 1))
     lis = '\n'.join(f'<li>{rng.choice(_WORDS["li"])}</li>' for _ in range(n_lis))
@@ -292,13 +292,20 @@ _op('list_item_div', 'list_structure', '1.3.1', _list_item_div)
 
 # ── examen ─────────────────────────────────────────────────────────────────
 _NOTE_EXAM = {
-    'es': ('Un hallazgo sobre una página placebo es un falso positivo por '
-           'construcción. El sobre sellado (operador/señal/criterio) se '
-           'abre solo después de puntuar.'),
-    'en': ('Findings on placebo control pages are false positives by '
-           'construction. Sealed answers (operator/signal/criterion) open '
-           'only after scoring.'),
+    'es': ('Cada par compara la señal prevista antes y después del cambio. '
+           'Los errores de medición anulan las tasas globales. Los controles '
+           'son sintéticos y no estiman la precisión en webs reales.'),
+    'en': ('Each pair compares the expected signal before and after the edit. '
+           'Measurement failures suppress overall rates. Synthetic controls '
+           'do not estimate precision on real websites.'),
 }
+
+
+def _source(seed, index):
+    rng = random.Random(seed * 1000003 + 7 * index + 13)
+    return base_page(rng), rng
+
+
 def generate(seed=7, n=12):
     """Examen determinista: n mutantes (operadores al azar sobre páginas
     distintas por semilla) + placebos de control."""
@@ -316,8 +323,7 @@ def generate(seed=7, n=12):
     # semillas hijas por ENTEROS (no str): estables entre procesos y versiones
     mutants = []
     for i, op in enumerate(chosen):
-        prng = random.Random(seed * 1000003 + 7 * i + 13)
-        html = base_page(prng)
+        html, prng = _source(seed, i)
         html2, detail = op['apply'](html, prng)
         mutants.append({'id': f'm{seed}-{i}', 'html': html2,
                         'sealed': {'operator': op['op'], 'signal': op['signal'],
@@ -334,45 +340,71 @@ def generate(seed=7, n=12):
 
 
 def run_exam(seed=7, n=12, engine=None, lang='en'):
-    """Corre el examen contra un evaluador (por defecto, el propio motor) y
-    abre el sobre SOLO después de puntuar: kill rate + falsos positivos.
-    El evaluador externo puede firmar (html) o (html, lang=): el examen se
-    adapta a su firma — medir a otros es el punto del módulo."""
+    """Compare each mutation to its own unmodified source, plus held-out controls."""
     import inspect
-    eng = engine or audit_html
-    _takes_lang = 'lang' in inspect.signature(eng).parameters
+    eng = audit_html if engine is None else engine
+    takes_lang = 'lang' in inspect.signature(eng).parameters
+    failures = []
 
-    def _call(h):
-        return eng(h, lang='en') if _takes_lang else eng(h)
+    def measure(html, case_id):
+        try:
+            report = eng(html, lang=lang) if takes_lang else eng(html)
+            pages, error = completed_report_pages(report)
+            if error or len(pages) != 1:
+                raise ValueError
+            signals = set()
+            for item in pages[0]['findings']:
+                if not isinstance(item, dict) or not isinstance(item.get('signal'), str) or not item['signal'].strip():
+                    raise ValueError
+                if item.get('status') != 'rejected' and item.get('disprover_status') != 'rejected':
+                    signals.add(normalize_signal(item['signal']))
+            return signals
+        except Exception as exc:
+            failures.append({'id': case_id, 'reason': type(exc).__name__})
+            return None
+
     exam = generate(seed, n)
-    killed, missed, fps, per_op = [], [], [], {}
-    for m in exam['mutants']:
-        rep = _call(m['html'])
-        sigs = ({normalize_signal(h.get('signal', ''))
-                 for h in rep.get('findings', [])}
-                if isinstance(rep, dict) else set())
-        op = m['sealed']['operator']
-        per_op.setdefault(op, {'total': 0, 'killed': 0})
-        per_op[op]['total'] += 1
-        if m['sealed']['signal'] in sigs:
-            killed.append(m['id'])
-            per_op[op]['killed'] += 1
+    killed, missed, fps, per_op = 0, [], [], {}
+    conflicts = []
+    for index, mutant in enumerate(exam['mutants']):
+        key, answer = mutant['id'], mutant['sealed']
+        signal = answer['signal']
+        stats = per_op.setdefault(answer['operator'], {
+            'total': 0, 'measured': 0, 'killed': 0, 'missed': 0,
+            'control_hits': 0, 'failed_pairs': 0})
+        stats['total'] += 1
+        source, _ = _source(seed, index)
+        before = measure(source, key + '-before')
+        after = measure(mutant['html'], key)
+        if before is None or after is None:
+            stats['failed_pairs'] += 1
+            continue
+        stats['measured'] += 1
+        if signal in before:
+            stats['control_hits'] += 1
+            conflicts.append({'id': key, 'signal': signal})
+        if signal in after and signal not in before:
+            killed += 1
+            stats['killed'] += 1
         else:
-            missed.append({'id': m['id'], **m['sealed'], 'found_instead': sorted(sigs)})
-    for p in exam['control_pages']:
-        rep = _call(p['html'])
-        for h in (rep.get('findings', []) if isinstance(rep, dict) else []):
-            fps.append({'control_page': p['id'],
-                        'signal': normalize_signal(h.get('signal', ''))})
+            stats['missed'] += 1
+            missed.append({'id': key, **answer, 'found_instead': sorted(after),
+                           'present_before': signal in before})
+    controls_measured = 0
+    for page in exam['control_pages']:
+        signals = measure(page['html'], page['id'])
+        if signals is not None:
+            controls_measured += 1
+            fps.extend({'control_page': page['id'], 'signal': signal} for signal in sorted(signals))
     total = len(exam['mutants'])
     return {
         'mode': 'mutant-exam', 'seed': seed, 'mutants': total,
-        'control_pages': len(exam['control_pages']),
-        'killed': len(killed), 'missed': len(missed),
-        'missed_detail': missed,
-        'kill_rate': round(len(killed) / total, 4) if total else None,
-        'false_positives': fps,
-        'per_operator': per_op,
+        'control_pages': len(exam['control_pages']), 'controls_measured': controls_measured,
+        'pairs_measured': killed + len(missed), 'baseline_hits': conflicts,
+        'incomplete': bool(failures), 'measurement_errors': failures,
+        'killed': killed, 'missed': len(missed), 'missed_detail': missed,
+        'kill_rate': round(killed / total, 4) if total and not failures else None,
+        'false_positives': fps, 'per_operator': per_op,
         'note': _NOTE_EXAM['es' if lang == 'es' else 'en'],
     }
 
@@ -385,6 +417,8 @@ def main(argv):
     ap.add_argument('--out', help='directory: writes each page + answers.json '
                                   '(sealed log) for external examiners')
     a = ap.parse_args(argv)
+    if a.n < 0:
+        ap.error('--n must be non-negative')
     report = run_exam(a.seed, a.n, lang=a.lang)
     if a.out:
         exam = generate(a.seed, a.n)
@@ -393,13 +427,19 @@ def main(argv):
             with open(os.path.join(a.out, item['id'] + '.html'), 'w',
                       encoding='utf-8') as f:
                 f.write(item['html'])
+        pairs = []
+        for index, item in enumerate(exam['mutants']):
+            before = item['id'] + '-before.html'
+            with open(os.path.join(a.out, before), 'w', encoding='utf-8') as f:
+                f.write(_source(a.seed, index)[0])
+            pairs.append({'before': before, 'after': item['id'] + '.html'})
         with open(os.path.join(a.out, 'answers.json'), 'w', encoding='utf-8') as f:
-            json.dump({'seed': a.seed,
+            json.dump({'seed': a.seed, 'pairs': pairs,
                        'sealed': [dict(i['sealed'], id=i['id'])
                                   for i in exam['mutants']]}, f, indent=1)
         report['out'] = a.out
     print(json.dumps(report, ensure_ascii=False, indent=1))
-    return 0
+    return 1 if report['incomplete'] else 0
 
 
 if __name__ == '__main__':

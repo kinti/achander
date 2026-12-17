@@ -255,6 +255,25 @@ Aplica la corrección en `page.html` y repite la auditoría. El comando
 colores e indica los umbrales aplicables. Usa el navegador para comprobar
 texto sobre imágenes o degradados.
 
+### Localiza un control y comprueba un color translúcido
+
+```sh
+achander locate --file page.html --query "Pagar" --role button --lang es
+achander pair "#0008" "#ffffff" --lang es
+```
+
+El auditor y el localizador comparten etiquetas nativas, valores de botones
+y texto de campos ARIA. La búsqueda compara los nombres completos antes
+de acortar la vista previa. Si el HTML supera el límite, devuelve un error
+sin selector. El contraste usa sRGB de 8 bits, redondea los canales RGB
+fraccionarios y admite `transparent` y colores hexadecimales de cuatro cifras.
+Si el fondo es translúcido, se presupone una base blanca. Los componentes
+inválidos generan un error sin relación de contraste.
+
+Ejecuta `achander mutants --seed 572 --n 2160 --lang es` para comparar
+cada página con su versión modificada. Si falla una medición, la tasa queda
+sin calcular. Consulta el [banco sintético](bench/README.md#paired-name-challenge).
+
 ### Comprueba el contraste del texto sobre una foto
 
 Mide el contraste del texto blanco con los píxeles de la caja del titular.

@@ -1,4 +1,4 @@
-"""Small executable contracts for F01–F28. Run from any working directory."""
+"""Small executable contracts for F01–F39. Run from any working directory."""
 import subprocess
 import sys
 import tempfile
@@ -21,6 +21,22 @@ def signals(body):
 
 
 class EnginePrecision(unittest.TestCase):
+    def test_paired_names(self):
+        from bench.challenge import score, static
+        result = score(64, static)
+        self.assertEqual(result['exceptions'], [])
+        self.assertEqual(len(result['families']), 7)
+        for row in result['families'].values():
+            self.assertEqual(row, dict(tp=64, tn=64, fp=0, fn=0, unknown=0))
+        self.assertEqual(len(score(1, lambda *args: None)['exceptions']), 14)
+
+    def test_role_boundaries(self):
+        self.assertEqual(signals('<div role="checkbox"><b>Yes</b></div>'
+                                 '<div role="checkbox"><span inert>No</span></div>'
+                                 '<div role="textbox"><b>Value</b></div>')['field_label'], 2)
+        self.assertNotIn('field_label', signals(
+            '<div role="checkbox"><img alt="Yes" src="a.png"></div>'))
+
     def test_f28_trailing_slash(self):
         for tag in ('<input required value=/docs/>', '<input type=email value=/docs/>',
                     '<input type=email value=/docs/ />'):
@@ -28,6 +44,84 @@ class EnginePrecision(unittest.TestCase):
             self.assertIn('value=/docs/ ', result['fixed_html'])
             self.assertIn('data-a11yfx-err=', result['fixed_html'])
         self.assertIn('type="email" autocomplete=', autofix('<input type="email"/>')['fixed_html'])
+
+    def test_f29_native_button_names(self):
+        from a11y_toolkit.a11ylocate import locate
+        for markup in ('<label for=x>Pay</label><button id=x></button>',
+                       '<label>Pay<button></button></label>', '<input type=button value=Pay>',
+                       '<label for=x>Pay</label><input id=x type=button>',
+                       '<button id=x></button><label for=x>Pay</label>'):
+            self.assertNotIn('ctrl_name', signals(markup))
+            self.assertTrue(locate(markup, 'Pay', role='button')['found'], markup)
+        for markup in ('<button alt=Pay></button>', '<a href="/" alt=Pay></a>',
+                       '<label hidden for=x>Pay</label><button id=x></button>'):
+            self.assertIn('ctrl_name', signals(markup))
+            self.assertFalse(locate(markup, 'Pay')['found'])
+
+    def test_f29_label_order(self):
+        from a11y_toolkit.a11ylocate import locate
+        markup = ('<label for=x>Pay</label><label>by<button id=x><b>Skip</b></button></label>'
+                  '<label for=x>card</label>')
+        self.assertEqual(locate(markup, 'Pay by card')['confidence'], 'high')
+        self.assertFalse(locate(markup, 'Skip')['found'])
+        raw = '<label for=x>Name</label><input id=x><input id=x>'
+        self.assertEqual(locate(raw, 'Name')['count'], 1)
+
+    def test_f30_shared_reference_names(self):
+        from a11y_toolkit.a11ylocate import locate
+        for target in ('<span id=x role=img aria-label=Pay></span>',
+                       '<button id=x aria-label=Pay></button>'):
+            markup = '<button aria-labelledby=x></button>' + target
+            self.assertNotIn('ctrl_name', signals(markup))
+            self.assertEqual(locate(markup, 'Pay')['count'], 2)
+        markup = '<div role=checkbox>Terms</div><div role=checkbox></div>'
+        self.assertEqual(locate(markup, 'Terms')['count'], 1)
+        self.assertEqual(signals(markup)['field_label'], 1)
+        self.assertFalse(locate('<div role=textbox>Terms</div>', 'Terms')['found'])
+
+    def test_f31_complete_locator(self):
+        from a11y_toolkit.a11ylocate import locate, MAX_HTML
+        prefix = 'x' * 120
+        markup = ''.join(f'<button>{prefix}{suffix}</button>' for suffix in ('A', 'B'))
+        result = locate(markup, prefix + 'B')
+        self.assertEqual(result['selector'], 'button:nth-of-type(2)')
+        self.assertEqual(result['confidence'], 'high')
+        self.assertEqual(len(result['matches'][0]['name']), 120)
+        self.assertTrue(locate(markup, prefix)['ambiguous'])
+        button = '<button>Pay</button>'
+        result = locate(button + ' ' * MAX_HTML + button, 'Pay', lang='es')
+        self.assertIn('error', result)
+        self.assertIsNone(result['selector'])
+        result = locate(button * 100, 'Pay')
+        self.assertEqual((result['count'], len(result['matches'])), (100, 10))
+
+    def test_f32_transparency(self):
+        from a11y_toolkit.contrast import pair, parse_color, suggest
+        for color in ('transparent', '#0000', 'rgb(0 0 0 / 0%)'):
+            self.assertEqual(pair(color, 'white', False)['ratio'], 1)
+        self.assertEqual(parse_color('#abcd'), parse_color('#aabbccdd'))
+        self.assertEqual(suggest(parse_color('white'), parse_color('#0000')),
+                         pair('white', '#0000')['aa_suggestion'])
+        self.assertEqual(pair('rgb(50% 50% 50%)', 'white')['text'], '#808080')
+        result = pair('rgb(118.9 118.9 118.9)', 'white')
+        self.assertEqual(result['text'], '#777777')
+        self.assertFalse(result['verdicts'][0]['passes'])
+
+    def test_f33_invalid_color_is_not_a_measurement(self):
+        from a11y_toolkit.contrast import pair, parse_color
+        for color in ('rgb(0 0 0 / )', 'rgba(0 0 0 / NaN)', 'rgb(1 2 3 4 5)',
+                      'rgb(1,,2,3)', 'rgb(1 2 3 1)', 'rgb(0,0,0 / 1)',
+                      'hsl(0 0% 50% / 10%%)', 'hsl(inf 0% 0%)', 'rgb(1e500 0 0)', None):
+            self.assertIsNone(parse_color(color), color)
+            self.assertIn('error', pair(color, 'white'))
+
+    def test_f34_image_lookup(self):
+        from a11y_toolkit.contrast import sample_rgb, parse_color, ratio
+        color = parse_color('#555555')
+        for channel in range(256):
+            data = bytes([channel] * 3)
+            expected = ratio(color, dict(zip('rgb', data)))
+            self.assertEqual(sample_rgb(1, 1, data, color)['worst_ratio'], round(expected, 2))
 
     def test_f23_no_unreported_form_mutation(self):
         for body in ('<input>', '<input disabled required>', '<input type=hidden required>',

@@ -59,6 +59,36 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F26 | Two titles produce identical fix descriptions but different HTML | Replay could claim success | Require the corrected HTML digest, fix count, applied and declined lists in version 2. On mismatch return no corrected copy. |
 | F27 | CRLF source changes to LF | The CLI normalized line endings and accepted stale results | Read strict UTF-8 preserving line endings. A stale input exits 2 and leaves the output untouched. |
 | F28 | A bare value ends in a slash, such as value=/docs/ | Appending attributes could truncate the value | Remove a slash only when the attribute scanner leaves it outside the value. |
+| F29 | Empty buttons with native labels, or a button with only alt | False alarms and missed unnamed buttons | Resolve labels in document order. Exclude the wrapped button subtree from label text. Reserve alt on controls for areas. Index button input values. |
+| F30 | An ARIA checkbox with direct text or a reference to a named graphic | Audit and lookup could disagree | Reuse parser identities and one-hop reference text. Do not treat textbox content as a name. |
+| F31 | Names share 120 characters, or a duplicate occurs after the size cap | The locator compared truncated names or could return a false unique match | Match full names once, return at most ten 120-character previews and refuse oversized input. |
+| F32 | Transparent backgrounds or fractional RGB channels | Suggestions could disagree with pair results and truncation could change AA | Composite backgrounds over white before suggesting. Quantize RGB channels to the nearest byte before measurement. |
+| F33 | Empty alpha, extra components or nonfinite numbers | Malformed colors could produce a passing ratio | Reject unsupported syntax with an error and no ratio. |
+| F34 | Repeated pixel conversions | Three transfer calculations per pixel | Reuse all 256 channel conversions. Check every gray byte against the scalar ratio. |
+| F35 | Button text inside inert or aria-hidden with a false override below it | Missed unnamed buttons | Require ctrl_name. Keep visible sibling text eligible. |
+| F36 | A labelled role=img inside a button or a referenced wrapper | Spurious ctrl_name | Include its visible aria-label in content. Test both reference orders. |
+| F37 | Nested checkbox text and image alternatives | Spurious field_label | Collect visible descendants per open field. Textboxes still require a label. |
+| F38 | Every signal predicted on every page, or evaluator unavailable | Perfect detection or apparently clean controls | Require absent then present. Suppress the aggregate rate on incomplete reports. |
+| F39 | Four identical alternatives on distinct generated figures | Controls triggered alt_quality | Keep the real rule. Replace only fourth and later repetitions in generated pages. |
+
+### Interpreting name and contrast results
+
+The locator compares complete normalized names and prefers exact matches.
+An ambiguous result has no selector. For oversized HTML, CLI exit 1 and
+the error field mean the document was not searched. Direct references can
+use aria-label on native buttons, images, inputs, selects, textareas and
+explicit image, button or link roles. This is a static approximation.
+
+The color parser supports literal RGB and HSL, hex including #RGBA and
+named colors. Resolve custom properties and calculated values in a browser.
+Use the actual opaque backdrop where possible. The white base for a
+translucent background is an assumption. Inspect the reported 8-bit colors
+before interpreting results near a threshold.
+
+For repeatable timing, measure four runs and discard the first. Call
+`locate('<button>Buy</button>' * 4000, 'Buy')` and independently call
+`sample_rgb(512, 512, bytes(range(256)) * 3072, parse_color('#555'), sample=1)`.
+Compare median times and full sorted JSON on the same interpreter.
 
 ### Reviewing patch records
 
@@ -199,3 +229,13 @@ identical baselines and default severity settings when comparing decisions.
 - [HTML label associations](https://html.spec.whatwg.org/multipage/forms.html#the-label-element)
 - [HTML radio button groups](https://html.spec.whatwg.org/multipage/input.html#radio-button-state-(type=radio))
 - [Accessible Name and Description Computation 1.2, text equivalent computation](https://www.w3.org/TR/accname-1.2/#computation-steps)
+
+
+### Replaying F35–F39
+
+Run `python3 tests/test_engine_precision.py` for F35–F37 and
+`python3 tests/test_mutants.py` for F38–F39. The latter exercises rejected
+findings, malformed responses, an exception on the control alone and the
+exported answer log. See the [benchmark protocol](../bench/README.md#paired-name-challenge)
+for denominators and boundaries. Recheck named graphic descendants with a
+browser when CSS, shadow trees or script updates affect visibility.

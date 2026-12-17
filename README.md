@@ -242,6 +242,24 @@ Apply the remediation in `page.html`, then repeat the audit. For text contrast,
 `achander pair "#767676" "#ffffff"` measures the color pair and reports the
 thresholds. Use a rendered check for text over images and gradients.
 
+### Find a control and check a translucent color
+
+```sh
+achander locate --file page.html --query "Pay" --role button
+achander pair "#0008" "#ffffff"
+```
+
+Audit and lookup share native labels, button values and ARIA field content.
+Lookup compares complete names before shortening previews. Oversized HTML
+returns an error without a selector. Contrast uses 8-bit sRGB, rounds
+fractional RGB channels and accepts `transparent` and four-digit hex.
+A translucent background assumes white underneath. Invalid components
+return an error without a ratio.
+
+Run `achander mutants --seed 572 --n 2160` to check detection against paired
+pages. An incomplete measurement leaves the rate unset. See the
+[synthetic benchmark](bench/README.md#paired-name-challenge).
+
 ### Check text contrast over a photo
 
 Measure white text against the pixels in its headline box. `worst_zone`

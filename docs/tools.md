@@ -84,7 +84,7 @@ DOCX accessibility screening — the other half of enterprise paperwork. Zero-de
 
 <sub>read-only · network</sub>
 
-Find an element by its accessible name and get its deterministic route selector (the same tag:nth-of-type identity annotate() uses): controls, headings, images with alt, iframes with title, fields with an explicit name. High confidence only on exact unique matches; when several elements share the name it refuses to pick one and returns the full candidate list (ambiguous) — a match is never invented. Feeds agents that edit code by selector and panel deep-links.
+Find an element by its accessible name and get its deterministic route selector (the same tag:nth-of-type identity annotate() uses): controls, headings, images with alt, iframes with title, fields with an explicit name. High confidence only on exact unique matches; when several elements share the name it refuses to pick one — returns the total and up to ten previews. Compares full names before shortening previews. Oversized HTML returns an error without a selector.
 
 
 **Arguments**
@@ -95,7 +95,7 @@ Find an element by its accessible name and get its deterministic route selector 
 
 - `role`: filter by role: button, link, textbox, checkbox, radio, combobox, heading, h1-h6, image….
 
-- `multiple`: list every exact match instead of refusing (default false).
+- `multiple`: allow multiple exact matches with up to ten previews (default false).
 
 - `lang` — one of ['es', 'en']: output language (en default).
 
@@ -170,7 +170,7 @@ Build a11y-patches/2 with source and corrected HTML SHA-256 digests. Verify by r
 
 <sub>read-only</sub>
 
-Exact WCAG contrast ratio for a color pair: per-criterion verdicts 1.4.3 (AA), 1.4.6 (AAA), 1.4.11 (non-text). Accepts #hex, rgb(), hsl(), CSS color names; rgba/hsl with alpha is composited over the background. If AA fails, suggests the nearest passing color. — For flat pairs; text over images needs a11y_contrast_image. Returns JSON: {text, background, ratio, verdicts [{criterion, level, threshold, passes}], aa_suggestion?}.
+WCAG contrast for an 8-bit sRGB pair: per-criterion verdicts 1.4.3 (AA), 1.4.6 (AAA), 1.4.11 (non-text). Accepts #hex, rgb(), hsl(), transparent and CSS names. Alpha backgrounds use a white base. For a custom threshold — use a11y_suggest_color. — For flat pairs; text over images needs a11y_contrast_image. Returns JSON: {text, background, ratio, verdicts [{criterion, level, threshold, passes}], aa_suggestion?}.
 
 
 **Arguments**

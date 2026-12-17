@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.71.0'
+VERSION = '5.72.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -162,14 +162,13 @@ TOOLS = [
                         'controls, headings, images with alt, iframes with title, fields '
                         'with an explicit name. High confidence only on exact unique '
                         'matches; when several elements share the name it refuses to pick '
-                        'one and returns the full candidate list (ambiguous) — a match is '
-                        'never invented. Feeds agents that edit code by selector and '
-                        'panel deep-links.'),
+                        'one — returns the total and up to ten previews. Compares full names '
+                        'before shortening previews. Oversized HTML returns an error without a selector.'),
         'inputSchema': {'type': 'object', 'properties': {
             'html': {'type': 'string', 'description': 'raw HTML to search'},
             'query': {'type': 'string', 'description': 'accessible name to find (e.g. "Submit")'},
             'role': {'type': 'string', 'description': 'filter by role: button, link, textbox, checkbox, radio, combobox, heading, h1-h6, image…'},
-            'multiple': {'type': 'boolean', 'description': 'list every exact match instead of refusing (default false)'},
+            'multiple': {'type': 'boolean', 'description': 'allow multiple exact matches with up to ten previews (default false)'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
         }, 'required': ['html', 'query']},
     },
@@ -212,10 +211,10 @@ TOOLS = [
     },
     {
         'name': 'a11y_contrast_pair',
-        'description': ('Exact WCAG contrast ratio for a color pair: per-criterion verdicts '
+        'description': ('WCAG contrast for an 8-bit sRGB pair: per-criterion verdicts '
                         '1.4.3 (AA), 1.4.6 (AAA), 1.4.11 (non-text). Accepts #hex, rgb(), '
-                        'hsl(), CSS color names; rgba/hsl with alpha is composited over the '
-                        'background. If AA fails, suggests the nearest passing color.'),
+                        'hsl(), transparent and CSS names. Alpha backgrounds use a white base. '
+                        'For a custom threshold — use a11y_suggest_color.'),
         'inputSchema': {'type': 'object', 'properties': {
             'fg': {'type': 'string'}, 'bg': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},

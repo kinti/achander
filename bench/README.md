@@ -128,3 +128,60 @@ In a separate CPython 3.12 run with 3,200 wrappers and 400 explicit
 `listitem` roles, the parent-linked ARIA check reduced peak Python
 allocations from 81.07 MiB to 2.58 MiB. A role after the first 400 is now
 checked as well.
+
+## Paired name challenge
+
+Run from the checkout root with Python 3.9 or later.
+
+```sh
+python3 bench/challenge.py
+python3 bench/challenge.py --axe --variants 4
+python3 -m a11y_toolkit.a11y mutants --seed 572 --n 2160 --lang es
+python3 -m a11y_toolkit.a11y mutants --seed 572 --n 18 --out /tmp/achander-exam
+```
+
+The first command scores one expected signal per page. Each family has 64
+pairs across four languages, wrapper depths 0–7 and two markup patterns.
+Reference order changes with the markup pattern. Other warnings are outside
+the score. The cases deliberately stress known defects and share templates.
+The 896 evaluations do not estimate accuracy on independent websites.
+
+| Expected issue | Static signal | Optional axe-core rule |
+| --- | --- | --- |
+| Button with inert text, inherited hiding, a graphic or a reference | ctrl_name | button-name |
+| Checkbox with nested text or a graphic | field_label | aria-toggle-field-name |
+| Native input without a label | field_label | label |
+
+On 2026-12-17 the local pre-change snapshot with F01–F34 gave 256 false
+positives and 128 false negatives. After F35–F37 the same cases gave 448
+true positives, 448 true negatives and zero unknowns. Each exception records
+family, zero-based variant, expected defect boolean and reason. Recreate it
+with `cases(64)` in `bench/challenge.py`. Exit 1 means missing evidence,
+2 means measured disagreement and 0 means all requested checks matched.
+
+The optional comparison requires Playwright, Chromium and a local axe-core
+bundle available to `bench/browser.py` (for example via `A11Y_AXE_JS`).
+It uses the same HTML and requires an explicit pass or violation on
+`#target`. Inapplicable, incomplete and ambiguous results stay unknown.
+Chromium could not start in this run. No comparative result was obtained.
+Keyboard navigation, focus, shadow DOM and live form changes require the
+separate rendered suites.
+
+### Mutation protocol
+
+Seed 572 exercised 18 operators across 13 criteria, 120 pairs per operator.
+In each language run (en and es), 2,160 expected signals appeared only after
+the edit, with zero baseline hits and zero findings on 360 extra controls.
+That is 4,680 page evaluations per run. Both languages reuse the same pages.
+Three original controls (176, 178, 288) repeated a description four times.
+The generator now avoids those repetitions without drawing more random values.
+
+Keep the generator revision with the seed. Export into an empty directory.
+Use the before and after filenames in `answers.json` under `pairs` in the
+same order as `sealed`. Keep that file away from the evaluator. The log
+contains answers in plain text. Extra controls use filenames starting with p.
+A paired hit requires the expected signal to be absent before and present
+after. This is page-level matching, so inspect the target manually if another
+element could trigger that signal. Review `false_positives` for generator
+errors too. The mutants CLI exits 1 on incomplete measurement. For a strict
+gate also require a positive pair count, zero misses and empty control hits.
