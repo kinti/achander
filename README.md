@@ -342,7 +342,15 @@ achander audit --file page.html
 achander fix --file page.html -o proposed.html
 achander audit --file proposed.html
 achander guard --file page.html
+achander patches --file page.html -o changes.json --fixed review.html
+achander patches --file page.html --verify changes.json --fixed replay.html
 ```
+
+The form fixer preserves existing descriptions and follows explicit form
+owners. Patch records now include the SHA-256 of the corrected HTML. Check
+`verification_scope` before using the output. Legacy records verify the fix
+list only. A stale source exits 2, a mismatch exits 1 and neither writes a copy.
+Use a trusted record for comparison.
 
 The audit checks label targets, radio ownership and names derived from referenced
 text and images. Orphan totals include cases beyond the displayed examples.

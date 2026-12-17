@@ -1,4 +1,4 @@
-"""Small executable contracts for F01–F22. Run from any working directory."""
+"""Small executable contracts for F01–F28. Run from any working directory."""
 import subprocess
 import sys
 import tempfile
@@ -21,6 +21,83 @@ def signals(body):
 
 
 class EnginePrecision(unittest.TestCase):
+    def test_f28_trailing_slash(self):
+        for tag in ('<input required value=/docs/>', '<input type=email value=/docs/>',
+                    '<input type=email value=/docs/ />'):
+            result = autofix('<form>' + tag + '</form>')
+            self.assertIn('value=/docs/ ', result['fixed_html'])
+            self.assertIn('data-a11yfx-err=', result['fixed_html'])
+        self.assertIn('type="email" autocomplete=', autofix('<input type="email"/>')['fixed_html'])
+
+    def test_f23_no_unreported_form_mutation(self):
+        for body in ('<input>', '<input disabled required>', '<input type=hidden required>',
+                     '<input readonly required>', '<input data-required=false>',
+                     '<input aria-required=true>', '<select><option>required</option></select>',
+                     '<textarea>required</textarea>', '<input placeholder="min=3">'):
+            raw = '<form>' + body + '</form>'
+            result = autofix(raw)
+            self.assertEqual(result['fixed_html'], raw)
+            self.assertFalse(result['applied'])
+        raw = '<template><form><input type=email required></form></template>'
+        self.assertEqual(autofix(raw)['fixed_html'], raw)
+
+    def test_f24_preserve_descriptions(self):
+        for attrs in ('aria-describedby=hint', "ARIA-DESCRIBEDBY = 'hint'", 'aria-describedby="hint"'):
+            raw = '<form><input required data-aria-describedby="keep" ' + attrs + '></form>'
+            fixed = autofix(raw)['fixed_html']
+            field = fixed.split('>', 1)[1].split('>', 1)[0].lower()
+            self.assertEqual(field.count(' aria-describedby='), 1)
+            self.assertIn('data-aria-describedby="keep"', field)
+            self.assertIn('aria-describedby="hint a11yfx-e-1-1"', field)
+            self.assertEqual(autofix(fixed)['fixed_html'], fixed)
+
+    def test_f25_form_owner_and_external_field(self):
+        field = '<input form=target required>'
+        target = '<form id=target></form>'
+        for raw in (field + target, target + field, '<form>' + field + '</form>' + target):
+            fixed = autofix(raw)['fixed_html']
+            self.assertIn('<form id=target data-a11yfx>', fixed)
+            self.assertNotIn('<form data-a11yfx>', fixed)
+            self.assertIn('data-a11yfx-err=', fixed)
+        for raw in (field + target * 2, field + '<form id=target novalidate></form>',
+                    '<form>' + field + '</form>'):
+            self.assertEqual(autofix(raw)['fixed_html'], raw)
+        self.assertIn('data-a11yfx-err=', autofix('<form><input type=email></form>')['fixed_html'])
+
+    def test_f26_exact_patch_replay(self):
+        from a11y_toolkit.a11ypatches import build, apply_patches
+        html = '<title></title><img src=x>'
+        record = build(html, title='First')['patch_set']
+        self.assertEqual(apply_patches(html, record)['verification_scope'], 'fixed_html')
+        for change in (dict(params=dict(record['params'], title='Other')), dict(params=['bad']),
+                       dict(params=None), dict(count=True), dict(count=9), dict(not_applied=[]),
+                       dict(fixed_sha256='0' * 64), dict(format='a11y-patches/1')):
+            result = apply_patches(html, dict(record, **change))
+            self.assertEqual(result['status'], 'mismatch', change)
+            self.assertNotIn('fixed_html', result)
+        legacy = dict(record, format='a11y-patches/1')
+        del legacy['fixed_sha256']
+        self.assertEqual(apply_patches(html, legacy)['verification_scope'], 'fixes')
+
+    def test_f27_patch_cli(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst, record = [Path(tmp) / name for name in ('in.html', 'out.html', 'set.json')]
+            root = Path(__file__).resolve().parents[1]
+            command = [sys.executable, '-m', 'a11y_toolkit.a11y', 'patches', '--file', str(src),
+                       '--fixed', str(dst), '--lang', 'es']
+            src.write_bytes(b'<html lang="es">\r\n</html>')
+            subprocess.run(command + ['-o', str(record)], cwd=root, capture_output=True, check=True)
+            self.assertEqual(dst.read_bytes(), src.read_bytes())
+            dst.write_bytes(b'keep')
+            src.write_bytes(b'<html lang="es">\n</html>')
+            result = subprocess.run(command + ['--verify', str(record)], cwd=root, capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(result.stdout)['status'], 'stale')
+            src.write_bytes(b'\xff')
+            self.assertEqual(subprocess.run(command, cwd=root, capture_output=True).returncode, 1)
+            self.assertEqual(dst.read_bytes(), b'keep')
+
     def test_f17_label_content(self):
         for wrapper, field in (('<label>{}<input></label>', ''),
                                ('<label for=x>{}</label>', '<input id=x>')):

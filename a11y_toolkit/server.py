@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.70.0'
+VERSION = '5.71.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -175,18 +175,15 @@ TOOLS = [
     },
     {
         'name': 'a11y_patches',
-        'description': ('Sealed patch-set of the deterministic safe fixes: build runs '
-                        'a11y_autofix once and records WHICH fixes were applied to WHICH '
-                        'page (SHA-256-keyed, format a11y-patches/1, engine version '
-                        'stamped); verify re-checks a set against a page — the same page '
-                        'must reproduce the same fixes, a different page is stale (sets '
-                        'never blind-apply). The artifact an agent or CI applies upstream: '
-                        'fixing the original web is the client job, the engine hands over '
-                        'the evidence.'),
+        'description': ('Build a11y-patches/2 with source and corrected HTML SHA-256 digests. '
+                        'Verify by replaying the recorded parameters against the supplied HTML. '
+                        'A different source is stale. Legacy /1 verifies only the fix list. '
+                        'Compare against a trusted record. The digests do not authenticate authorship. '
+                        'For a corrected copy alone — use a11y_autofix.'),
         'inputSchema': {'type': 'object', 'properties': {
             'html': {'type': 'string', 'description': 'raw HTML'},
             'action': {'type': 'string', 'enum': ['build', 'verify'], 'description': 'build: run autofix and seal the record (default); verify: check patch_set against this html'},
-            'patch_set': {'type': 'object', 'description': 'a11y-patches/1 artifact (verify only)'},
+            'patch_set': {'type': 'object', 'description': 'a11y-patches/2 or legacy /1 artifact (verify only)'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
             'title': {'type': 'string', 'description': 'title for the fixed copy (build only)'},
         }, 'required': ['html']},

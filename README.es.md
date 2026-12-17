@@ -359,7 +359,16 @@ achander audit --file page.html --lang es
 achander fix --file page.html --lang es -o propuesta.html
 achander audit --file propuesta.html --lang es
 achander guard --file page.html --lang es
+achander patches --file page.html --lang es -o cambios.json --fixed revision.html
+achander patches --file page.html --lang es --verify cambios.json --fixed copia.html
 ```
+
+El corrector conserva las descripciones y respeta el formulario al que pertenece
+cada campo. Los registros nuevos incluyen el SHA-256 del HTML corregido.
+Comprueba `verification_scope` antes de usar la copia. Los registros antiguos
+solo permiten comprobar la lista de arreglos. Si cambia el original, el comando
+sale con código 2. Si falla la reproducción, sale con 1. En ambos casos deja
+intacta la salida. Usa un registro de confianza para comparar.
 
 La auditoría comprueba la asociación de etiquetas, el formulario de cada botón
 de opción y los nombres derivados de texto e imágenes referenciados. El total

@@ -31,7 +31,7 @@ HTML_OTHER = '<html lang="es"><head><title>Otra</title></head><body><p>Distinta<
 # ── build: the sealed record matches the run ────────────────────────────────
 b = build(HTML_BAD)
 ps = b['patch_set']
-check('format sealed as a11y-patches/1', ps['format'] == FORMAT)
+check('format sealed as a11y-patches/2', ps['format'] == FORMAT)
 check('source sha present and 64-hex', len(ps['source_sha256']) == 64
       and all(c in '0123456789abcdef' for c in ps['source_sha256']))
 check('engine version stamped', bool(ps['engine_version']))
@@ -81,7 +81,7 @@ en = json.load(open(os.path.join(os.path.dirname(os.path.dirname(
 es = json.load(open(os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), 'a11y_toolkit', 'locales', 'es.json'),
     encoding='utf-8'))['patches']
-check('patches es/en key parity', set(en) == set(es) and len(en) == 4)
+check('patches es/en key parity', set(en) == set(es) and len(en) == 5)
 
 # ── hostile HTML never crashes ──────────────────────────────────────────────
 ok = True
@@ -120,6 +120,8 @@ check('tampered params → mismatch', apply_patches(HTML_FORM, ps_p)['status'] =
 # pre-params sets (old format) verify with the build defaults
 ps_old = dict(psf)
 del ps_old['params']
+ps_old['format'] = 'a11y-patches/1'
+del ps_old['fixed_sha256']
 check('old set without params verifies with build defaults',
       apply_patches(HTML_FORM, ps_old)['status'] == 'reproduced')
 

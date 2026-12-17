@@ -955,10 +955,11 @@
   "loc_partial_ambiguous": "{n} coincidencias parciales, ninguna exacta para \"{q}\": inspecciona matches[]."
  },
  "patches": {
-  "pat_bad_format": "No es un artefacto a11y-patches/1: la verificación se niega a juzgarlo.",
+  "pat_bad_format": "Registro de parches no válido o incompatible.",
   "pat_stale": "Esta página no es la que generó el patch-set (SHA-256 distinto): el set se invalida solo y no se aplica nada.",
-  "pat_mismatch": "La misma página ya no produce los mismos arreglos (drift del motor o set manipulado): no se aplica nada; compara reproduced[] con recorded[].",
-  "pat_reproduced": "Cada arreglo del set se reprodujo exacto en esta página: se devuelve el HTML arreglado para revisión."
+  "pat_mismatch": "La repetición no coincide con el registro. No se devuelve HTML corregido.",
+  "pat_legacy": "Registro antiguo. Solo se comprobó la lista de arreglos. Falta la huella del HTML corregido original.",
+  "pat_reproduced": "Los arreglos y el HTML corregido coinciden con el registro."
  },
  "journeyrec": {
   "bad_format": "No es un registro a11y-journey/1: la verificación se niega a juzgarlo."

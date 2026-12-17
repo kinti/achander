@@ -17,15 +17,10 @@ The honesty rules, same as everywhere:
   - Fixes that autofix declined to apply travel in the set too (`not_applied`),
     so the record matches the run.
 
-Artifact (format a11y-patches/1):
-  {'format': 'a11y-patches/1', 'source_sha256': str, 'engine_version': str,
-   'created_at': iso8601, 'params': {lang, title, form_errors}, 'count': int,
-   'fixes': [{signal, fix}, ...], 'not_applied': [{signal, criterion, ...}]}
-
-`params` are SEALED in the set: `verify` repeats the autofix with exactly the
-arguments of the build (an older set without `params` verifies with the build
-defaults). Without them, every set carrying the form-error layer verified as
-`mismatch` — the replay silently dropped lang/title/form_errors.
+New a11y-patches/2 records include fixed_sha256 for the exact UTF-8 output.
+The source and output digests support comparison against a trusted record.
+They do not authenticate the publisher. Legacy /1 records verify only the
+fix list, using build defaults if params are absent.
 
 CLI:
   a11ytoolkit patches --file page.html -o patches.json          # build
@@ -41,7 +36,8 @@ import sys
 from .a11yfix import autofix as _autofix
 from . import a11yi18n
 
-FORMAT = 'a11y-patches/1'
+FORMAT = 'a11y-patches/2'
+LEGACY_FORMAT = 'a11y-patches/1'
 
 T = a11yi18n.pair('patches')
 
@@ -65,6 +61,7 @@ def build(html_text, lang=None, title=None, form_errors=True):
         return {'error': res['error']}
     patch_set = {
         'format': FORMAT,
+        'fixed_sha256': _sha(res['fixed_html']),
         'source_sha256': _sha(html_text),
         'engine_version': VERSION,
         'created_at': datetime.datetime.now(
@@ -86,28 +83,38 @@ def apply_patches(html_text, patch_set, lang='en'):
     the page is not the one the set was built from (sha mismatch) — the set
     invalidates itself rather than blind-applying. `mismatch` means the same
     page no longer produces the same fixes (engine drift or tampered set)."""
-    if not isinstance(patch_set, dict) or patch_set.get('format') != FORMAT:
+    if not isinstance(patch_set, dict) or patch_set.get('format') not in (FORMAT, LEGACY_FORMAT):
         return {'status': 'mismatch', 'note': _t(lang, 'pat_bad_format')}
     sha = _sha(html_text)
     if sha != patch_set.get('source_sha256'):
         return {'status': 'stale', 'source_sha256': sha,
                 'expected_sha256': patch_set.get('source_sha256'),
                 'note': _t(lang, 'pat_stale')}
-    # replay with the SEALED build params (build defaults for pre-params sets):
-    # re-running with different arguments invents a mismatch that is not there
-    params = patch_set.get('params') or {}
+    legacy = patch_set['format'] == LEGACY_FORMAT
+    params = patch_set.get('params', {} if legacy else None)
+    if (not isinstance(params, dict)
+            or (not legacy and set(params) != {'lang', 'title', 'form_errors'})
+            or (legacy and 'fixed_sha256' in patch_set)
+            or any(params.get(k) is not None and not isinstance(params[k], str)
+                   for k in ('lang', 'title'))
+            or type(params.get('form_errors', True)) is not bool):
+        return {'status': 'mismatch', 'note': _t(lang, 'pat_bad_format')}
     res = _autofix(html_text,
                    lang=params.get('lang'),
                    title=params.get('title'),
                    form_errors=params.get('form_errors', True))
-    if res['applied'] != patch_set.get('fixes'):
+    if (res.get('error') or res['applied'] != patch_set.get('fixes')
+            or type(patch_set.get('count')) is not int or patch_set['count'] != len(res['applied'])
+            or (not legacy and (patch_set.get('fixed_sha256') != _sha(res['fixed_html'])
+                                or patch_set.get('not_applied') != res['not_applied']))):
         return {'status': 'mismatch', 'source_sha256': sha,
                 'reproduced': res['applied'],
                 'recorded': patch_set.get('fixes'),
                 'note': _t(lang, 'pat_mismatch')}
     return {'status': 'reproduced', 'source_sha256': sha,
             'count': len(res['applied']), 'fixed_html': res['fixed_html'],
-            'note': _t(lang, 'pat_reproduced')}
+            'verification_scope': 'fixes' if legacy else 'fixed_html',
+            'note': _t(lang, 'pat_legacy' if legacy else 'pat_reproduced')}
 
 
 def main(argv):
@@ -126,30 +133,31 @@ def main(argv):
     if not path:
         ap.error('an HTML file is required (positional or --file)')
     try:
-        html_text = open(path, encoding='utf-8', errors='replace').read()
-    except OSError as e:
+        with open(path, encoding='utf-8', newline='') as source:
+            html_text = source.read()
+    except (OSError, UnicodeDecodeError) as e:
         print(json.dumps({'error': f'could not read {path}: {e}'}))
         return 1
     if a.verify:
         try:
             patch_set = json.load(open(a.verify, encoding='utf-8'))
-        except OSError as e:
+        except (OSError, UnicodeDecodeError) as e:
             print(json.dumps({'error': f'could not read {a.verify}: {e}'}))
             return 1
         except json.JSONDecodeError as e:
             print(json.dumps({'error': f'invalid JSON in {a.verify}: {e}'}))
             return 1
-        res = apply_patches(html_text, patch_set)
+        res = apply_patches(html_text, patch_set, lang=a.lang)
         # JSON SIEMPRE válido: el fixed_html completo no se imprime (una
         # salida cortada a [:2000] partía escapes y dejaba JSON roto) —
         # quien quiera la copia arreglada usa --fixed
         out = {k: v for k, v in res.items() if k != 'fixed_html'}
         print(json.dumps(out, ensure_ascii=False, indent=1))
         if a.fixed_out and res.get('status') == 'reproduced':
-            with open(a.fixed_out, 'w', encoding='utf-8') as f:
+            with open(a.fixed_out, 'w', encoding='utf-8', newline='') as f:
                 f.write(res['fixed_html'])
-        return 0 if res['status'] in ('reproduced', 'stale') else 1
-    res = build(html_text)
+        return {'reproduced': 0, 'mismatch': 1, 'stale': 2}[res['status']]
+    res = build(html_text, lang=a.lang)
     if res.get('error'):
         # la auditoría que alimenta `not_applied` falló: nada se sella
         print(json.dumps(res, ensure_ascii=False, indent=1))
@@ -164,7 +172,7 @@ def main(argv):
     else:
         print(payload)
     if a.fixed_out:
-        with open(a.fixed_out, 'w', encoding='utf-8') as f:
+        with open(a.fixed_out, 'w', encoding='utf-8', newline='') as f:
             f.write(res['fixed_html'])
     return 0
 

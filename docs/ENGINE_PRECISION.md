@@ -53,6 +53,31 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F20 | Malformed scale, ambiguous value or multiple viewport metas | Numeric conversion could throw or a fix could leave zoom blocked | Re-audit the proposed viewport edit. Leave the source untouched by this edit if a zoom signal remains. |
 | F21 | Nested language declarations, including malformed closing order | Every text node walked the entire ancestry | Track language owners by frame identity. Restore the outer owner when closing frames. |
 | F22 | Input contains both zoom restrictions | The rendered path emitted only one finding | Both paths use the last active viewport and the same restriction checks. Test the Python interpretation separately from browser extraction. |
+| F23 | A form has no active validation constraints | The fixer changed the form without recording a fix | Leave the form unchanged. Ignore data attributes, option text, disabled fields, hidden inputs and template contents. |
+| F24 | Existing descriptions use single quotes, uppercase or bare IDs | Duplicate aria-describedby could hide the error message | Emit a single attribute with the old references followed by the new message ID. Preserve unrelated attributes. |
+| F25 | A field explicitly belongs to a different form or points forward | The error message followed containment | Resolve the explicit owner first. Skip missing or duplicate explicit targets and forms with novalidate. Count only forms receiving fields. |
+| F26 | Two titles produce identical fix descriptions but different HTML | Replay could claim success | Require the corrected HTML digest, fix count, applied and declined lists in version 2. On mismatch return no corrected copy. |
+| F27 | CRLF source changes to LF | The CLI normalized line endings and accepted stale results | Read strict UTF-8 preserving line endings. A stale input exits 2 and leaves the output untouched. |
+| F28 | A bare value ends in a slash, such as value=/docs/ | Appending attributes could truncate the value | Remove a slash only when the attribute scanner leaves it outside the value. |
+
+### Reviewing patch records
+
+Use `achander patches --file page.html -o changes.json --fixed review.html`.
+Keep the source and record separately. Run
+`achander patches --file page.html --verify changes.json --fixed replay.html`
+and check the status before consuming any existing output file.
+
+- Exit 0 means replay succeeded. Check `verification_scope`. Version 2 uses
+  `fixed_html` and compares SHA-256 over the UTF-8 corrected copy. Legacy
+  version 1 uses `fixes` and cannot attest to the original output bytes.
+- Exit 1 covers a mismatch or processing error. Exit 2 with JSON status
+  `stale` means the source digest changed. Argument errors can also exit 2.
+- These hashes are comparisons against a trusted record. They cannot detect
+  replacement of both a record and its digests. No signer identity is verified.
+- The form fixer targets ordinary native controls in complete forms. Inspect
+  custom validation, dynamically associated fields and disabled fieldsets
+  in a browser. Check both invalid submission and clearing the message after
+  editing an external field. The script respects submitters with formnovalidate.
 
 ### Reproducing the language benchmark
 

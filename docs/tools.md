@@ -151,7 +151,7 @@ Deterministic safe auto-fixes on HTML: a short closed list of fixes where the co
 
 <sub>read-only</sub>
 
-Sealed patch-set of the deterministic safe fixes: build runs a11y_autofix once and records WHICH fixes were applied to WHICH page (SHA-256-keyed, format a11y-patches/1, engine version stamped); verify re-checks a set against a page — the same page must reproduce the same fixes, a different page is stale (sets never blind-apply). The artifact an agent or CI applies upstream: fixing the original web is the client job, the engine hands over the evidence.
+Build a11y-patches/2 with source and corrected HTML SHA-256 digests. Verify by replaying the recorded parameters against the supplied HTML. A different source is stale. Legacy /1 verifies only the fix list. Compare against a trusted record. The digests do not authenticate authorship. For a corrected copy alone — use a11y_autofix.
 
 
 **Arguments**
@@ -160,7 +160,7 @@ Sealed patch-set of the deterministic safe fixes: build runs a11y_autofix once a
 
 - `action` — one of ['build', 'verify']: build: run autofix and seal the record (default); verify: check patch_set against this html.
 
-- `patch_set`: a11y-patches/1 artifact (verify only).
+- `patch_set`: a11y-patches/2 or legacy /1 artifact (verify only).
 
 - `lang` — one of ['es', 'en']: output language (en default).
 

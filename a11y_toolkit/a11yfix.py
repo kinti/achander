@@ -48,7 +48,7 @@ _TOKEN_BY_HINT = [
 
 _RE_TAG_Q = r'(?:[^>\"\']|\"[^\"]*\"|\'[^\']*\')*'
 _RE_FIELD = re.compile(r'<input(?=[\s/>])' + _RE_TAG_Q + r'>|<(select|textarea)(?=[\s/>])' + _RE_TAG_Q + r'>.*?</\1\s*>', re.I | re.S)
-_RE_FORM_BLOCK = re.compile(r'<form\b.*?</form>', re.S | re.I)
+_RE_FORM_BLOCK = re.compile(r'<form(?=[\s/>]).*?</form>', re.S | re.I)
 
 _PHRASES = a11yi18n.pair('fix')  # locales/<lang>.json — community-editable
 # etiquetas de `applied[].fix` en el idioma del informe. No caben en `fix`: sus
@@ -99,11 +99,12 @@ _JS_PHRASES = """<script>
       });
       if(first){ev.preventDefault();first.focus();}
     });
-    f.addEventListener('input',function(ev){var el=ev.target;if(!el.getAttribute)return;
+  });
+  document.addEventListener('input',function(ev){var el=ev.target;
+      if(!el.getAttribute||!el.form||!el.form.hasAttribute('data-a11yfx'))return;
       var id=el.getAttribute('data-a11yfx-err');if(!id)return;
       if(el.checkValidity()){el.removeAttribute('aria-invalid');var m=document.getElementById(id);
         if(m){m.hidden=true;m.textContent='';}}
-    });
   });
 })();
 </script>"""
@@ -115,7 +116,7 @@ _RE_TITLE = re.compile(r'<title>\s*</title>', re.I)
 
 # Locate quoted values within one parser-confirmed start tag. Consume each
 # attribute as a unit so a quoted example cannot masquerade as content.
-_META_ATTR = re.compile(
+_TAG_ATTR = re.compile(
     r"""\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
 
 
@@ -125,7 +126,7 @@ def _viewport_edit(raw, attrs):
     if len(parsed) != len(attrs):
         return None
     pos = len('<meta')
-    while match := _META_ATTR.match(raw, pos):
+    while match := _TAG_ATTR.match(raw, pos):
         pos = match.end()
         if match[1].lower() != 'content':
             continue
@@ -158,21 +159,17 @@ def _clean_viewport(content):
 
 
 def _drop_selfclose(base):
-    """Drop a trailing self-closing slash — only OUTSIDE quotes: a value like
-    "x/" is data, not markup (an unquoted rstrip('/') would eat it)."""
-    q = None
-    last = -1          # índice del último carácter significativo fuera de comillas
-    for i, ch in enumerate(base):
-        if q:
-            if ch == q:
-                q = None
-        elif ch in ('"', "'"):
-            q = ch
-            last = i
-        elif not ch.isspace():
-            last = i
-    if last >= 0 and base[last] == '/':
-        return base[:last].rstrip()
+    """A slash attached to a bare value belongs to the value."""
+    if not base.endswith('/'):
+        return base
+    tag = re.match(r'<[a-zA-Z]+', base)
+    if not tag:
+        return base
+    pos = tag.end()
+    while attr := _TAG_ATTR.match(base, pos):
+        pos = attr.end()
+    if base[pos:].strip() == '/':
+        return base[:-1].rstrip()
     return base
 
 
@@ -191,11 +188,14 @@ class _ProtectedHTML(HTMLParser):
         self.scripts = []
         self.inputs = {}
         self.template_depth = 0
+        self.id_counts = {}
         self.viewport = None
         self.pending = None
         self.feed(source)
         self.close()
-        if self.pending:
+        if self.template_depth:
+            self.ranges.append((self.template_start, len(source)))
+        elif self.pending:
             self.ranges.append((self.pending[1], len(source)))
 
     def source_position(self):
@@ -206,9 +206,17 @@ class _ProtectedHTML(HTMLParser):
         start = self.source_position()
         raw = self.get_starttag_text()
         if tag == 'template':
+            if not self.template_depth:
+                self.template_start = start
             self.template_depth += 1
-        if tag == 'meta' and not self.template_depth:
-            if (dict(reversed(attrs)).get('name') or '').lower() == 'viewport':
+        if self.template_depth:
+            return
+        parsed = dict(reversed(attrs))
+        identifier = parsed.get('id')
+        if identifier:
+            self.id_counts[identifier] = self.id_counts.get(identifier, 0) + 1
+        if tag == 'meta':
+            if (parsed.get('name') or '').lower() == 'viewport':
                 self.viewport = (start, raw, attrs)
                 self.ranges.append((start, start + len(raw)))
                 return
@@ -220,7 +228,7 @@ class _ProtectedHTML(HTMLParser):
             self.ranges.append((start, start + len(raw)))
         elif tag == 'input':
             # HTML keeps the first occurrence of duplicate attributes.
-            self.inputs[raw] = dict(reversed(attrs))
+            self.inputs[raw] = parsed
 
     def handle_startendtag(self, tag, attrs):
         if tag in self.CDATA_CONTENT_ELEMENTS:
@@ -228,8 +236,12 @@ class _ProtectedHTML(HTMLParser):
         self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
-        if tag == 'template' and self.template_depth:
-            self.template_depth -= 1
+        if self.template_depth:
+            if tag == 'template':
+                self.template_depth -= 1
+                if not self.template_depth:
+                    self.ranges.append((self.template_start, self.source.index('>', self.source_position()) + 1))
+            return
         if not self.pending or self.pending[0] != tag:
             return
         _, start, body = self.pending
@@ -245,6 +257,8 @@ class _ProtectedHTML(HTMLParser):
                 self.scripts.append(self.source[start:stop])
 
     def handle_comment(self, data):
+        if self.template_depth:
+            return
         start = self.source_position()
         stop = start + 4 + len(data)
         if self.source[stop:stop + 3] != '-->':
@@ -352,79 +366,104 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
         applied.append({'signal': 'title_missing', 'fix': _label(lang, 'title')})
 
     # 4b. form errors: accessible error layer (3.3.1 + 3.3.3 from attributes)
-    if form_errors and 'a11yfx' not in fixed:
+    if form_errors and '<form' in fixed.lower() and 'a11yfx' not in fixed:
         # el guard mira los <script> ORIGINALES (_scripts_raw): en `fixed` ya
         # están enmascarados y findall no vería nada — la capa se inyectaba
         # aunque la página ya hiciera setCustomValidity/aria-invalid
         if not any(('aria-invalid' in s or 'setCustomValidity' in s) for s in _scripts_raw):
             import json as _json
-            state = {'forms': 0, 'fields': 0}
+            state = {'fields': 0}
 
-            def _input_type(tag):
-                m = re.search(r'type=["\']([\w-]+)', tag, re.I)
-                return m.group(1).lower() if m else ''
+            def _attributes(opening, tag):
+                pos = len(tag) + 1
+                attrs = {}
+                while match := _TAG_ATTR.match(opening, pos):
+                    key = match[1].lower()
+                    if key in attrs:
+                        return None
+                    attrs[key] = match
+                    pos = match.end()
+                return attrs if opening[pos:].strip() in ('>', '/>') else None
 
-            def _validable(tag):
-                kind = _input_type(tag)
-                if re.search(r'\b(required|pattern|minlength)\b|\bmin\s*=', tag, re.I):
-                    return True
-                return kind in ('email', 'url', 'number', 'tel', 'date', 'time',
-                                'datetime-local', 'month', 'week')
+            def _value(match):
+                return _html.unescape(next((v for v in match.groups()[1:] if v is not None), ''))
 
-            def _process_field(elem):
-                if 'data-a11yfx-err' in elem or not _validable(elem):
+            def _process_field(elem, parent):
+                start = re.match(r'<(input|textarea|select)(?=[\s/>])' + _RE_TAG_Q + '>', elem, re.I)
+                if not start:
                     return elem
+                tag, opening = start[1].lower(), start[0]
+                attrs = _attributes(opening, tag)
+                if attrs is None or {'disabled', 'data-a11yfx-err'} & attrs.keys():
+                    return elem
+                kind = _value(attrs['type']).lower() if tag == 'input' and 'type' in attrs else ''
+                if kind in ('hidden', 'reset', 'submit', 'button', 'image'):
+                    return elem
+                if 'readonly' in attrs and tag != 'select' and kind not in ('checkbox', 'radio', 'file'):
+                    return elem
+                constraints = {'required', 'pattern', 'minlength', 'maxlength', 'min', 'max', 'step'}
+                if not constraints.intersection(attrs) and kind not in (
+                        'email', 'url', 'number', 'tel', 'date', 'time', 'datetime-local', 'month', 'week'):
+                    return elem
+                owner = owners.get(_value(attrs['form'])) if 'form' in attrs else parent
+                if owner is None:
+                    return elem
+                active.add(owner)
                 state['fields'] += 1
-                fid = "a11yfx-e-%d-%d" % (state['forms'], state['fields'])
-                opening = re.match(r'<[a-zA-Z]+(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', elem).group(0)
-                head_len = len(opening)   # límite del tag ANTES de inyectar attrs
-                mdb = re.search(r'aria-describedby=["\']([^"\']*)["\']', opening, re.I)
-                if mdb:  # merge, preserving the existing reference
-                    new = 'aria-describedby="%s %s"' % (mdb.group(1), fid)
-                    opening = opening[:mdb.start()] + new + opening[mdb.end():]
-                    opening = opening[:-1] + ' data-a11yfx-err="%s">' % fid
+                fid = "a11yfx-e-%d-%d" % (owner + 1, state['fields'])
+                desc = attrs.get('aria-describedby')
+                suffix = ' data-a11yfx-err="%s"' % fid
+                if desc:
+                    refs = _html.escape(_value(desc).strip(), quote=True)
+                    merged = (refs + ' ' if refs else '') + fid
+                    opening = (opening[:desc.start()] + ' aria-describedby="' + merged + '"'
+                               + opening[desc.end():])
                 else:
-                    opening = opening[:-1] + ' data-a11yfx-err="%s" aria-describedby="%s">' % (fid, fid)
+                    suffix += ' aria-describedby="%s"' % fid
+                opening = _drop_selfclose(opening[:-1].rstrip()) + suffix + '>'
                 layer = '\n<p class="a11yfx-err" id="%s" hidden></p>' % fid
-                if opening.lower().startswith(('<textarea', '<select')):
-                    # content-bearing element: the layer goes AFTER the close,
-                    # never inside (inside would become its value — a real
-                    # data-corruption regression, caught in external review).
-                    # `opening` matchea elem desde el índice 0 (quote-aware) y
-                    # cubre exactamente head_len bytes: el resto es contenido +
-                    # cierre, preservado byte a byte (el replace por prefijo
-                    # ingenuo dejaba el fragmento tras un `>` citado como
-                    # contenido del elemento)
-                    return opening + elem[head_len:] + layer
-                return opening + layer
+                return opening + elem[start.end():] + layer
 
-            def _own_handling(atrs_form):
-                m = re.search(r'onsubmit=["\']([^"\']*)', atrs_form, re.I)
-                if not m:
-                    return False
-                body = m.group(1).strip().lower()
-                # a pure navigation guard is NOT error handling — common fixture/SPA pattern
-                return body not in ('return false', 'return!1', 'return !1')
+            # Resolve explicit form owners before changing any source offsets.
+            forms, owners = [], {}
+            for block in _RE_FORM_BLOCK.finditer(fixed):
+                start = re.match(r'<form(?=[\s/>])' + _RE_TAG_Q + r'>', block[0], re.I)
+                if not start:
+                    continue
+                attrs = _attributes(start[0], 'form')
+                if attrs is None or 'data-a11yfx' in attrs or 'novalidate' in attrs:
+                    continue
+                if 'onsubmit' in attrs and _value(attrs['onsubmit']).strip().lower() not in (
+                        'return false', 'return!1', 'return !1'):
+                    continue
+                forms.append((block.start(), block.end(), start[0]))
+                if 'id' in attrs:
+                    key = _value(attrs['id'])
+                    if key and protected.id_counts.get(key) == 1:
+                        owners[key] = len(forms) - 1
 
-            def _process_block(mb):
-                block = mb.group(0)
-                # opening quote-aware: un `>` dentro de un atributo citado
-                # (action="/search?q=a>b") NO cierra el tag — el prefijo
-                # ingenuo mutilaba la URL. Si el block acaba DENTRO de una
-                # cita (action="x</form>"), la apertura no es delimitable:
-                # no se toca (hostil: jamás caer)
-                mop = re.match(r'<form\b' + _RE_TAG_Q + r'>', block, re.I)
-                if mop is None:
-                    return block
-                opening = mop.group(0)
-                if 'data-a11yfx' in opening or _own_handling(opening):
-                    return block  # custom error handling present: never fight it
-                state['forms'] += 1
-                rest = block[len(opening):]
-                rest = _RE_FIELD.sub(lambda mc: _process_field(mc.group(0)), rest)
-                return opening[:-1] + ' data-a11yfx>' + rest
-
-            fixed = _RE_FORM_BLOCK.sub(_process_block, fixed)
+            active = set()
+            edits = []
+            index = 0
+            for field in _RE_FIELD.finditer(fixed):
+                while index < len(forms) and field.start() >= forms[index][1]:
+                    index += 1
+                parent = index if index < len(forms) and field.start() > forms[index][0] else None
+                replacement = _process_field(field[0], parent)
+                if replacement != field[0]:
+                    edits.append((field.start(), field.end(), replacement))
+            for owner in active:
+                pos, _, opening = forms[owner]
+                edits.append((pos, pos + len(opening), opening[:-1] + ' data-a11yfx>'))
+            if edits:
+                chunks, cursor = [], 0
+                for begin, end, replacement in sorted(edits):
+                    if begin < cursor:
+                        return {'fixed_html': html_text, 'applied': [], 'not_applied': [],
+                                'error': _label(lang, 'unsafe_source')}
+                    chunks.extend((fixed[cursor:begin], replacement))
+                    cursor = end
+                fixed = ''.join(chunks) + fixed[cursor:]
             if state['fields']:
                 fr = _PHRASES.get(lang, _PHRASES['en'])
                 js = _JS_PHRASES % {k: _json.dumps(v) for k, v in fr.items()}
@@ -438,7 +477,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                 if fixed == _antes:
                     fixed = fixed.rstrip('\n') + '\n' + js + '\n'
                 applied.append({'signal': 'form_error_missing',
-                                'fix': _label(lang, 'form_errors', forms=state['forms'],
+                                'fix': _label(lang, 'form_errors', forms=len(active),
                                               fields=state['fields'])})
 
     # 5. lo que NO se toca — honestidad operativa (bilingüe: el report y los
