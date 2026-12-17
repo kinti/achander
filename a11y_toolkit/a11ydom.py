@@ -4931,6 +4931,8 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
     finally:
         close_page()
 
+    # una sola fuente para los elementos del ciclo (trampa, pregunta y cycle)
+    cycle_elems = [paths.get(i, _stop_label(lang, i)) for i in cycle] if cycle else []
     findings = []
     if focus_navigated:
         findings.append({
@@ -4947,7 +4949,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             'issue': _t(lang, 'input_navigates').format(example=input_elem, url=input_navigated[:60]),
             'remediation': _t(lang, 'input_navigates_rem')})
     if resolved and reverse_after_escape is False:
-        elems = [paths.get(i, _stop_label(lang, i)) for i in cycle]
+        elems = cycle_elems
         findings.append({
             'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('2.1.2', '2.1.2'),
             'signal': 'kbd_trap', 'issue': _t(lang, 'kbd_trap').format(
@@ -4983,9 +4985,22 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         'steps': len(seq),
         'select_observations': select_observations,
         'tab_stops': [paths.get(i, _stop_label(lang, i)) for i in seq],
+        # ACT 80af7b (2.1.1): un ciclo de navegación estándar que no es
+        # trampa CONFIRMADA se PREGUNTA (revisión humana, sin efecto en la
+        # nota): la salida puede ser un atajo sin documentar o un patrón de
+        # componente; en el corpus pineado la observación apareció en 5/5
+        # fallos y 3/7 pases, así que es pregunta, jamás hallazgo.
+        **({'review_prompts': [{
+                'kind': 'kbd_cycle',
+                'question': _t(lang, 'review_kbd_cycle'),
+                'elements': cycle_elems,
+                **({'released_by': 'shift_tab'} if reverse_releases is True
+                   else {'released_by': 'escape'} if esc_releases is True
+                   else {})}]}
+           if cycle and not (resolved and reverse_after_escape is False) else {}),
         'cycle': {'detected': bool(cycle),
                   'budget_exhausted': budget_exhausted,
-                  'elements': [paths.get(i, _stop_label(lang, i)) for i in cycle] if cycle else [],
+                  'elements': cycle_elems,
                   'reverse_releases': reverse_releases,
                   'reverse_after_escape': reverse_after_escape,
                   'escape_releases': esc_releases},

@@ -126,6 +126,7 @@ python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
 achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
+# review_prompts lists detected cycles that are not confirmed traps (2.1.1: is the exit documented?)
 # Chromium matched 11/11 examples. Local WebKit left 5 unresolved, including all 3 traps.
 # Only on your own staging fixture. This command submits test data.
 achander forms https://staging.example.test/form > forms.json

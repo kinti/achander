@@ -422,6 +422,7 @@
   "review_media_text": "¿Transmite el texto próximo el habla, los sonidos importantes y la información visual relevante? Comprueba si el reproductor se identifica claramente como alternativa al texto.",
   "review_media_audio": "¿Este audio contiguo pretende describir el vídeo? Comprueba si transmite toda la información visual relevante.",
   "svg_partial_scope": "SVG independiente. Cobertura parcial. Se omitieron las comprobaciones del documento HTML y la prueba de espaciado del texto.",
+  "review_kbd_cycle": "El recorrido de teclado detectó un ciclo en la navegación estándar de este componente. Comprueba con teclado si el foco puede salir de él y si esa salida está explicada en la propia página: un atajo que funciona pero nadie anuncia puede incumplir el criterio.",
   "review_hidden_image": "Esta imagen tiene texto alternativo pero está oculta para las tecnologías de apoyo. ¿Es decorativa o hay información equivalente en otro lugar?",
   "field_name_missing": "Campos de formulario sin nombre accesible ({n}). Ejemplos visibles en el informe ({example}).",
   "field_name_missing_rem": "Asocia una etiqueta nativa a cada campo. En controles ARIA, referencia la etiqueta visible con aria-labelledby o usa aria-label. El valor introducido no sustituye al nombre.",

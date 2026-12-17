@@ -67,6 +67,7 @@ for lang in ('es', 'en'):
     assert finding['signal'] == 'kbd_trap' and finding['criterion'].startswith('2.1.2')
     assert trapped['score'] == 88 and finding['remediation']
     assert not trapped['act_skipped'] and trapped['act_targets']['a1b64e'] == 2
+    assert 'review_prompts' not in trapped, trapped   # trampa CONFIRMADA: hallazgo, sin pregunta
     assert trapped['cycle']['reverse_releases'] is False
     assert trapped['cycle']['reverse_after_escape'] is False
     issues.add(finding['issue'])
@@ -97,3 +98,28 @@ for html, count in [('<button disabled>Disabled</button><input hidden>', 0),
     clean(result)
     assert result['act_targets']['a1b64e'] == count
 print('Keyboard ACT checks passed including reverse exits, Escape, scoring and unresolved walks')
+
+
+# ACT 80af7b: ciclo liberado (Escape devuelve el foco fuera) = PREGUNTA de
+# revisión, jamás hallazgo de trampa ni efecto en la nota.
+modal = """<div id="modal" tabindex="-1"><button>Guardar</button>
+<button>Cerrar</button></div><a href="#" id="fuera">Siguiente sección</a>
+<script>
+const m = document.getElementById('modal');
+m.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('fuera').focus(); });
+m.addEventListener('focusout', e => {
+  if (!m.contains(e.relatedTarget))
+    setTimeout(() => m.querySelector('button').focus(), 20); });
+</script>"""
+liberado = walk(modal, steps=10)
+assert not any(h['signal'] == 'kbd_trap' for h in liberado['findings']), liberado
+assert liberado['score'] == 100, liberado
+prompt, = liberado['review_prompts']
+assert prompt['kind'] == 'kbd_cycle' and prompt['elements'], prompt
+assert prompt['question'], prompt
+assert 'released_by' not in prompt, prompt   # indeciso: la salida no quedó medida
+assert liberado['cycle']['detected'], liberado['cycle']
+assert liberado['act_skipped'] == {'a1b64e': 1}, liberado   # y se DECLARA indeciso
+print('kbd_cycle review prompt OK: indeciso declarado + pregunta,',
+      len(prompt['elements']), 'elementos')

@@ -399,7 +399,8 @@ print('15. contrast_image_fail: detalle y ejemplo en/es ✓')
 #    reserva, que solo salta cuando una parada no tiene ruta: se prueba el
 #    texto por idioma y que los tres sitios pasan por el.
 assert _stop_label('en', 3) == 'tab stop 3' and _stop_label('es', 3) == 'parada 3'
-assert source('a11ydom').count('paths.get(i, _stop_label(lang, i))') == 3, 'kbd_trap / tab_stops / cycle.elements'
+assert source('a11ydom').count('paths.get(i, _stop_label(lang, i))') == 2, \
+    'una fuente para los elementos del ciclo (hoist) + tab_stops; trampa, pregunta y cycle beben de ella'
 assert "f'tab stop {i}'" not in source('a11ydom'), 'a11ydom: queda «tab stop» fijo'
 # hermana: el JS (_STOP_META) devolvia «parada N» en espanol; ahora null y Python redacta
 assert "('parada ' + i)" not in source('a11ydom')
