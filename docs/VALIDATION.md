@@ -124,6 +124,16 @@ An independent custodian must reserve the real cases before evaluation.
    reserved set as evidence of generalization. Move exposed failures to
    the regression bank and use a new reserve for the next release.
 
+### Freezing harness (developer half)
+
+`bench/reserve.py` freezes a custodian sample into this contract. The
+custodian writes the sample (url or file, target selector, criterion per
+row); the tool captures, hashes and emits `manifest.json`, per-case
+`packages/`, and reviewer/adapter templates — one-shot into a directory
+that must not exist. It makes no sampling choice of its own: blindness
+lives with the custodian register, not with these hashes. Verified end to
+end against the scorer with a synthetic two-case sample before shipping.
+
 ### File contract
 
 Three UTF-8 JSON arrays. Every property below is a nonempty string.
