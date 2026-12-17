@@ -185,3 +185,22 @@ after. This is page-level matching, so inspect the target manually if another
 element could trigger that signal. Review `false_positives` for generator
 errors too. The mutants CLI exits 1 on incomplete measurement. For a strict
 gate also require a positive pair count, zero misses and empty control hits.
+
+## Static parser scale check
+
+Run `python3 bench/scale_html.py` from the checkout. The elapsed time uses
+an untraced audit. A separate audit measures peak Python allocations with
+tracemalloc, excluding input construction and process memory. Each page ends
+in an unnamed button. Missing that marker or reporting incomplete coverage
+invalidates the timed run.
+
+| Repeated spans | Initial seconds | Follow-up seconds | Peak bytes in both runs |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 0.012 | 0.012 | 262,700 |
+| 10,000 | 0.091 | 0.091 | 2,972,149 |
+| 50,000 | 0.460 | 0.455 | 16,576,269 |
+
+Local CPython 3.14.7 on macOS, one observation per size in each run. These
+figures describe flat repeated markup. They do not measure browser latency,
+deep nesting or application performance. The small timing difference does
+not establish a speedup.

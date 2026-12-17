@@ -131,6 +131,10 @@ python -m playwright install chromium
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
 # Chromium coincidió en 11/11 ejemplos. WebKit local dejó 5 sin resolver, incluidas las 3 trampas.
+# Solo en un entorno de pruebas propio. Este comando envía datos de prueba.
+achander forms https://staging.example.test/form --lang es > formularios.json
+# Revisa measurement_status y measurement_gaps antes de interpretar el informe.
+# form_evidence incluye hasta 20 muestras. Una ayuda sin cambios no demuestra que se identificó un error.
 achander dom https://example.com > renderizado.json  # incluye el foco de teclado bajo máscaras CSS
 achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA y cabeceras de tabla
 achander dom https://example.com/reserva > reserva.json  # nombres de campos y giro de página

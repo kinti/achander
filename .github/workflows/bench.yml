@@ -34,5 +34,20 @@ jobs:
           name: axe-benchmark
           path: bench/results.json
 
+      - name: Compare paired name cases using the cached axe bundle
+        run: |
+          status=0
+          python3 bench/challenge.py --axe > bench/names.json || status=$?
+          if [ "$status" = 2 ]; then
+            echo "::warning::Measured differences in paired name cases. Review names.json."
+          elif [ "$status" != 0 ]; then
+            exit "$status"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && hashFiles('bench/names.json') != ''
+        with:
+          name: paired-name-evidence
+          path: bench/names.json
+
   # (results are committed to bench/results/<YYYY-MM>.json after each run —
   #  the January run should open a PR instead of manual commit)

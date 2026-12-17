@@ -14,7 +14,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 ## Static engine contracts
 
-[Precision contracts F01–F39](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F47](ENGINE_PRECISION.md) connect each behavior to a regression test.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
 forward references. The innermost open ARIA field accumulates visible descendant
 text and image alternatives by element identity. Only roles that accept content
@@ -22,6 +22,18 @@ names consume this buffer. An inert ancestor or inherited aria-hidden excludes
 button text. The paired exam rebuilds each source from its child seed and checks
 both reports with completed_report_pages before scoring the transition.
 See the [challenge protocol](../bench/README.md#paired-name-challenge).
+Graphic attributes remain in native label and role buffers until the first
+ID index is ready. Both lookup and auditing call `resolve_id_texts` before
+reading names, including mandatory-field indicators.
+
+The forms probe passes a Playwright JSHandle through snapshot, fill, observation
+and blur within a single document. WeakMaps bind pre-submit data to DOM nodes.
+The touched set tracks original field identity and form ownership. Disconnected
+or reassigned fields count as missing. Samples contain source categories and
+indices. They omit message text and entered values. Review the
+[measurement contract](ENGINE_PRECISION.md#form-evidence-and-release-checks)
+before changing these stages.
+
 Language owners follow open frames, so text lookup
 does not scan ancestors. `a11ydom` shares `_zoom_restrictions` with the static
 auditor. `a11yfix` indexes protected ranges and verifies proposed viewport

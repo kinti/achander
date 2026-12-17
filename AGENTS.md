@@ -87,6 +87,10 @@ Red means the publication invariant you touched is load-bearing.
 
 Read [docs/ENGINE_PRECISION.md](docs/ENGINE_PRECISION.md) before changing
 label associations, referenced names, protected HTML, form owners or instance
-identity. It maps F01–F39 to implementation and counterexamples. Run
+identity. It maps F01–F47 to implementation and counterexamples. Run
 `python3 tests/test_engine_precision.py` for focused feedback, then `make test`.
+Run `python3 tests/test_precision_dynamic.py -v` for F40–F47. A Node check
+uses simulated DOM objects. The Chromium test must run separately before
+claiming rendered behavior. Keep the form snapshot in the original document
+and do not submit real customer forms for verification.
 Record skipped browser or local HTTP coverage separately from passing checks.

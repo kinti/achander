@@ -1314,16 +1314,14 @@ _JS = r'''(maxEj, maskNodes = []) => {
   // notRendered(), las señales de nombre (img_no_alt, iframe_title) eximen en
   // los dos pases a los mismos elementos.
   const hiddenStatic = el => {
-    let aria = false;
     for (let n = el; n && n.nodeType === 1; ) {
       if (n.hasAttribute('hidden') || n.hasAttribute('inert')) return true;
       const ah = (n.getAttribute('aria-hidden') || '').trim().toLowerCase();
-      if (ah === 'true') aria = true;
-      else if (ah === 'false') aria = false;
+      if (ah === 'true') return true;
       const rn = n.getRootNode();
-      n = n.parentElement || (rn && rn.host) || null;
+      n = n.assignedSlot || n.parentElement || (rn && rn.host) || null;
     }
-    return aria;
+    return false;
   };
   // sin caja o invisible por el layout (display, visibility, opacity): lo que
   // solo el renderizado sabe
@@ -1421,7 +1419,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
       const c = parseCol(s.backgroundColor);
       if (c && c.a > 0) { stack.push(c); if (c.a >= 1) break; }
       if (n === document.documentElement) break;
-      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+      n = n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
     }
     let color = { r: 255, g: 255, b: 255, a: 1 };
     for (const c of stack.reverse()) color = over(c, color);
@@ -1430,8 +1428,10 @@ _JS = r'''(maxEj, maskNodes = []) => {
   const lum = c => { const f = v => { v /= 255;
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  const ratioOf = (a, b) => { const l1 = Math.max(lum(a), lum(b)), l2 = Math.min(lum(a), lum(b));
-    return (l1 + 0.05) / (l2 + 0.05); };
+  const ratioOf = (a, b) => {
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
 
   // ---- contraste de text_ en TODAS las raíces ----
   const fails = new Map();
@@ -2544,7 +2544,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
             ['Top', 'Right', 'Bottom', 'Left'].map(
               k => s['border' + k + 'Width'] + s['border' + k + 'Style'] + s['border' + k + 'Color']).join(';')].join('|');
   };
-  const prevFocus = document.activeElement;
+  const prevFocus = activeEl();
   // la firma de reposo se toma SIN foco: un elemento que ya estaba enfocado al
   // llegar aquí (autofocus, diálogo modal) tenía su indicador puesto ya en
   // «before» y su anillo real salía como decoración permanente
@@ -2659,7 +2659,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
     if (hmax > sp + 4)
       out.focusObscuredReview.push({ h: Math.round(hmax), sp: Math.round(sp) });
   }
-  if (prevFocus && prevFocus.blur) { try { prevFocus.focus(); } catch (e) {} }
+  if (prevFocus?.isConnected && prevFocus.focus) { try { prevFocus.focus({preventScroll:true}); } catch (e) {} }
 
   // ---- zona desplazable a la que el teclado no llega (ACT 0ssw9k, 2.1.1) ----
   // Aplica a un elemento con hijos visibles cuyo recorrido de desplazamiento
@@ -3214,15 +3214,15 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     }
 
 
-_JS_FORM_FILL = r'''() => {
+_JS_FORM_FILL = r'''(pre) => {
   // Fill every validatable field with INVALID data, then submit. Returns what we touched.
   const FIELDS_JS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea';
   const invalidItems = {email: 'not-an-email', url: 'not-a-url', number: 'abc', tel: 'no-phone'};
   const touched_els = [];
   for (const f of document.querySelectorAll('form')) {
-    if (f.querySelector('[novalidate]') || f.hasAttribute('novalidate')) { /* still try: JS may validate */ }
-    for (const el of f.querySelectorAll(FIELDS_JS)) {
-      if (el.disabled || el.readOnly) continue;
+    const start = touched_els.length;
+    for (const el of Array.from(f.elements)) {
+      if (!el.matches(FIELDS_JS) || el.matches(':disabled') || el.readOnly) continue;
       const kindV = (el.type || el.tagName.toLowerCase()).toLowerCase();
       const needs = el.required || el.getAttribute('aria-required') === 'true'
         || el.hasAttribute('pattern') || el.hasAttribute('minlength') || el.hasAttribute('min');
@@ -3231,68 +3231,54 @@ _JS_FORM_FILL = r'''() => {
       else if (kindV === 'checkbox' || kindV === 'radio') { continue; }
       else if (!needs) continue;
       else val = kindV === 'number' ? 'abc' : '';
+      pre.touched.add(el);
       el.value = val;
       el.dispatchEvent(new Event('input', {bubbles: true}));
       el.dispatchEvent(new Event('change', {bubbles: true}));
       touched_els.push({form: f.id || f.action || f.getAttribute('class') || 'form',
                     campo: (el.name || el.id || kindV).toString().slice(0, 40)});
     }
-    const btn = f.querySelector('button[type=submit], input[type=submit], button:not([type])');
+    if (start === touched_els.length) continue;
+    const btn = Array.from(f.elements).find(el => el.type === 'submit' && !el.matches(':disabled'));
+    if (btn?.formNoValidate) pre.skipNative.add(f);
     if (btn) btn.click(); else if (f.requestSubmit) f.requestSubmit();
   }
   return touched_els;
 }'''
 
 _JS_FORM_PRE = r'''() => {
-  // PRE-submit: la ayuda ordinaria que ya existía (describedby, contexto,
-  // alertas vivas). Sin esto, "Tu email" contaba como identificación de error
-  // y "Use…" como sugerencia — la crítica externa lo destapó: ayuda ≠ error.
-  const FIELDS_JS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea';
-  const pre = { __alerts: [] };
-  for (const a of document.querySelectorAll('[role=alert], [aria-live]')) {
-    const t = (a.innerText || '').trim();
-    if (t) pre.__alerts.push(t);
-  }
-  for (const el of document.querySelectorAll(FIELDS_JS)) {
-    if (el.disabled) continue;
-    const key = (el.name || el.id || el.type) + '@' + (el.form ? (el.form.id || el.form.action || '') : '');
-    let dbTxt = '';
-    const db = el.getAttribute('aria-describedby');
-    if (db) for (const id of db.split(/\s+/)) {
-      const r = document.getElementById(id);
-      if (r && (r.innerText || '').trim()) dbTxt += r.innerText.trim() + '\n';
+  // Retain identity in the page across edits, including fields sharing a name.
+  const messages = el => {
+    const refs = new Map();
+    const invalid = (el.getAttribute('aria-invalid') || '').toLowerCase();
+    for (const attr of ['aria-describedby', 'aria-errormessage']) {
+      if (attr === 'aria-errormessage' && (!invalid || invalid === 'false')) continue;
+      for (const id of (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean)) {
+        const node = el.getRootNode().getElementById(id);
+        if (!node || !node.getClientRects().length || getComputedStyle(node).visibility === 'hidden') continue;
+        const text = (node.innerText || '').trim();
+        if (text) refs.set(attr + ':' + id, text);
+      }
     }
+    return refs;
+  };
+  const pre = {alerts: new WeakMap(), fields: new WeakMap(), touched: new Set(),
+               skipNative: new Set(), messages};
+  for (const a of document.querySelectorAll('[role=alert], [aria-live]')) {
+    pre.alerts.set(a, (a.innerText || '').trim());
+  }
+  for (const el of document.querySelectorAll('input, select, textarea')) {
     const nearby = el.closest('div, p, li, td, fieldset');
-    pre[key] = { db: dbTxt, ctx: nearby ? (nearby.innerText || '').trim().slice(0, 400) : '' };
+    pre.fields.set(el, {owner: el.form, refs: messages(el), ctx: nearby ? (nearby.innerText || '').trim().slice(0, 400) : ''});
   }
   return pre;
 }'''
 
-_JS_FORM_BLUR = r'''() => {
-  // 3.3.1: campos con error identificado (texto vía aria-describedby) cuyo
-  // aviso DESAPARECE al perder el foco. Cap 6 campos, 250 ms de espera por
-  // blur: el presupuesto del tool no se lo come un formulario enorme
-  const RX_ERR = /(error|invalid|required|obligatorio|requerido|inv[áa]lido|incorrecto|falta|requerid)/i;
-  const FIELDS = 'input:not([type=hidden]):not([type=submit]):not([type=button])'
-               + ':not([type=reset]):not([type=image]), select, textarea';
-  const evid = el => {
-    const db = el.getAttribute('aria-describedby');
-    if (!db) return '';
-    // innerText de un elemento NO renderizado cae a textContent (spec):
-    // el «desaparecido» seguiría leyéndose. Renderizado antes de leer
-    return db.split(/\s+/).map(id => {
-      const r = document.getElementById(id);
-      if (!r) return '';
-      const s = getComputedStyle(r);
-      if (r.hidden || s.display === 'none' || s.visibility === 'hidden') return '';
-      return (r.innerText || '').trim();
-    }).join(' ').trim();
-  };
-  const cand = [...document.querySelectorAll(FIELDS)].filter(el => {
-    if (el.disabled) return false;
-    const t = evid(el);
-    return t && RX_ERR.test(t);
-  }).slice(0, 6);
+_JS_FORM_BLUR = r'''(pre) => {
+  const errorText = /(error|invalid|required|obligatorio|requerido|inv[áa]lido|incorrecto|falta|requerid)/i;
+  const evid = el => [...pre.messages(el)].filter(([key, text]) =>
+    key.startsWith('aria-errormessage:') || errorText.test(text)).map(([, text]) => text).join(' ');
+  const cand = [...pre.touched].filter(el => el.isConnected && !el.disabled && evid(el)).slice(0, 6);
   return (async () => {
     const lost = [];
     for (const el of cand) {
@@ -3313,62 +3299,54 @@ _JS_FORM_STATE = r'''(pre) => {
   // un nodo referido, semántica de alerta) — la ayuda previa NO cuenta.
   const RX_ERR = /(error|invalid|required|obligatorio|requerido|inv[áa]lido|incorrecto|falta|requerid)/i;
   const RX_SUG = /(format|example|ejemplo|usa |use |dd\/mm|mm\/dd|pattern|como |like |must be|debe)/i;
-  pre = pre || {};
-  const out = { forms: [], alerts: 0 };
-  const prev_alerts = (pre.__alerts || []);
+  const out = { forms: [], samples: [], alerts: 0, missing: 0, formCount: document.forms.length };
+  const alerts = new Set();
   for (const a of document.querySelectorAll('[role=alert], [aria-live]')) {
     const t = (a.innerText || '').trim();
-    // SOLO alertas NUEVAS o CAMBIADAS tras el envío cuentan como
-    // identificación del error (revisión externa, 3ª pasada): una alerta
-    // AJENA preexistente en la página hacia 100 al formulario que fallaba
-    // en silencio
-    if (t && RX_ERR.test(t) && !prev_alerts.includes(t)) out.alerts++;
+    if (t && RX_ERR.test(t) && pre.alerts.get(a) !== t && a.getClientRects().length
+        && getComputedStyle(a).visibility !== 'hidden') {
+      alerts.add(a.closest('form'));
+      out.alerts++;
+    }
   }
-  const FIELDS_JS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea';
-  for (const f of document.querySelectorAll('form')) {
+  const touchedForms = new Set([...pre.touched].map(el => el.form).filter(Boolean));
+  for (const f of touchedForms) {
     const info = { form: f.id || f.action || 'form', fields: 0, identified: 0,
-                   suggested: 0, native: 0 };
-    for (const el of f.querySelectorAll(FIELDS_JS)) {
-      if (el.disabled) continue;
+                   suggested: 0, native: 0, alert: alerts.has(f) ||
+                     (touchedForms.size === 1 && alerts.has(null)) };
+    for (const el of Array.from(f.elements)) {
+      if (!pre.touched.has(el) || !el.isConnected || !pre.fields.has(el)) continue;
+      const shot_before = pre.fields.get(el);
+      if (shot_before.owner !== f) continue;
       info.fields++;
-      const key = (el.name || el.id || el.type) + '@' + (f.id || f.action || '');
-      const shot_before = pre[key] || {};
-      let identified = false, sugerido = false;
-      // aria-invalid SOLO no identifica (3.3.1 exige TEXTO que describa el
-      // error): el atributo marca el estado, no lo explica — cuenta únicamente
-      // acompañado de texto vía describedby/contexto/mensaje nativo abajo
-      const db = el.getAttribute('aria-describedby');
-      if (db) for (const id of db.split(/\s+/)) {
-        const r = document.getElementById(id);
-        if (!r) continue;
-        const text_ = (r.innerText || '').trim();
-        if (!text_) continue;
-        const newOrChanged = text_ !== (shot_before.db || '').split('\n').find(t => t === text_)
-                               && !(shot_before.db || '').includes(text_);
-        const semanticError = r.matches('[role=alert],[aria-live],.error,.invalid')
-                               || r.hasAttribute('aria-errormessage');
-        if (newOrChanged || semanticError) {
-          identified = true;
-          if (RX_SUG.test(text_)) sugerido = true;
-        }
+      const sources = new Set();
+      let suggested = false;
+      for (const [key, text_] of pre.messages(el)) {
+        if (shot_before.refs.get(key) === text_) continue;
+        sources.add(key.split(':', 1)[0]);
+        if (RX_SUG.test(text_)) suggested = true;
       }
       const nearby = el.closest('div, p, li, td, fieldset');
       const ctxNow = nearby ? (nearby.innerText || '').trim().slice(0, 400) : '';
       if (nearby && RX_ERR.test(ctxNow) && !RX_ERR.test(shot_before.ctx || '')) {
-        identified = true;
+        sources.add('context');
         const newPart = ctxNow.replace((shot_before.ctx || ''), '');
-        if (RX_SUG.test(newPart)) sugerido = true;
+        if (RX_SUG.test(newPart)) suggested = true;
       }
       // native validation only identifies errors when the form lets it fire
       // (a novalidate form never shows the browser message — the API lying ≠ UX)
-      if (!f.noValidate && el.willValidate !== undefined && !el.checkValidity() && el.validationMessage) {
-        identified = true; info.native++;
+      if (!f.noValidate && !pre.skipNative.has(f) && el.willValidate && el.validity?.valid === false && el.validationMessage) {
+        sources.add('native'); info.native++;
       }
-      if (identified) info.identified++;
-      if (sugerido) info.suggested++;
+      if (sources.size) info.identified++;
+      if (suggested) info.suggested++;
+      if (out.samples.length < 20) out.samples.push({
+        formIndex: out.forms.length, fieldIndex: info.fields - 1, sources: [...sources], suggested
+      });
     }
     out.forms.push(info);
   }
+  out.missing = pre.touched.size - out.forms.reduce((n, form) => n + form.fields, 0);
   return out;
 }'''
 
@@ -3389,8 +3367,8 @@ _JS_LABEL_FOCUS = r'''() => {
         || (tag === 'input' && ['submit', 'button', 'reset', 'image'].includes(type)))
       continue;                       // click podría ENVIAR: fuera del alcance
     if (ctl.disabled) continue;
-    if (!ctl.offsetParent && getComputedStyle(ctl).display === 'none'
-        && getComputedStyle(ctl).visibility === 'hidden') continue;
+    if (!ctl.getClientRects().length || getComputedStyle(ctl).visibility === 'hidden'
+        || ctl.closest('[inert]') || ctl.matches(':disabled')) continue;
     out.checked++;
     const sel = 'label' + (lb.htmlFor ? '[for="' + lb.htmlFor + '"]' : ':nth-of-type(1)');
     lb.click();
@@ -3415,15 +3393,21 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         except Exception as e:  # noqa: BLE001
             return _load_error(e, lang, _t(lang, 'fetch_error'))
         url_before = page.url
-        pre = page.evaluate(_JS_FORM_PRE)
+        gaps = []
         try:
             label_focus = page.evaluate(_JS_LABEL_FOCUS)
         except Exception:  # noqa: BLE001 — página hostil: sin dato, sin excusa
+            gaps.append('label_focus')
             label_focus = {'checked': 0, 'failures': []}
-        touched = page.evaluate(_JS_FORM_FILL)
-        page.wait_for_timeout(900)
-        navigated = page.url.split('#')[0] != url_before.split('#')[0]
-        state = None if navigated else page.evaluate(_JS_FORM_STATE, pre)
+        try:
+            pre = page.evaluate_handle(_JS_FORM_PRE)
+            touched = page.evaluate(_JS_FORM_FILL, pre)
+            page.wait_for_timeout(900)
+            navigated = page.url.split('#')[0] != url_before.split('#')[0]
+            state = None if navigated else page.evaluate(_JS_FORM_STATE, pre)
+        except Exception as exc:
+            # Even a same-URL reload can destroy the original document.
+            return _load_error(exc, lang, _t(lang, 'fetch_error'))
         # 3.3.1: ¿el error PERSISTE al salir del campo? (el bug clásico de
         # plugins de formularios: el aviso vivía solo mientras el foco
         # estaba en el campo). Solo campos con TEXTO de error vía
@@ -3432,9 +3416,9 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         error_vanished = []
         if state is not None and any(f['identified'] for f in state['forms']):
             try:
-                error_vanished = page.evaluate(_JS_FORM_BLUR) or []
+                error_vanished = page.evaluate(_JS_FORM_BLUR, pre) or []
             except Exception:  # noqa: BLE001 — página viva que reacciona mal: sin dato
-                error_vanished = []
+                gaps.append('blur')
     finally:
         close_page()
 
@@ -3450,7 +3434,7 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     elif touched and state is not None:
         unidentified = [f['form'] for f in state['forms']
                            if f['fields'] and f['identified'] == 0 and f['native'] == 0
-                           and state['alerts'] == 0]
+                           and not f['alert']]
         if unidentified:
             add('high', '3.3.1', 'form_error_missing', n=len(unidentified))
         error_fields = sum(f['identified'] for f in state['forms'])
@@ -3460,17 +3444,26 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         if error_vanished:
             add('medium', '3.3.1', 'error_not_persistent',
                 n=len(error_vanished), example=', '.join(error_vanished[:3]))
-    elif not touched and state is not None and state['forms']:
+    elif not touched and state is not None and state['formCount']:
         # alcance declarado (revisión externa, 3ª pasada): un formulario sin
         # NINGÚN campo rellenable con dato inválido (solo casillas/radios)
         # devolvía 100 sin haber probado nada — esto es una reseña de alcance,
         # no una aprobación
-        add('low', '3.3.1', 'form_untestable', n=len(state['forms']))
+        add('low', '3.3.1', 'form_untestable', n=state['formCount'])
 
+    if navigated:
+        gaps.append('navigation')
+    elif state['missing']:
+        gaps.append('unmatched_fields')
     from .a11yaudit import compute_score
     return {
         'url': url, 'mode': 'forms',
         'invalid_fields': len(touched),
+        'form_evidence': state,
+        'measurement_gaps': gaps,
+        'measurement_status': ('incomplete' if gaps
+                               else 'measured' if touched else 'untested'),
+        **({'coverage_truncated': True} if gaps or not touched else {}),
         'label_focus': label_focus,
         'detail': touched[:10],
         'score': compute_score(findings),
@@ -3702,10 +3695,13 @@ _JS_HOVER = r'''(i) => {
     g: Math.round(fg.g * fg.a + bg.g * (1 - fg.a)),
     b: Math.round(fg.b * fg.a + bg.b * (1 - fg.a)), a: 1 });
   const bgOf = el => { const stack = []; let n = el;
-    while (n) { const c = parseCol(getComputedStyle(n).backgroundColor);
+    while (n) {
+      const style = getComputedStyle(n);
+      if (style.backgroundImage && style.backgroundImage !== 'none') return {image: true};
+      const c = parseCol(style.backgroundColor);
       if (c && c.a > 0) { stack.push(c); if (c.a >= 1) break; }
       if (n === document.documentElement) break;
-      n = n.parentElement; }
+      n = n.assignedSlot || n.parentElement || n.getRootNode().host; }
     let color = { r: 255, g: 255, b: 255, a: 1 };
     for (const c of stack.reverse()) color = over(c, color);
     return color; };
@@ -3717,7 +3713,8 @@ _JS_HOVER = r'''(i) => {
   if (!fg) return null;
   const bg = bgOf(el);
   if (bg.image) return null;
-  const l1 = Math.max(lum(fg), lum(bg)), l2 = Math.min(lum(fg), lum(bg));
+  const x = lum(fg), y = lum(bg);
+  const l1 = Math.max(x, y), l2 = Math.min(x, y);
   return { fg: `rgb(${fg.r},${fg.g},${fg.b})`, bg: `rgb(${bg.r},${bg.g},${bg.b})`,
            ratio: Math.round(((l1 + 0.05) / (l2 + 0.05)) * 100) / 100 };
 }'''
@@ -4735,9 +4732,9 @@ def _programmatic_targets(page, limit):
     """Check negative tabindex candidates when Tab reached no document stop."""
     # Some browser settings skip links and buttons during Tab navigation.
     # An empty trace cannot prove inapplicability when such controls exist.
-    if page.evaluate("""() => [...document.querySelectorAll(
+    if page.locator(
             'a[href],area[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]'
-        )].some(el => (el.tabIndex >= 0 || el.isContentEditable)
+    ).evaluate_all("""elements => elements.some(el => (el.tabIndex >= 0 || el.isContentEditable)
             && !el.matches(':disabled') && !el.closest('[inert]')
             && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')"""):
         return 0, False
@@ -4748,7 +4745,7 @@ def _programmatic_targets(page, limit):
     tested = 0
     for i in range(count):
         focused = candidates.nth(i).evaluate(
-            'el => { el.focus({preventScroll:true}); return document.activeElement === el; }',
+            'el => { el.focus({preventScroll:true}); return el.getRootNode().activeElement === el; }',
             timeout=1000)
         if not focused:
             continue
@@ -5599,7 +5596,7 @@ _JS_WALK = r'''(maxEls) => {
       if (!image && cs.backgroundImage && cs.backgroundImage !== 'none') image = cs.backgroundImage;
       const c = parseC(cs.backgroundColor);
       if (c) { layers.push(c); if (c.a >= 1) break; }
-      n = n.parentElement;
+      n = n.assignedSlot || n.parentElement || n.getRootNode().host;
     }
     let r = 255, g = 255, b = 255;
     for (let i = layers.length - 1; i >= 0; i--) {

@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.72.0'
+VERSION = '5.73.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -401,7 +401,12 @@ TOOLS = [
     },
     {
         'name': 'a11y_forms',
-        'description': 'Form error testing (3.3.1, 3.3.3): fills every validatable field with invalid data, really submits, and judges the post-submit DOM: are errors identified in text and associated with the field (aria-invalid, aria-describedby, role=alert), or does the form swallow them? Native validation counts as identification unless the form has novalidate. Use on test or staging forms you own: invalid data is really submitted. — missing labels also surface in a11y_audit_url / a11y_audit_dom; this one really submits invalid data.',
+        'description': ('Form error testing (3.3.1, 3.3.3). Really submits test data on eligible forms. '
+                        'Use only on staging forms you own. Compares messages before and after submission, '
+                        'including aria-describedby and active aria-errormessage references. '
+                        'Native validation and nearby error text can also supply evidence. '
+                        'DOM evidence alone cannot confirm screen reader announcements. '
+                        '— For missing labels use a11y_audit_url or a11y_audit_dom.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL with the form(s) to test'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
@@ -1051,7 +1056,7 @@ _RETURNS = {
     'a11y_reflow': 'Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}.',
     'a11y_keyboard': 'Returns JSON: {tab_stops, trap_detected, escape_releases, findings}.',
     'a11y_scroll': 'Returns JSON: {mode, url, score, findings [{criterion, severity, signal, issue, remediation}], summary} — same shape as the audits.',
-    'a11y_forms': 'Returns JSON: per-field error judgments {field, submitted_value_class, error_identified, announced, suggestion_present} plus an overall 3.3.1/3.3.3 verdict.',
+    'a11y_forms': 'Returns JSON with findings, measurement_status, measurement_gaps and form_evidence (counts and up to 20 field samples).',
     'a11y_html_validate': 'Returns JSON: Nu validator messages mapped to WCAG criteria where they overlap.',
     'a11y_hover': 'Returns JSON: {candidates, dismissed_on_escape, findings}.',
     'a11y_sr_transcript': 'Returns JSON: {url, total, announcements [{time, politeness, role, text}] — the linearized reading order}.',

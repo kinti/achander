@@ -2728,6 +2728,43 @@ class _Auditor(HTMLParser):
                            or _explicit_role(attrs) in ('img', 'button', 'link')):
                 self._id_texts[key] = author
 
+        # Resolve forward references once. Explicit and wrapping labels
+        # contribute in document order, including multiple labels per field.
+        parts = {}
+        self.vague_labels.clear()
+        for reference, target, content in self._pending_labels:
+            txt = self._content_name(content)
+            lowered = txt.lower()
+            if txt and (len(txt) < 2 or re.fullmatch(
+                r'(campo|field|input|texto|text|dato|value|entrada|box|caja)[\s\d]*', lowered)):
+                self.vague_labels.append(f'"{txt[:30]}"')
+            if reference is not None:
+                first = self._first_targets.get(reference)
+                target = first[1] if first and first[2] else None
+            if target is not None and txt:
+                parts.setdefault(id(target), []).append(txt)
+        self._native_names = {key: ' '.join(texts) for key, texts in parts.items()}
+
+    def _content_name(self, content):
+        """Resolve graphic references after parsing, preserving sibling order."""
+        def part(value):
+            if isinstance(value, str):
+                return value
+            value, native = value
+            refs = (value.get('aria-labelledby') or '').split()
+            resolved = ' '.join(self._id_texts.get(ref, '') for ref in refs).strip()
+            return resolved or (value.get('aria-label') or '').strip() or (
+                (value.get('alt') or '').strip() if native else '') or (value.get('title') or '').strip()
+        return ' '.join(filter(None, map(part, content))).strip()
+
+    def _collect_graphic(self, attrs, hidden, native=False):
+        if hidden or self._in_template:
+            return
+        if self._role_text_stack:
+            self._role_field_text[id(self._role_text_stack[-1])].append((attrs, native))
+        if self._label_depth and self._label_button is None:
+            self._label_text_current.append((attrs, native))
+
     def native_label(self, attrs):
         """Only the first native target of an ID can receive its explicit label."""
         return self._native_names.get(id(attrs), '')
@@ -2736,7 +2773,7 @@ class _Auditor(HTMLParser):
         if kind.startswith('role:') and kind[5:] in (
                 'checkbox', 'radio', 'switch', 'option', 'menuitem', 'menuitemcheckbox',
                 'menuitemradio', 'tab', 'treeitem'):
-            return ' '.join(self._role_field_text.get(id(attrs), ())).strip()
+            return self._content_name(self._role_field_text.get(id(attrs), ()))
         return ''
 
     def _wrap_labels(self, a):
@@ -3070,11 +3107,8 @@ class _Auditor(HTMLParser):
                 if self._ctrl[-1]['tag'] == 'a':
                     self._ctrl[-1].setdefault('link_parts', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
+            self._collect_graphic(a, _hidden, native=True)
             if image_name and not self._in_template:
-                if self._role_text_stack and not _hidden:
-                    self._role_field_text[id(self._role_text_stack[-1])].append(image_name)
-                if self._label_depth and self._label_button is None and not _hidden:
-                    self._label_text_current.append(image_name)
                 for ref, _, root_hidden in self._open_ids:
                     if root_hidden or not _hidden:
                         self._id_text_parts.setdefault(ref, []).append(image_name)
@@ -3368,9 +3402,8 @@ class _Auditor(HTMLParser):
                     self._ctrl[-1]['img_attrs'].append(a)
                     if self._ctrl[-1]['tag'] == 'a':
                         self._ctrl[-1].setdefault('link_parts', []).append(a)
+                self._collect_graphic(a, _hidden)
                 if image_name and not self._in_template:
-                    if self._role_text_stack and not _hidden:
-                        self._role_field_text[id(self._role_text_stack[-1])].append(image_name)
                     for ref, depth, root_hidden in self._open_ids:
                         if depth < self._depth and (root_hidden or not _hidden):
                             self._id_text_parts.setdefault(ref, []).append(image_name)
@@ -4035,17 +4068,8 @@ class _Auditor(HTMLParser):
         elif tag == 'label':
             self._label_depth = max(0, self._label_depth - 1)
             if hasattr(self, '_label_text_current'):
-                txt = ' '.join(self._label_text_current).strip()
-                lowered = txt.lower()
-                if txt and (len(txt) < 2 or re.fullmatch(
-                    r'(campo|field|input|texto|text|dato|value|entrada|box|caja)[\s\d]*', lowered)):
-                    self.vague_labels.append(f'"{txt[:30]}"')
                 # texto del label POR SU for: el «*» del required puede vivir aquí
                 _lvisible = self._label_visible_stack.pop() if self._label_visible_stack else True
-                if not _lvisible:
-                    # 3.3.2 (axe label): una etiqueta OCULTA (display:none…) no
-                    # etiqueta a la vista — su texto no cuenta
-                    txt = ''
                 if self._label_for_stack:
                     _lfor = self._label_for_stack.pop()
                     target = self._implicit_targets.pop()
@@ -4054,8 +4078,8 @@ class _Auditor(HTMLParser):
                         self.orphan_labels += 1
                         if len(self.orphan_label_elems) < 40:
                             self.orphan_label_elems.append(element)
-                    if txt and not self._in_template:
-                        self._pending_labels.append((_lfor, target, txt))
+                    if _lvisible and self._label_text_current and not self._in_template:
+                        self._pending_labels.append((_lfor, target, self._label_text_current))
         elif tag == 'fieldset':
             self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
@@ -4153,16 +4177,6 @@ class _Auditor(HTMLParser):
 
     def close(self):
         super().close()
-        # Resolve forward references once. Explicit and wrapping labels
-        # contribute in document order, including multiple labels per field.
-        parts = {}
-        for reference, target, text in self._pending_labels:
-            if reference is not None:
-                first = self._first_targets.get(reference)
-                target = first[1] if first and first[2] else None
-            if target is not None:
-                parts.setdefault(id(target), []).append(text)
-        self._native_names = {key: ' '.join(texts) for key, texts in parts.items()}
         while self._table_stack:
             self._finish_table(self._table_stack.pop())
         while self._dl_stack:
@@ -4855,6 +4869,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         if count >= 2 and nm not in p._radio_in_fieldset \
                 and nm not in p._radio_in_group:
             p.missing_fieldsets += 1
+    # Resolve graphic references before any rule reads the native label.
+    p.resolve_id_texts()
     # 3.3.2: required sin indicación — la marca («*», «obligatorio») puede
     # vivir en el TEXTO del <label for> o del <label> envolvente, que el
     # parser vio después del campo
@@ -4876,9 +4892,6 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             p.orphan_labels += 1
             if len(p.orphan_label_elems) < 40:
                 p.orphan_label_elems.append(_la)
-
-    # id→texto resuelto de una vez (partes acumuladas en streaming)
-    p.resolve_id_texts()
 
     # 4.1.2: nombre puesto a un elemento cuyo rol lo prohíbe. Con texto (el
     # propio o el de una referencia visible) el lector tiene algo que leer y

@@ -477,7 +477,7 @@ Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspec
 
 <sub>mutates state · network · not idempotent</sub>
 
-Form error testing (3.3.1, 3.3.3): fills every validatable field with invalid data, really submits, and judges the post-submit DOM: are errors identified in text and associated with the field (aria-invalid, aria-describedby, role=alert), or does the form swallow them? Native validation counts as identification unless the form has novalidate. Use on test or staging forms you own: invalid data is really submitted. — missing labels also surface in a11y_audit_url / a11y_audit_dom; this one really submits invalid data. Returns JSON: per-field error judgments {field, submitted_value_class, error_identified, announced, suggestion_present} plus an overall 3.3.1/3.3.3 verdict. Use on test/staging forms, or forms you own: invalid data is REALLY submitted. Do not run against production forms that trigger real emails, orders or leads.
+Form error testing (3.3.1, 3.3.3). Really submits test data on eligible forms. Use only on staging forms you own. Compares messages before and after submission, including aria-describedby and active aria-errormessage references. Native validation and nearby error text can also supply evidence. DOM evidence alone cannot confirm screen reader announcements. — For missing labels use a11y_audit_url or a11y_audit_dom. Returns JSON with findings, measurement_status, measurement_gaps and form_evidence (counts and up to 20 field samples). Use on test/staging forms, or forms you own: invalid data is REALLY submitted. Do not run against production forms that trigger real emails, orders or leads.
 
 
 **Arguments**

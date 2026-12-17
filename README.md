@@ -127,6 +127,10 @@ python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
 achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
 # Chromium matched 11/11 examples. Local WebKit left 5 unresolved, including all 3 traps.
+# Only on your own staging fixture. This command submits test data.
+achander forms https://staging.example.test/form > forms.json
+# Read measurement_status and measurement_gaps before interpreting findings.
+# form_evidence includes up to 20 samples. An unchanged hint cannot prove an error was identified.
 achander dom https://example.com > rendered.json  # includes keyboard focus under CSS masks
 achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
 achander dom https://example.com/booking > booking.json  # field names and page rotation

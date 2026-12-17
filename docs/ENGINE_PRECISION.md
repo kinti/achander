@@ -70,6 +70,14 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F37 | Nested checkbox text and image alternatives | Spurious field_label | Collect visible descendants per open field. Textboxes still require a label. |
 | F38 | Every signal predicted on every page, or evaluator unavailable | Perfect detection or apparently clean controls | Require absent then present. Suppress the aggregate rate on incomplete reports. |
 | F39 | Four identical alternatives on distinct generated figures | Controls triggered alt_quality | Keep the real rule. Replace only fourth and later repetitions in generated pages. |
+| F40 | Graphic in a wrapping or explicit label | Spurious field_label | Resolve visible graphic names after parsing. Exclude hidden graphics and alt on non-native elements. |
+| F41 | Checkbox image with aria-labelledby | Reference lost in field content | Resolve before and after the target, preserving text order. Audit and locate must agree. |
+| F42 | Active aria-errormessage outside the field wrapper | Missing error evidence | Require an invalid state and visible linked text. Check the same sources on blur. |
+| F43 | Error shortens or help stays unchanged | Substring comparison missed changes and alert classes counted as evidence | Compare exact trimmed strings per attribute and ID on the original field. |
+| F44 | Same-name inputs, external form controls or replaced nodes | Snapshots collided or fields went missing | Use the DOM owner and node identity. Mark unmatched touched fields incomplete. |
+| F45 | Focus starts in an open shadow root | Host received the restoration attempt | Restore the deepest connected active element with preventScroll. |
+| F46 | Empty Tab trace with shadow controls | A focusable control could be missed | Query open roots and check the candidate against its own root. Test positive and negative tabindex. |
+| F47 | Light DOM text projected into a dark component | Wrong effective background | Follow assignedSlot before parentElement and host. Test white and black text on the same slot. |
 
 ### Interpreting name and contrast results
 
@@ -239,3 +247,53 @@ findings, malformed responses, an exception on the control alone and the
 exported answer log. See the [benchmark protocol](../bench/README.md#paired-name-challenge)
 for denominators and boundaries. Recheck named graphic descendants with a
 browser when CSS, shadow trees or script updates affect visibility.
+
+### Form evidence and release checks
+
+Run `python3 tests/test_precision_dynamic.py -v`. The static matrix crosses
+three graphic patterns, three owners, two visibility states and two source
+orders. The Node test runs the actual JavaScript probes against simulated
+objects. It checks same-name fields, changed and unchanged text, hidden and
+inactive references and disconnected nodes. A second Node check exercises
+deep focus and projected backgrounds with opaque, translucent and gradient
+layers. Rendered contrast calculates each luminance once per pair. Endpoint
+checks cover black on white, reverse order and identical colors.
+The browser case requires
+Playwright and Chromium. It exercises an external form control, a slot with
+two foreground colors, focus restoration and negative tabindex. A skip leaves
+the browser behavior unverified.
+
+Use `achander forms` only with isolated test data and a staging endpoint you
+control. It can submit a real request. The snapshot follows the label-click
+probe. The form action runs only after a supported control was exercised.
+The fill step skips read-only, disabled, radio and checkbox controls.
+The browser observes a fixed 900 ms window. An attempted value is not proof
+that the application rejected it. A same-document replacement cannot inherit
+the old node's evidence. Losing the document handle can return a load error.
+
+| Output | Interpretation |
+| --- | --- |
+| error | Stop. No successful measurement is available. |
+| measurement_status = untested | No eligible control was exercised. |
+| measurement_status = incomplete | Inspect measurement_gaps for navigation, unmatched_fields, label_focus or blur. |
+| measurement_status = measured | Interpret findings within the tested controls and observation window. |
+| coverage_truncated | Comparison code must reject incomplete or untested evidence. A numeric score cannot override this flag. |
+| form_evidence.forms | Counts per touched owner, including identified, native, suggested and whether a changed alert could apply. |
+| form_evidence.samples | First 20 matched controls. Zero-based formIndex and fieldIndex refer to measured forms and fields. Sources are aria-describedby, aria-errormessage, context or native. |
+| form_evidence.missing | Attempted controls with no usable match after submission. |
+
+A changed description is a heuristic. Context can contain another field's
+error. An alert outside a form is considered only when one form was tested.
+The form-level missing-error finding requires no identification for the
+form. Inspect samples for partially identified forms. The optional blur probe
+observes at most six candidates, and label activation at most eight.
+These checks do not determine what assistive technology announces.
+Closed shadow trees, forms inside shadow trees, delayed asynchronous errors,
+and image backgrounds without pixel evidence remain outside this guarantee.
+
+Before release, run `make test` with the CI browser dependencies and inspect
+the rendered case explicitly. Run `python3 bench/challenge.py --axe` with a
+local bundle. The monthly or manual benchmark workflow archives the comparison
+as `paired-name-evidence`. A disagreement generates a warning for review.
+An incomplete comparison fails the benchmark step. Keep the static counts,
+browser outcomes and external engine outcomes separate.
