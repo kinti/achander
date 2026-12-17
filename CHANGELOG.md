@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.73.0 — 2026-12-18
+
 - Static labels and ARIA fields resolve visible graphic references in either source order, including required indicators. Resolution follows one level of references.
 - Form probes distinguish changed descriptions from existing help, check active aria-errormessage references and track the controls actually exercised. Missing measurements carry coverage flags. Samples report DOM evidence, which cannot establish screen reader output.
 - Focus probes follow open shadow roots. Contrast probes follow assigned slots and treat hover background images as unresolved. Closed roots and complex pixel composites still require review.
