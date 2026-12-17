@@ -4,6 +4,11 @@
 
 (nada pendiente)
 
+## 5.75.0 — 2026-12-18
+
+- The keyboard walk now asks a review question (no score impact) on every detected standard-navigation cycle that is not a confirmed trap. On the pinned corpus the observation appeared in 5 of 5 failing and 3 of 7 passing examples: a working but undocumented exit can still fail 2.1.1, so the cycle is surfaced for human review with the observed elements. Confirmed traps keep the existing high finding and get no question.
+
+
 ## 5.74.0 — 2026-12-18
 
 - Media checks now require a nonblank track source, distinguish omitted from empty kind and retain rendered examples. Caption and autoplay findings identify the need for review. Resource availability and audio content remain unverified.
