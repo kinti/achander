@@ -337,7 +337,10 @@ achander audit --file page.html
 # Inspect link_contexts for generic wording and same-name links to different URLs.
 # Check empty labels, placeholder-only names and nested radio groups.
 # Rendered MCP checks reuse a live fallback for the same browser preference.
+# Check hidden label text, image alternatives and the first matching ID.
+# Review zoom_no and zoom_max together on the last active viewport.
 achander fix --file page.html -o proposed.html
+achander audit --file proposed.html
 achander guard --file page.html
 ```
 

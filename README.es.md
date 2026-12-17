@@ -354,7 +354,10 @@ achander audit --file page.html --lang es
 # Revisa link_contexts para textos genéricos y enlaces de igual nombre con destinos distintos.
 # Revisa etiquetas vacías, campos con solo texto de ejemplo y grupos de opciones anidados.
 # Las pruebas MCP con navegador reutilizan la alternativa activa si se repite la preferencia.
+# Revisa el texto oculto de etiquetas, las alternativas de imágenes y el primer ID coincidente.
+# Comprueba zoom_no y zoom_max juntos en el último viewport activo.
 achander fix --file page.html --lang es -o propuesta.html
+achander audit --file propuesta.html --lang es
 achander guard --file page.html --lang es
 ```
 

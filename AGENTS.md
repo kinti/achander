@@ -87,6 +87,6 @@ Red means the publication invariant you touched is load-bearing.
 
 Read [docs/ENGINE_PRECISION.md](docs/ENGINE_PRECISION.md) before changing
 label associations, referenced names, protected HTML, form owners or instance
-identity. It maps F01–F11 to implementation and counterexamples. Run
+identity. It maps F01–F22 to implementation and counterexamples. Run
 `python3 tests/test_engine_precision.py` for focused feedback, then `make test`.
 Record skipped browser or local HTTP coverage separately from passing checks.

@@ -2,7 +2,8 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Static labels now ignore hidden text and use visible image alternatives. Later duplicate IDs no longer add text to the first ARIA reference target. Language lookup tracks open declarations instead of scanning ancestors for every text node. Dynamic styles still need a browser.
+- Static and rendered zoom checks now share the last active viewport and report both restrictions when present. The fixer reads real meta attributes in either order, preserves lookalikes and checks that its edit clears zoom findings. It leaves ambiguous values for review and does not test device gestures.
 
 ## 5.69.0 — 2026-12-15
 

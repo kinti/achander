@@ -14,9 +14,12 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 ## Static engine contracts
 
-[Precision contracts F01–F11](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F22](ENGINE_PRECISION.md) connect each behavior to a regression test.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
-forward references. `a11yfix` indexes opaque source ranges before edits.
+forward references. Language owners follow open frames, so text lookup
+does not scan ancestors. `a11ydom` shares `_zoom_restrictions` with the static
+auditor. `a11yfix` indexes protected ranges and verifies proposed viewport
+edits by auditing the candidate before accepting the change.
 `a11ygate` imports the page index and instance comparison from `a11ybudget`.
 The guard compares against HEAD, while a budget uses an accepted report.
 Neither creates stable identity when the HTML lacks one.

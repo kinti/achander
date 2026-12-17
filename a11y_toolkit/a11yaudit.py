@@ -2344,6 +2344,7 @@ class _Auditor(HTMLParser):
         self._nohiding_cls_set = set()   # subconjunto display:none/visibility (foco)
         self._icon_links = []
         self._ahf_deferred = []    # (tag, id) off-screen: decidir post-parse con los scripts completos
+        self._language_owners = []
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
         self._role_field_text = {}  # parser element identity -> direct text
         self._nav_ids = set()      # ids de <nav>: bloque repetido abatible por botón (3e12e1)
@@ -2833,9 +2834,10 @@ class _Auditor(HTMLParser):
         self.elements += 1
         labelable = tag in self._ID_HARM_TAGS and not (
             tag == 'input' and (a.get('type') or '').lower() == 'hidden')
+        first_id = False
         if not self._in_template:
             if a.get('id'):
-                self._first_targets.setdefault(a['id'], (tag, a, labelable))
+                first_id = self._first_targets.setdefault(a['id'], (tag, a, labelable))[1] is a
             if labelable and self._implicit_targets and self._implicit_targets[-1] is None:
                 self._implicit_targets[-1] = a
         # delegación de eventos: un control interactivo REAL dentro de un
@@ -2901,7 +2903,7 @@ class _Auditor(HTMLParser):
         # que no consultan _hidden llevan guardia explícita
         if self._in_template:
             _hidden = True
-        if a.get('id') and _hidden:
+        if first_id and _hidden:
             self._hidden_ids.add(a['id'])
         parent_context = self._el_stack[-1][3] if self._el_stack else None
         role = _explicit_role(a) or ''
@@ -2937,7 +2939,9 @@ class _Auditor(HTMLParser):
                 self._ah_true_depth += 1
             if 'inert' in a:
                 self._inert_depth += 1
-            if a.get('id'):
+            if tag == 'html' or a.get('lang') or a.get('xml:lang'):
+                self._language_owners.append((tag, a))
+            if first_id:
                 self._open_ids.append((a['id'], self._depth, _hidden))
             self._el_stack.append((tag, a, [], context))
             if _hidden:
@@ -3028,7 +3032,7 @@ class _Auditor(HTMLParser):
             # attrs ahora; el texto de reserva se recoge en el endtag (pop)
             self.canvas_hidden[id(a)] = _hidden
         elif tag == 'meta':
-            if (a.get('name') or '').lower() == 'viewport':
+            if not self._in_template and (a.get('name') or '').lower() == 'viewport':
                 # el ÚLTIMO content decide (así se consume): su elem también
                 self.viewport = (a.get('content') or '')
                 self._viewport_elem = a
@@ -3051,10 +3055,12 @@ class _Auditor(HTMLParser):
                     self._ctrl[-1].setdefault('link_parts', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
             if image_name and not self._in_template:
+                if self._label_depth and not _hidden:
+                    self._label_text_current.append(image_name)
                 for ref, _, root_hidden in self._open_ids:
                     if root_hidden or not _hidden:
                         self._id_text_parts.setdefault(ref, []).append(image_name)
-            if a.get('id') and image_name and not self._in_template:
+            if first_id and image_name:
                 # el alt de una img ES su nombre accesible: un aria-labelledby
                 # que apunte a esta img resuelve al alt (accname), no a ''
                 self._id_text_parts.setdefault(a['id'], []).append(image_name)
@@ -3897,6 +3903,8 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                if self._language_owners and self._language_owners[-1][1] is _eattrs:
+                    self._language_owners.pop()
                 self._name_proh_close(_eattrs, _ebuf)
                 if _etag in ('video', 'audio'):
                     self._finish_media(_etag, _eattrs)
@@ -3942,7 +3950,8 @@ class _Auditor(HTMLParser):
                 if 'inert' in _eattrs:
                     self._inert_depth = max(0, self._inert_depth - 1)
             self._depth = max(0, self._depth - _nframes)
-            self._open_ids = [entry for entry in self._open_ids if entry[1] <= self._depth]
+            while self._open_ids and self._open_ids[-1][1] > self._depth:
+                self._open_ids.pop()
             if self._spacing_fixed_open:
                 self._prune_spacing_fixed()
         # controles cierran con SU etiqueta Y a SU profundidad — un <div>
@@ -3978,7 +3987,8 @@ class _Auditor(HTMLParser):
                         if _fr[0] == 'svg' or (_fr[1].get('role') or '').strip().lower() \
                                 in _SVG_NAMED_ROLES:
                             self._svg_titles[id(_fr[1])] = _svgtxt
-                            if _fr[1].get('id'):
+                            if (_fr[1].get('id') and
+                                    self._first_targets.get(_fr[1]['id'], (None, None))[1] is _fr[1]):
                                 self._id_text_parts.setdefault(_fr[1]['id'], []).append(_svgtxt)
                             break
                 self._in_svg_title = False
@@ -4102,21 +4112,18 @@ class _Auditor(HTMLParser):
         mal. Sin pasaje de texto no hay 3.1.2 (un elemento vacío no declara el
         idioma de nada: la suite axe valid-lang lo deja en pass). Un valor
         VACÍO no declara idioma; el <html> es 3.1.1. xml:lang se valida igual."""
-        for _k in range(len(self._el_stack) - 1, -1, -1):
-            _tag_eff, _ea, _, _ = self._el_stack[_k]
-            if _tag_eff == 'html':
-                return
-            _marks = [(_attr, _ea.get(_attr)) for _attr in ('lang', 'xml:lang')
-                      if (_ea.get(_attr) or '') != '']
-            if not _marks:
-                continue
-            for _attr, _val in _marks:
-                if _lang_bad_subtag(_val):
-                    _mark = f'{_tag_eff} {_attr}="{_val}"'
-                    if _mark not in self.lang_parts_invalid:
-                        self.lang_parts_invalid.append(_mark)
-                        self.lang_parts_elems.append(_ea)
+        if not self._language_owners:
             return
+        tag, attrs = self._language_owners[-1]
+        if tag == 'html':
+            return
+        for attr in ('lang', 'xml:lang'):
+            value = attrs.get(attr)
+            if value and _lang_bad_subtag(value):
+                mark = f'{tag} {attr}="{value}"'
+                if mark not in self.lang_parts_invalid:
+                    self.lang_parts_invalid.append(mark)
+                    self.lang_parts_elems.append(attrs)
 
     def close(self):
         super().close()
@@ -4128,6 +4135,8 @@ class _Auditor(HTMLParser):
         # drena la pila de dentro hacia fuera, igual que los cierres reales
         while self._el_stack:
             _frame = self._el_stack.pop()
+            if self._language_owners and self._language_owners[-1][1] is _frame[1]:
+                self._language_owners.pop()
             self._name_proh_close(_frame[1], _frame[2])
             if _frame[0] in ('video', 'audio'):
                 self._finish_media(_frame[0], _frame[1])
@@ -4314,7 +4323,7 @@ class _Auditor(HTMLParser):
                 if data.strip() and not self._css_hidden_stack[-1] \
                         and not self._hidden_class_style():
                     self._effective_lang_check()
-            if self._label_depth > 0 and hasattr(self, '_label_text_current'):
+            if self._label_depth > 0 and not self._hidden_stack[-1][0]:
                 if not self._el_stack or self._el_stack[-1][0] not in \
                         ('select', 'option', 'optgroup', 'textarea', 'datalist'):
                     self._label_text_current.append(data)
@@ -4753,6 +4762,32 @@ def _refresh_delay(content):
     return int(digits), digits
 
 
+def _zoom_restrictions(viewport):
+    """Return user scaling restriction and the offending maximum, if any."""
+    if not viewport:
+        return False, None
+    disabled = False
+    maximum = None
+    user = re.search(r'(?:^|[,;\s])user-scalable\s*=\s*([\w.-]+)', viewport, re.I)
+    if user:
+        value = user[1].lower()
+        try:
+            disabled = not float(value) >= 1
+        except ValueError:
+            disabled = value not in ('yes', 'true')
+    scale = re.search(r'(?:^|[,;\s])maximum-scale\s*=\s*([\w.-]+)', viewport, re.I)
+    if scale:
+        value = scale[1]
+        try:
+            blocked = 0 <= float(value) < 2
+        except ValueError:
+            blocked = value.lower() not in ('device-width', 'device-height',
+                                            'initial-scale', 'width', 'height')
+        if blocked:
+            maximum = value
+    return disabled, maximum
+
+
 def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     """Analiza una cadena HTML y devuelve el informe de hallazgos (es/en)."""
     if isinstance(html_text, str) and len(html_text) > MAX_HTML:
@@ -5184,34 +5219,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.videos and p.videos_no_caps_elems:
         add('medium', '1.2.2', 'video_captions', n=len(p.videos_no_caps_elems),
             paths=p._finding_paths(p.videos_no_caps_elems))
-    if p.viewport:
-        # valores inválidos también blocksn (ACT b4f0c3): user-scalable ha de
-        # ser yes/true o numérico ≥ 1; maximum-scale numérico — si no parsea,
-        # el zoom queda sin garantía y se acusa
-        m_us = re.search(r'user-scalable\s*=\s*([\w.-]+)', p.viewport, re.I)
-        if m_us:
-            v = m_us.group(1).lower()
-            try:
-                allows = float(v) >= 1
-            except ValueError:
-                allows = v in ('yes', 'true')
-            if not allows:
-                add('high', '1.4.4', 'zoom_no',
-                    paths=p._finding_paths([p._viewport_elem]))
-        m_ms = re.search(r'maximum-scale\s*=\s*([\w.-]+)', p.viewport, re.I)
-        if m_ms:
-            _v_ms = m_ms.group(1)
-            try:
-                blocks = 0 <= float(_v_ms) < 2   # negativo: ignorado por el parser
-            except ValueError:
-                # basura blocks (ACT), salvo las palabras clave del viewport
-                blocks = _v_ms.lower() not in ('device-width', 'device-height',
-                                                'initial-scale', 'width', 'height')
-            if blocks:
-                # mismo daño que user-scalable=no (bloquea el zoom del usuario):
-                # misma severidad — ACT b4f0c3 no las distingue
-                add('high', '1.4.4', 'zoom_max', v=_v_ms,
-                    paths=p._finding_paths([p._viewport_elem]))
+    disabled, maximum = _zoom_restrictions(p.viewport)
+    if disabled:
+        add('high', '1.4.4', 'zoom_no', paths=p._finding_paths([p._viewport_elem]))
+    if maximum is not None:
+        add('high', '1.4.4', 'zoom_max', v=maximum,
+            paths=p._finding_paths([p._viewport_elem]))
     # meta refresh (2.2.1/ACT bc659a): gana el PRIMER meta que parsea según
     # los pasos del HTML (dígitos + ; o , o fin — un «0: url» con dos puntos
     # NO parsea y se salta); 0 segundos = redirección inmediata y > 72000

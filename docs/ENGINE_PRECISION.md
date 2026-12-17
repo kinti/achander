@@ -1,8 +1,8 @@
 # Static engine precision contracts
 
 Use this page when changing Achander's static HTML engine, its fixer or either
-regression check. The identifiers below refer to the audit against commit
-`51d33fa`. They are documentation keys. The public API continues to emit
+regression check. Cases F01–F11 originated in the review of `51d33fa`. F17–F22 extend the
+contracts after `8fb0aa7`. They are documentation keys. The public API continues to emit
 signal names such as `field_label`.
 
 ## Start here
@@ -47,6 +47,30 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F14 | Unnamed inner group closes before radios | Outer group lost | Only remove the frame that registered a named group. A void tag cannot open one. |
 | F15 | Two links share visible wording or a 60-character prefix | Distinct names merged | Compare full normalized names after parsing. Prefer resolved ARIA references, then aria-label, content and title. |
 | F16 | Seven identical links followed by one different target | Only one path available | Retain the first link and first different destination for review, keeping one regression path per conflicting name. |
+| F17 | A label contains hidden text or an image alternative | Hidden text could supply a name while a visible alternative was lost | Exclude hidden content. Accept a visible image alternative in explicit and implicit labels. |
+| F18 | Two elements share the ID referenced by a button | Text could leak from later duplicates | Use the first ID in document order, including for image and SVG alternatives. Keep the duplicate warning. |
+| F19 | A meta has data-name or data-content, or content comes first | The fixer could delete unrelated metadata or miss the actual restriction | Use parsed attributes and exact quoted content spans. Ignore inert template metadata. |
+| F20 | Malformed scale, ambiguous value or multiple viewport metas | Numeric conversion could throw or a fix could leave zoom blocked | Re-audit the proposed viewport edit. Leave the source untouched by this edit if a zoom signal remains. |
+| F21 | Nested language declarations, including malformed closing order | Every text node walked the entire ancestry | Track language owners by frame identity. Restore the outer owner when closing frames. |
+| F22 | Input contains both zoom restrictions | The rendered path emitted only one finding | Both paths use the last active viewport and the same restriction checks. Test the Python interpretation separately from browser extraction. |
+
+### Reproducing the language benchmark
+
+Use the same interpreter and machine for both revisions. Wrap 3,000
+`<span>Article</span>` siblings in 160 nested divs inside `page()` from the
+test module. Time six calls to `audit_html` with `time.perf_counter`, discard
+the first and report the median. Compare the entire JSON result with sorted
+keys. Repeat with 3,000 paragraph siblings and with one ID-bearing wrapper
+around the spans. These fixtures measure static parsing only. Timing varies
+with system load and is not a CI assertion.
+
+### Viewport edits
+
+The last active meta is the engine's convention. Only quoted content with
+unique attributes and a direct match to the decoded value is eligible.
+Unknown or malformed tokens stay intact. If removing a meta would expose
+an earlier restriction, the fixer declines that edit. This does not measure
+actual pinch zoom or the effects of JavaScript. Review ambiguous cases on a device.
 
 ### Reviewing link context
 

@@ -109,9 +109,36 @@ _JS_PHRASES = """<script>
 </script>"""
 
 _RE_INPUT = re.compile(r'<input(?=[\s/>])' + _RE_TAG_Q + r'>', re.I)
-_RE_VIEWPORT = re.compile(r'(<meta\s[^>]*name=["\']viewport["\'][^>]*content=["\'])([^"\']*)(["\'])', re.I)
 _RE_HTML_TAG = re.compile(r'<html\b(' + _RE_TAG_Q + r')>', re.I)
 _RE_TITLE = re.compile(r'<title>\s*</title>', re.I)
+
+
+# Locate quoted values within one parser-confirmed start tag. Consume each
+# attribute as a unit so a quoted example cannot masquerade as content.
+_META_ATTR = re.compile(
+    r"""\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
+
+
+def _viewport_edit(raw, attrs):
+    """Return a replacement only for an unambiguous quoted content value."""
+    parsed = dict(attrs)
+    if len(parsed) != len(attrs):
+        return None
+    pos = len('<meta')
+    while match := _META_ATTR.match(raw, pos):
+        pos = match.end()
+        if match[1].lower() != 'content':
+            continue
+        group = 2 if match[2] is not None else 3
+        value = match[group]
+        if not value or value != parsed.get('content'):
+            return None
+        clean, removed = _clean_viewport(value)
+        if not removed:
+            return None
+        start, stop = match.span(group)
+        return (raw[:start] + clean + raw[stop:] if clean else ''), removed
+    return None
 
 
 def _clean_viewport(content):
@@ -119,10 +146,10 @@ def _clean_viewport(content):
     removed = []
     clean = []
     for p in parts:
-        if re.match(r'user-scalable\s*=\s*(no|0)', p, re.I):
+        if re.fullmatch(r'user-scalable\s*=\s*(no|0)', p, re.I):
             removed.append(p)
             continue
-        m = re.match(r'maximum-scale\s*=\s*([\d.]+)', p, re.I)
+        m = re.fullmatch(r'maximum-scale\s*=\s*([0-9]+(?:\.[0-9]*)?|\.[0-9]+)', p, re.I)
         if m and float(m.group(1)) < 2:
             removed.append(p)
             continue
@@ -163,6 +190,8 @@ class _ProtectedHTML(HTMLParser):
         self.ranges = []
         self.scripts = []
         self.inputs = {}
+        self.template_depth = 0
+        self.viewport = None
         self.pending = None
         self.feed(source)
         self.close()
@@ -176,6 +205,13 @@ class _ProtectedHTML(HTMLParser):
     def handle_starttag(self, tag, attrs):
         start = self.source_position()
         raw = self.get_starttag_text()
+        if tag == 'template':
+            self.template_depth += 1
+        if tag == 'meta' and not self.template_depth:
+            if (dict(reversed(attrs)).get('name') or '').lower() == 'viewport':
+                self.viewport = (start, raw, attrs)
+                self.ranges.append((start, start + len(raw)))
+                return
         if tag in self.CDATA_CONTENT_ELEMENTS:
             self.pending = (tag, start, start + len(raw))
         elif tag == 'plaintext':
@@ -192,6 +228,8 @@ class _ProtectedHTML(HTMLParser):
         self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
+        if tag == 'template' and self.template_depth:
+            self.template_depth -= 1
         if not self.pending or self.pending[0] != tag:
             return
         _, start, body = self.pending
@@ -239,37 +277,22 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
     originals, parts, cursor = [], [], 0
     for start, end in protected.ranges:
         parts.extend((html_text[cursor:start], f'{prefix}{len(originals)}\x00'))
-        originals.append(html_text[start:end])
+        original = html_text[start:end]
+        if protected.viewport and protected.viewport[0] == start:
+            edit = _viewport_edit(*protected.viewport[1:])
+            if edit:
+                replacement, removed = edit
+                # Deleting the last meta may expose an earlier restriction.
+                candidate = html_text[:start] + replacement + html_text[end:]
+                checked = audit_html(candidate, url, lang=lang)
+                if not checked.get('error') and not any(
+                        f['signal'] in ('zoom_no', 'zoom_max') for f in checked['findings']):
+                    original = replacement
+                    applied.append({'signal': 'zoom_no',
+                                    'fix': _label(lang, 'viewport', removed=', '.join(removed))})
+        originals.append(original)
         cursor = end
     fixed = ''.join(parts) + html_text[cursor:]
-
-    # 1. viewport: zoom sin bloqueos (1.4.4) — solo si algo se quita de verdad:
-    # un maximum-scale=5 no bloquea el zoom y reescribirlo sin cambios sería
-    # un fix fantasma en `applied`
-    m = _RE_VIEWPORT.search(fixed)
-    if m:
-        clean, removed = _clean_viewport(m.group(2))
-        if removed:
-            if clean:
-                fixed = fixed[:m.start()] + m.group(1) + clean + m.group(3) + fixed[m.end():]
-            else:
-                # eliminar el meta COMPLETO: escanear el final de etiqueta
-                # respetando comillas (un `>` dentro de value= no cierra el tag)
-                end = m.end()
-                q = None
-                while end < len(fixed):
-                    ch = fixed[end]
-                    if q:
-                        if ch == q:
-                            q = None
-                    elif ch in ('"', "'"):
-                        q = ch
-                    elif ch == '>':
-                        break
-                    end += 1
-                fixed = fixed[:m.start()] + (fixed[end + 1:] if end < len(fixed) else '')
-            applied.append({'signal': 'zoom_no',
-                              'fix': _label(lang, 'viewport', removed=', '.join(removed))})
 
     # 2. autocomplete determinista (1.3.5)
     n_ac = 0

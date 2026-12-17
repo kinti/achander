@@ -1,4 +1,4 @@
-"""Small executable contracts for F01–F16. Run from any working directory."""
+"""Small executable contracts for F01–F22. Run from any working directory."""
 import subprocess
 import sys
 import tempfile
@@ -21,6 +21,69 @@ def signals(body):
 
 
 class EnginePrecision(unittest.TestCase):
+    def test_f17_label_content(self):
+        for wrapper, field in (('<label>{}<input></label>', ''),
+                               ('<label for=x>{}</label>', '<input id=x>')):
+            for text in ('<span hidden>Name</span>', '<span aria-hidden=true>Name</span>',
+                         '<span style="display:none">Name</span>', '<img hidden alt=Name src=x>'):
+                self.assertIn('field_label', signals(wrapper.format(text) + field))
+            for text in ('<img alt=Name src=x>', '<span>Name</span>'):
+                self.assertNotIn('field_label', signals(wrapper.format(text) + field))
+
+    def test_f18_duplicate_reference(self):
+        control = '<button aria-labelledby=x></button>'
+        empty = '<span id=x></span>'
+        for source in ('<span id=x>Pay</span>', '<img id=x src=x alt=Pay>',
+                       '<svg id=x><title>Pay</title></svg>'):
+            result = signals(control + empty + source)
+            self.assertIn('dup_id_referenced', result)
+            self.assertIn('ctrl_name', result)
+            self.assertNotIn('ctrl_name', signals(control + source + empty))
+
+    def test_f19_meta_attributes(self):
+        for markup in ('<meta data-name="viewport" content="user-scalable=no">',
+                       '<meta name="viewport" data-content="user-scalable=no">',
+                       '<meta name="viewport" content="not-user-scalable=no">',
+                       '<template><meta name="viewport" content="user-scalable=no"></template>'):
+            self.assertNotIn('zoom_no', signals(markup))
+            self.assertEqual(autofix(markup)['fixed_html'], markup)
+        raw = """<meta data-x='content="example"' content="width=device-width, maximum-scale=1" NAME=viewport>"""
+        fixed = autofix(raw)['fixed_html']
+        self.assertEqual(fixed, raw.replace(', maximum-scale=1', ''))
+        self.assertNotIn('zoom_max', signals(fixed))
+        self.assertEqual(autofix(fixed)['applied'], [])
+
+    def test_f20_zoom_uncertain(self):
+        for value in ('maximum-scale=1..5', 'maximum-scale=.', 'user-scalable=nothing',
+                      'maximum-scale=1, user-scalable=unknown'):
+            raw = f'<meta name="viewport" content="{value}">'
+            self.assertEqual(autofix(raw)['fixed_html'], raw)
+            self.assertEqual(autofix(raw)['applied'], [])
+        bad = '<meta name="viewport" content="user-scalable=no">'
+        good = '<meta name="viewport" content="width=device-width">'
+        self.assertEqual(autofix(bad + good)['fixed_html'], bad + good)
+        self.assertEqual(autofix(bad + bad)['fixed_html'], bad + bad)
+        self.assertEqual(autofix(good + bad)['fixed_html'], good)
+
+    def test_f21_language_scope(self):
+        invalid = '<section lang=zzzzzz>'
+        valid = '<span lang=en>Text</span>'
+        self.assertNotIn('element_lang_invalid', signals(invalid + valid + '</section>Text'))
+        self.assertIn('element_lang_invalid', signals(invalid + valid + '<b>Text</b></section>'))
+        self.assertNotIn('element_lang_invalid', signals(invalid + '<span lang=en>Text</section>Text'))
+        self.assertIn('element_lang_invalid', signals('<div xml:lang=zzzzzz><img alt=Name src=x></div>'))
+
+    def test_f22_viewport_parity(self):
+        from a11y_toolkit.a11ydom import audit_dom
+        for value, expected in [('maximum-scale=2', set()), ('not-user-scalable=no', set()),
+                                ('user-scalable=no, maximum-scale=1', {'zoom_no', 'zoom_max'}),
+                                ('user-scalable=0.5', {'zoom_no'}), ('maximum-scale=1..5', {'zoom_max'})]:
+            static = audit_html(page(f'<meta name="viewport" content="{value}">'))
+            rendered = audit_dom({'viewport': value})
+            for report in (static, rendered):
+                keys = [f['signal'] for f in report['findings']]
+                self.assertEqual({key for key in keys if key.startswith('zoom_')}, expected)
+
     def test_f12_role_names_are_local(self):
         for attrs in ('', ' id="same"', ' id=""'):
             for names in [('News', ''), ('', 'News'), ('', ''), ('News', 'Offers')]:

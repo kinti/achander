@@ -22,7 +22,7 @@ import json
 import re
 import sys
 
-from .a11yaudit import (CRIT, T, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
+from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
@@ -2478,7 +2478,8 @@ _JS = r'''(maxEj, maskNodes = []) => {
   out.standaloneSvg = document.documentElement instanceof SVGSVGElement;
   out.lang = document.documentElement.getAttribute('lang');
   out.title = document.title || '';
-  const vp = document.querySelector('meta[name="viewport"]');
+  const viewports = document.querySelectorAll('meta[name="viewport" i]');
+  const vp = viewports[viewports.length - 1];
   out.viewport = vp ? vp.getAttribute('content') : null;
   // TODOS los meta refresh, en orden de documento: decide Python con la regla
   // del estático (gana el 1.º que parsea, 0 < segundos <= 72000)
@@ -3104,11 +3105,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     videos, subframes = data.get('videos', 0), data.get('videoSubs', 0)
     if videos and subframes < videos:
         _add(findings, lang, 'medium', '1.2.2', 'video_captions', n=videos - subframes)
-    vp = data.get('viewport') or ''
-    if re.search(r'user-scalable\s*=\s*(no|0)', vp, re.I):
+    disabled, maximum = _zoom_restrictions(data.get('viewport'))
+    if disabled:
         _add(findings, lang, 'high', '1.4.4', 'zoom_no')
-    elif (m := re.search(r'maximum-scale\s*=\s*([0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?![\d.])', vp, re.I)) and float(m.group(1)) < 2:
-        _add(findings, lang, 'high', '1.4.4', 'zoom_max', v=m.group(1))
+    if maximum is not None:
+        _add(findings, lang, 'high', '1.4.4', 'zoom_max', v=maximum)
     # meta refresh (2.2.1) con la regla del ESTÁTICO (a11yaudit.py): gana el
     # PRIMER meta que parsea (dígitos + ; , o fin: un «0: url» NO parsea) y
     # solo acusa con 0 < segundos <= 72000 — 0 es redirección inmediata (exenta)
