@@ -1,6 +1,6 @@
-<div align="center"> # Achander (formerly a11y-toolkit)
+# Achander (formerly a11y-toolkit)
 
-
+<div align="center"> 
 
 <img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
 
