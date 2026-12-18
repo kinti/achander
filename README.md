@@ -138,6 +138,9 @@ achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA r
 achander dom https://example.com/booking > booking.json  # field names and page rotation
 achander dom https://example.com/media > media.json  # inspect language, frame and media evidence
 achander dom https://example.com --browser webkit > wk.json  # Safari's engine, first-class: the report stamps engine, version and the browser that actually ran
+achander dom https://example.com --browser chrome-beta > drift.json  # drift watch: tomorrow's Blink today; auto never picks a channel, the stamp says what ran
+# Engine matrix: chromium (plus chrome/msedge and six drift channels), firefox, webkit — the three engines with real users.
+# Two declared candidates with entry conditions: Ladybird (fourth independent engine, WebDriver alpha since Nov 2026) joins when its accessibility tree and automation coverage mature; safaridriver joins as the real-Safari adapter when a client requires physically verified Safari.
 # Check requires_media_review and inspect the player. A track needs a nonblank src.
 # Recount the historical panel from a source checkout.
 python3 bench/panel.py > panel.json

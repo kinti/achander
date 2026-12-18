@@ -142,6 +142,9 @@ achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA 
 achander dom https://example.com/reserva > reserva.json  # nombres de campos y giro de página
 achander dom https://example.com/medios > medios.json  # revisar indicios de idioma, marcos y medios
 achander dom https://example.com --browser webkit > wk.json  # el motor de Safari, de primera clase: el informe sella motor, version y el navegador que corrio de verdad
+achander dom https://example.com --browser chrome-beta > deriva.json  # vigilancia de deriva: el Blink de manana, hoy; auto jamas elige un canal, el sello dice que corrio
+# Matriz de motores: chromium (mas chrome/msedge y seis canales de deriva), firefox, webkit: los tres motores con usuarios reales.
+# Dos candidatos declarados con su condicion de entrada: Ladybird (cuarto motor independiente, WebDriver en alfa desde nov-2026) entra cuando su arbol de accesibilidad y su cobertura de automatizacion maduren; safaridriver entra como adaptador del Safari real cuando un cliente exija Safari verificado fisicamente.
 # Revisa requires_media_review y el reproductor. Una pista necesita un src no vacío.
 # Recalcula el panel histórico desde una copia del repositorio.
 python3 bench/panel.py > panel.json

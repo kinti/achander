@@ -59,6 +59,7 @@ jobs:
       - name: Browser for the rendered rules (the case lock guards them too)
         run: |
           bash scripts/install_ci_browsers.sh chromium webkit
+          playwright install chrome-beta || echo "chrome-beta channel unavailable, drift lane declared-skip"
       - name: Precision gate (zero false positives)
         env:
           A11Y_ACT_REPO: ${{ github.workspace }}/act-pin

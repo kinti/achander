@@ -153,13 +153,22 @@ _POOL = {'playwright': None, 'browser': None, 'type': None, 'requested': None}
 
 # cadena de detección: el primer navegador disponible gana.
 # El usuario puede forzar con el parámetro 'browser' (chromium, firefox,
-# webkit, chrome, msedge) o dejar 'auto' para que use lo que tenga.
+# webkit, chrome, msedge y los canales beta/dev/canary de vigilancia) o
+# dejar 'auto' para que use lo que tenga.
 _CHAIN = [
     ('chromium', lambda pw: pw.chromium.launch(headless=True)),
     ('firefox', lambda pw: pw.firefox.launch(headless=True)),
     ('webkit', lambda pw: pw.webkit.launch(headless=True)),
     ('chrome', lambda pw: pw.chromium.launch(channel='chrome', headless=True)),
     ('msedge', lambda pw: pw.chromium.launch(channel='msedge', headless=True)),
+    # canales de VIGILANCIA DE DERIVA: el mismo Blink en versiones futuras.
+    # No ganan en la cadena auto: se piden a propósito (puerta de precisión).
+    ('chrome-beta', lambda pw: pw.chromium.launch(channel='chrome-beta', headless=True)),
+    ('chrome-dev', lambda pw: pw.chromium.launch(channel='chrome-dev', headless=True)),
+    ('chrome-canary', lambda pw: pw.chromium.launch(channel='chrome-canary', headless=True)),
+    ('msedge-beta', lambda pw: pw.chromium.launch(channel='msedge-beta', headless=True)),
+    ('msedge-dev', lambda pw: pw.chromium.launch(channel='msedge-dev', headless=True)),
+    ('chromium-tip-of-tree', lambda pw: pw.chromium.launch(channel='chromium-tip-of-tree', headless=True)),
 ]
 
 def _detect_browser(pw, preferred=None):
@@ -5948,7 +5957,7 @@ def main(argv):
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
-                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'],
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'],
                     help='browser engine (auto = detect; the report stamps the one that actually ran)')
     a = ap.parse_args(argv)
     try:
@@ -5969,7 +5978,7 @@ def reflow_main(argv):
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
-                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
     ap.add_argument('--auth-state', dest='auth_state',
                     help='Path to a Playwright storage_state JSON to audit behind login')
     a = ap.parse_args(argv)
@@ -5989,7 +5998,7 @@ def forms_main(argv):
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
-                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
     a = ap.parse_args(argv)
     try:
         res = audit_forms(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser)
@@ -6006,7 +6015,7 @@ def kbd_main(argv):
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--max-steps', type=int, default=60)
     ap.add_argument('--browser', default='auto',
-                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
     a = ap.parse_args(argv)
     try:
         res = audit_keyboard(a.url, max_steps=a.max_steps, lang=a.lang, browser=a.browser)
@@ -6025,7 +6034,7 @@ def hover_main(argv):
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
-                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
     ap.add_argument('--auth-state', dest='auth_state',
                     help='Path to a Playwright storage_state JSON to audit behind login')
     a = ap.parse_args(argv)

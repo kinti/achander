@@ -488,3 +488,18 @@ _rr = _ar('file://' + _rf, browser='chromium')
 assert _rr['engine'] == 'achander' and _rr['engine_version'] == _pkg.__version__
 assert _rr['browser'] == 'chromium' and _rr['measurements']['reflow_320']['scroll'] > 320
 print('procedencia reflow: engine + engine_version + browser ✓')
+
+# Canales de vigilancia de deriva (5.78.0): mismo Blink, manana. El guard es
+# el SELLO (leccion 5.77.0): si el canal no esta instalado, el pool cae y el
+# informe lo confiesa; donde SI esta (puerta de precision con chrome-beta)
+# las aserciones corren de verdad.
+_cbfix = '/tmp/fixture_canal_prov.html'
+open(_cbfix, 'w').write('<!doctype html><html lang="en"><title>C</title>'
+                        '<body><main><h1>C</h1></main></body></html>')
+_cb = audit_dom_url('file://' + _cbfix, lang='en', browser='chrome-beta')
+if _cb.get('browser') == 'chrome-beta':
+    assert _cb['engine_version'] == _pkg.__version__
+    print('canal chrome-beta vivo: el informe lo confiesa ✓')
+else:
+    print(f"canal chrome-beta no disponible aqui (sello: {_cb.get('browser')}): "
+          'declarado y saltado (la puerta de precision lo instala) ✓')

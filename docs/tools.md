@@ -44,7 +44,7 @@ Rendered WCAG 2.2 audit with local Playwright. Checks computed and pixel-sampled
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to audit behind login — local file, never uploaded.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 - `color_scheme` — one of ['light', 'dark']: Emulate prefers-color-scheme: run the contrast pass in dark mode too — dark themes fail where light passes (nobody audits both).
 
@@ -223,7 +223,7 @@ Real contrast of an element against whatever is behind it (image, gradient, vide
 
 - `auth_state`: Path to a Playwright storage_state JSON to measure behind login — stays local.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_suggest_color`
 
@@ -471,7 +471,7 @@ Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspec
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to Tab-walk behind login.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_forms`
 
@@ -490,7 +490,7 @@ Form error testing (3.3.1, 3.3.3). Really submits test data on eligible forms. U
 
 - `auth_state`: Path to a Playwright storage_state JSON to test forms behind login.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_hover`
 
@@ -509,7 +509,7 @@ Content on Hover or Focus (1.4.13): finds tooltip/overlay candidates, hovers eac
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to audit behind login — stays local.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_reflow`
 
@@ -528,7 +528,7 @@ Reflow at 320px (1.4.10), the check axe and Lighthouse do not automate: loads th
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to test behind login.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_scroll`
 
@@ -547,7 +547,7 @@ Infinite-scroll audit (2.4.3, 4.1.3, 2.2.2): real scrolling batches in Chromium 
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to audit an authenticated feed.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 - `interactive`: passive walk by default (scroll only, NEVER clicks); true enables the load-more click test (a real action on the page).
 
@@ -570,7 +570,7 @@ Screen reader transcript: what a blind user hears on the page. Walks the accessi
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to audit behind login — stays local.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 #### `a11y_reduced_motion`
 
@@ -585,7 +585,7 @@ Does the site HONOR prefers-reduced-motion? Loads the page normally, counts loop
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to test behind login — stays local.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 - `lang` — one of ['en', 'es']: output language.
 
@@ -604,7 +604,7 @@ Review hardcoded SVG fills and focus shadows in forced colors. Compares up to ei
 
 - `auth_state`: Path to a Playwright storage_state JSON (exported session) to test behind login — stays local.
 
-- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge']: Browser engine (auto = detect the first available).
+- `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
 - `lang` — one of ['en', 'es']: output language.
 

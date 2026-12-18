@@ -36,7 +36,9 @@ from datetime import datetime, timezone
 
 from . import a11ydiff
 
-ENGINES = ('chromium', 'firefox', 'webkit', 'chrome', 'msedge')
+ENGINES = ('chromium', 'firefox', 'webkit', 'chrome', 'msedge',
+          'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta',
+          'msedge-dev', 'chromium-tip-of-tree')
 DEFAULT_ENGINES = ('chromium', 'firefox', 'webkit')
 
 

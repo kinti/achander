@@ -30,7 +30,14 @@ def snap(els=None, order=None):
 import inspect  # noqa: E402
 assert 'engine' in inspect.signature(real_snapshot).parameters
 assert DEFAULT_ENGINES == ('chromium', 'firefox', 'webkit')
-assert set(DEFAULT_ENGINES) <= set(ENGINES) <= {'chromium', 'firefox', 'webkit', 'chrome', 'msedge'}
+# 5.78.0: seis canales de VIGILANCIA DE DERIVA (el mismo Blink, manana).
+# El trio sigue siendo el default: los canales se piden a proposito y auto
+# JAMAS los elige (viven al final de _CHAIN, fuera del default).
+assert set(DEFAULT_ENGINES) <= set(ENGINES) <= {
+    'chromium', 'firefox', 'webkit', 'chrome', 'msedge',
+    'chrome-beta', 'chrome-dev', 'chrome-canary',
+    'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'}
+assert DEFAULT_ENGINES == ('chromium', 'firefox', 'webkit')
 print('0. snapshot(engine=) exists; engine registry sane ✓')
 
 
