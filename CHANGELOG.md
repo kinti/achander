@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.77.0 — 2026-12-18
+
 - Every audit report now stamps its provenance: engine, engine_version and, on every browser-driven pass (rendered, keyboard, forms, hover, reflow, screen-reader transcript), the browser that actually ran (an `auto` request that reuses a warm pool confesses it). The version lives in one place (`a11y_toolkit/__init__.py`; server.py reads it) and the release script bumps it there. The rendered-family CLIs (dom, kbd, forms, hover, reflow) gain `--browser` (auto/chromium/firefox/webkit/chrome/msedge), and WebKit is verified first-class beyond the core: the 320px reflow measurement returns identical results on WebKit and Chromium (measured on the same fixture), and forms, hover and the transcript all run and self-declare. Measured engine differences are declared, not hidden: broken images render 0×0 on WebKit and fall under the hidden exclusion, placeholder color computes differently, and the synthetic devicemotion does not dispatch on WebKit so the state probe's motion leg stays silent. The CI precision gate runs a WebKit lane. Metadata and an opt-in engine choice: scores do not move.
 
 ## 5.76.0 — 2026-12-18
