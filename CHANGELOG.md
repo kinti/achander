@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.78.0 — 2026-12-18
+
 - The browser parameter gains six drift-watch channels (chrome-beta, chrome-dev, chrome-canary, msedge-beta, msedge-dev, chromium-tip-of-tree): the same Blink engine in future versions, requested on purpose and never picked by `auto`. The CI precision gate installs chrome-beta and runs the channel lane; when a channel is missing the report's provenance stamp says which engine actually ran, so the guard and the audit trail are the same mechanism. Verified live: chrome-canary launches and self-declares on a machine with it installed. The READMEs now state the full engine matrix and the two declared candidates with their entry conditions (Ladybird when its accessibility tree and WebDriver coverage mature; safaridriver as the real-Safari adapter). Metadata and an opt-in choice: scores do not move.
 
 ## 5.77.0 — 2026-12-18
