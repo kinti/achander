@@ -460,18 +460,20 @@ with tempfile.TemporaryDirectory() as _d2:
     assert _rc['browser'] == 'chromium', _rc.get('browser')
     assert any(h['signal'] == 'img_no_alt' for h in _rc['findings']), 'núcleo común vivo'
     print('procedencia renderizada: engine + engine_version + browser=chromium ✓')
-    try:
-        _rw = audit_dom_url(_img.as_uri(), lang='en', browser='webkit')
-        assert _rw['browser'] == 'webkit', _rw.get('browser')
+    # El pool NO lanza excepcion si falta webkit: cae al siguiente motor
+    # disponible y el SELLO de procedencia lo confiesa. El guard correcto es
+    # mirar el sello (browser real), no cazar una excepcion inexistente.
+    # Leccion de la CI del 18-dic: en runners solo-chromium este bloque
+    # debe declararse y saltar; el carril de precision lo corre de verdad.
+    _rw = audit_dom_url(_img.as_uri(), lang='en', browser='webkit')
+    if _rw.get('browser') != 'webkit':
+        print(f"webkit no disponible aqui (el pool cayo a {_rw.get('browser')} "
+              'y el sello lo confiesa): bloque declarado y saltado '
+              '(el carril de precision de la CI lo corre de verdad) ✓')
+    else:
         assert _rw['engine_version'] == _pkg.__version__
         assert any(h['signal'] == 'img_no_alt' for h in _rw['findings']), 'webkit señala img sin alt'
         print('webkit de primera clase: núcleo renderizado auditúa y el informe lo confiesa ✓')
-    except Exception as _e:  # noqa: BLE001 — sin WebKit instalado se DECLARA, no falla
-        if 'executable' in str(_e) or 'install' in str(_e).lower():
-            print('webkit no instalado aqui: bloque declarado y saltado '
-                  '(el carril de precision de la CI lo corre de verdad) ✓')
-        else:
-            raise
 
 # Familia renderizada entera sellada (5.77.0): reflow y forms confiesan
 # motor+version+navegador real. La medida 320px es IDENTICA en webkit
