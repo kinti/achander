@@ -69,7 +69,7 @@ def main():
         package = 'name = "a11y-toolkit"\nversion = '
         bump_fichero('uv.lock', f'{package}"{actual}"', f'{package}"{nueva}"', 'uv.lock')
         bump_fichero('pyproject.toml', f'version = "{actual}"', f'version = "{nueva}"', 'versión')
-        bump_fichero('a11y_toolkit/server.py', f"VERSION = '{actual}'", f"VERSION = '{nueva}'", 'VERSION')
+        bump_fichero('a11y_toolkit/__init__.py', f"__version__ = '{actual}'", f"__version__ = '{nueva}'", '__version__')
         sj = os.path.join(AQUI, 'server.json')
         d = json.load(open(sj))
         assert d['version'] == actual, f'server.json estaba en {d["version"]}, no en {actual} — revisa a mano'

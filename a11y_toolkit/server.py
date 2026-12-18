@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.76.0'
+from . import __version__ as VERSION  # fuente única: a11y_toolkit/__init__.py
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {

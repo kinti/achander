@@ -22,6 +22,7 @@ import json
 import re
 import sys
 
+from . import __version__ as _ENGINE_VERSION
 from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
@@ -2777,7 +2778,7 @@ def _stop_label(lang, i):
     return _t(lang, 'tab_stop_nota').format(i=i)
 
 
-def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
+def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=None):
     """Agrega los datos JS del DOM en un informe con la misma forma que audit_html.
 
     `aaa` es una lista aparte (misma forma que un hallazgo, severidad 'info'):
@@ -3181,6 +3182,12 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     return {
         'url': url,
         'mode': 'rendered',
+        # procedencia: motor, versión y MOTOR DE NAVEGACIÓN real (el que
+        # lanzó el pool, no el pedido: auto puede caer más abajo en la
+        # cadena). Una medición que no dice en qué corrió no se reproduce.
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        **({'browser': browser} if browser else {}),
         **({'review_prompts': [
             dict(item, question=_t(lang, 'review_' + item['kind']))
             for item in data['reviewPrompts']],
@@ -3385,6 +3392,7 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     fill every validatable field with INVALID data, really submit, then judge
     how errors are identified and announced in the post-submit DOM."""
     nav = _get_browser(preferred=browser)
+    browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     page, close_page = _pooled_page(nav, auth_state)
     try:
         try:
@@ -3458,6 +3466,9 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     from .a11yaudit import compute_score
     return {
         'url': url, 'mode': 'forms',
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        'browser': browser_kind,
         'invalid_fields': len(touched),
         'form_evidence': state,
         'measurement_gaps': gaps,
@@ -3488,6 +3499,7 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     # el driver (browser y playwright mueren juntos en _close_pool, atexit
     # incluido): esta función solo pide prestado y devuelve la página.
     nav = _get_browser(preferred=browser)
+    browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     page, close_page = _pooled_page(nav, auth_state)
     try:
         try:
@@ -3505,6 +3517,9 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
 
     if not tree:
         return {'url': url, 'mode': 'sr-transcript',
+        'engine': 'achander',
+            'engine_version': _ENGINE_VERSION,
+            'browser': browser_kind,
                 'error': 'accessibility tree not available (Playwright >= 1.49 required)'}
 
     # parse the YAML-like snapshot into linearized announcements
@@ -3522,6 +3537,9 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     return {
         'url': url,
         'mode': 'sr-transcript',
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        'browser': browser_kind,
         'announcements': announcements[:200],  # cap
         'total': len(announcements),
         'arbol_raw': tree[:5000] if len(tree) > 5000 else tree,
@@ -3572,6 +3590,7 @@ _JS_HOVER_TEST = r'''() => {
 def audit_hover(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     """1.4.13 Content on Hover or Focus: do tooltips dismiss on Escape?"""
     nav = _get_browser(preferred=browser)
+    browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     page, close_page = _pooled_page(nav, auth_state)
     try:
         try:
@@ -3623,9 +3642,15 @@ def audit_hover(url, timeout=45, lang='en', auth_state=None, browser='auto'):
             'remediation': _t(lang, 'hover_not_dismissible_rem'),
             'examples': no_dismissibles[:4]})
         return {'url': url, 'mode': 'hover', 'score': compute_score(findings),
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        'browser': browser_kind,
                 'summary': {'high': 0, 'medium': 0, 'low': len(findings)},
                 'findings': findings}
     return {'url': url, 'mode': 'hover', 'score': 100,
+        'engine': 'achander',
+           'engine_version': _ENGINE_VERSION,
+           'browser': browser_kind,
             'summary': {'high': 0, 'medium': 0, 'low': 0}, 'findings': []}
 
 
@@ -4587,6 +4612,7 @@ def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     el truco de zoom CSS marca en falso páginas sanas porque no re-lleva a cabo
     el layout)."""
     nav = _get_browser(preferred=browser)
+    browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     # auth_state aplica por fin aquí también (la revisión externa lo cazó:
     # el parámetro existía y se IGNORABA — con la cookie fuera, la pantalla
     # de login puntuaba 100); con sesión, el viewport viaja en el contexto
@@ -4623,6 +4649,9 @@ def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     return {
         'url': url,
         'mode': 'reflow',
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        'browser': browser_kind,
         'score': compute_score(findings),
         'summary': {s_: sum(1 for h in findings if h['severity'] == s_)
                     for s_ in ('high', 'medium', 'low')},
@@ -4976,6 +5005,8 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
     return {
         'url': url,
         'mode': 'keyboard',
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
         'browser': nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type'],
         'act_targets': {'a1b64e': targets},
         'act_skipped': {} if resolved else {'a1b64e': 1},
@@ -5537,7 +5568,8 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
     # (7ª pasada) el informe ES de la página final: url=/signin cuando
     # /account redirigió — antes conservaba /account y solo añadía la nota
     final_url = (page_url_final or url).split('#')[0]
-    report_out = audit_dom(data, final_url, lang=lang, color_scheme=color_scheme)
+    report_out = audit_dom(data, final_url, lang=lang, color_scheme=color_scheme,
+                           browser=browser_kind)
     report_out['authenticated'] = bool(auth_state)
     report_out['browser'] = browser_kind
     if data.get('standaloneSvg'):
@@ -5915,9 +5947,12 @@ def main(argv):
     ap.add_argument('url')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
+    ap.add_argument('--browser', default='auto',
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'],
+                    help='browser engine (auto = detect; the report stamps the one that actually ran)')
     a = ap.parse_args(argv)
     try:
-        res = audit_dom_url(a.url, timeout=a.timeout, lang=a.lang)
+        res = audit_dom_url(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser)
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed: pip install playwright && playwright install chromium'}))
         return 1
@@ -5933,11 +5968,13 @@ def reflow_main(argv):
     ap.add_argument('url')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
+    ap.add_argument('--browser', default='auto',
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
     ap.add_argument('--auth-state', dest='auth_state',
                     help='Path to a Playwright storage_state JSON to audit behind login')
     a = ap.parse_args(argv)
     try:
-        res = audit_reflow(a.url, timeout=a.timeout, lang=a.lang,
+        res = audit_reflow(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser,
                            auth_state=a.auth_state)
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
@@ -5951,9 +5988,11 @@ def forms_main(argv):
     ap.add_argument('url')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
+    ap.add_argument('--browser', default='auto',
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
     a = ap.parse_args(argv)
     try:
-        res = audit_forms(a.url, timeout=a.timeout, lang=a.lang)
+        res = audit_forms(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser)
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -5966,9 +6005,11 @@ def kbd_main(argv):
     ap.add_argument('url')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--max-steps', type=int, default=60)
+    ap.add_argument('--browser', default='auto',
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
     a = ap.parse_args(argv)
     try:
-        res = audit_keyboard(a.url, max_steps=a.max_steps, lang=a.lang)
+        res = audit_keyboard(a.url, max_steps=a.max_steps, lang=a.lang, browser=a.browser)
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -5983,11 +6024,14 @@ def hover_main(argv):
     ap.add_argument('url')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
+    ap.add_argument('--browser', default='auto',
+                    choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'])
     ap.add_argument('--auth-state', dest='auth_state',
                     help='Path to a Playwright storage_state JSON to audit behind login')
     a = ap.parse_args(argv)
     try:
-        res = audit_hover(a.url, timeout=a.timeout, lang=a.lang, auth_state=a.auth_state)
+        res = audit_hover(a.url, timeout=a.timeout, lang=a.lang, auth_state=a.auth_state,
+                           browser=a.browser)
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1

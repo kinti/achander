@@ -436,3 +436,53 @@ window.addEventListener('devicemotion', () => {
         assert not [h for h in _r['findings'] if h['signal'] in
                     ('state_text_change', 'state_list_key', 'state_range_motion')]
         print('state-change prompts OK:', sorted(_kinds))
+
+
+# ══ Procedencia + WebKit de primera clase (5.77.0) ════════════════════════
+# El informe renderizado estampa motor, versión y el NAVEGADOR REAL que
+# corrió (auto puede reusar un pool caliente de otro motor: el informe lo
+# confiesa). Y WebKit auditúa el núcleo: lanza, contrasta y señala una
+# imagen viva sin alt igual que Chromium. Divergencias medidas y aceptadas:
+# imagen rota = 0×0 en WebKit (cae en exclusión de ocultas), placeholder
+# computa distinto y el devicemotion sintético no despacha: la sonda de
+# movimiento simplemente no observa.
+import a11y_toolkit as _pkg
+with tempfile.TemporaryDirectory() as _d2:
+    from pathlib import Path as _P
+    _img = _P(_d2) / 'prov.html'
+    _img.write_text('''<!doctype html><html lang="en"><title>P</title>
+<body><main><h1>P</h1>
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">
+</main></body></html>''', encoding='utf-8')
+    _rc = audit_dom_url(_img.as_uri(), lang='en', browser='chromium')
+    assert _rc['engine'] == 'achander' and _rc['engine_version'] == _pkg.__version__, (
+        {k: _rc.get(k) for k in ('engine', 'engine_version')})
+    assert _rc['browser'] == 'chromium', _rc.get('browser')
+    assert any(h['signal'] == 'img_no_alt' for h in _rc['findings']), 'núcleo común vivo'
+    print('procedencia renderizada: engine + engine_version + browser=chromium ✓')
+    try:
+        _rw = audit_dom_url(_img.as_uri(), lang='en', browser='webkit')
+        assert _rw['browser'] == 'webkit', _rw.get('browser')
+        assert _rw['engine_version'] == _pkg.__version__
+        assert any(h['signal'] == 'img_no_alt' for h in _rw['findings']), 'webkit señala img sin alt'
+        print('webkit de primera clase: núcleo renderizado auditúa y el informe lo confiesa ✓')
+    except Exception as _e:  # noqa: BLE001 — sin WebKit instalado se DECLARA, no falla
+        if 'executable' in str(_e) or 'install' in str(_e).lower():
+            print('webkit no instalado aqui: bloque declarado y saltado '
+                  '(el carril de precision de la CI lo corre de verdad) ✓')
+        else:
+            raise
+
+# Familia renderizada entera sellada (5.77.0): reflow y forms confiesan
+# motor+version+navegador real. La medida 320px es IDENTICA en webkit
+# (scroll 908 en el mismo fixture): verificado aqui en chromium y el carril
+# de precision lo corre en webkit.
+from a11y_toolkit.a11ydom import audit_reflow as _ar
+_rf = '/tmp/fixture_reflow_prov.html'
+open(_rf, 'w').write('''<!doctype html><html lang="en"><title>r</title>
+<style>.caja{width:900px}</style></head><body><main><h1>R</h1>
+<div class="caja">wide content</div></main></body></html>''')
+_rr = _ar('file://' + _rf, browser='chromium')
+assert _rr['engine'] == 'achander' and _rr['engine_version'] == _pkg.__version__
+assert _rr['browser'] == 'chromium' and _rr['measurements']['reflow_320']['scroll'] > 320
+print('procedencia reflow: engine + engine_version + browser ✓')

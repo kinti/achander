@@ -141,6 +141,7 @@ achander dom https://example.com > renderizado.json  # incluye el foco de teclad
 achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA y cabeceras de tabla
 achander dom https://example.com/reserva > reserva.json  # nombres de campos y giro de página
 achander dom https://example.com/medios > medios.json  # revisar indicios de idioma, marcos y medios
+achander dom https://example.com --browser webkit > wk.json  # el motor de Safari, de primera clase: el informe sella motor, version y el navegador que corrio de verdad
 # Revisa requires_media_review y el reproductor. Una pista necesita un src no vacío.
 # Recalcula el panel histórico desde una copia del repositorio.
 python3 bench/panel.py > panel.json

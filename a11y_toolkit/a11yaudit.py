@@ -27,6 +27,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import unquote, urlsplit
 from html.parser import HTMLParser
+from . import __version__ as _ENGINE_VERSION
 from . import a11yi18n
 
 MAX_HTML = 3_000_000
@@ -5801,6 +5802,11 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     res = {
         'mode': 'static',
         'url': url,
+        # procedencia de la medición: sin versión identificada no hay
+        # reproducción posible (doctrina de la rectificación). El pase
+        # estático no depende de navegador: solo motor y versión.
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
         'source_sha256': _hl.sha256(html_text.encode('utf-8', 'replace')).hexdigest(),
         'reading_level': reading,
         'score': compute_score(findings),

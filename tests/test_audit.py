@@ -867,3 +867,15 @@ clean = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
          '<input onfocus="highlight()" name="b"></main></body></html>')
 assert not _oblur(clean), 'onfocus inofensivo no acusa'
 print('onfocus_blur: blur() acusa (2 ejemplos + rutas), inofensivo no, es/en ✓')
+
+
+# ══ Procedencia del informe (5.77.0): toda medición estampa motor y versión ══
+# Doctrina de la rectificación: sin versión identificada no hay reproducción
+# posible. El pase estático no depende de navegador: motor y versión solos.
+from a11y_toolkit import __version__ as _pkg_version  # noqa: E402
+_prov = audit_html('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                   '<title>p</title></head><body><main><p>x</p></main></body></html>')
+assert _prov['engine'] == 'achander' and _prov['engine_version'] == _pkg_version, (
+    {k: _prov.get(k) for k in ('engine', 'engine_version')})
+assert 'browser' not in _prov, 'el pase estático no debe fingir navegador'
+print('procedencia estática: engine + engine_version (= __init__.__version__), sin browser ✓')

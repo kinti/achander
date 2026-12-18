@@ -137,6 +137,7 @@ achander dom https://example.com > rendered.json  # includes keyboard focus unde
 achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
 achander dom https://example.com/booking > booking.json  # field names and page rotation
 achander dom https://example.com/media > media.json  # inspect language, frame and media evidence
+achander dom https://example.com --browser webkit > wk.json  # Safari's engine, first-class: the report stamps engine, version and the browser that actually ran
 # Check requires_media_review and inspect the player. A track needs a nonblank src.
 # Recount the historical panel from a source checkout.
 python3 bench/panel.py > panel.json

@@ -186,13 +186,15 @@ for lang in ('es', 'en'):
 assert set(_TD['es']) == set(_TD['en']), 'catálogo DOM desparejo'
 
 # ---------- 2. versiones ----------
-from a11y_toolkit import server  # noqa: E402
+from a11y_toolkit import server, __version__ as _pkg_version  # noqa: E402
 pp = re.search(r'version = "([\d.]+)"', open(os.path.join(ROOT, "pyproject.toml"), encoding="utf-8").read()).group(1)
 sj = json.load(open(os.path.join(ROOT, 'server.json')))['version']
 with open(os.path.join(ROOT, 'uv.lock'), encoding='utf-8') as lock:
     locked = re.findall(r'(?m)^name = "a11y-toolkit"\nversion = "([^"]+)"$', lock.read())
 assert locked == [pp], f'uv.lock={locked}, pyproject={pp}'
-assert pp == server.VERSION == sj, f'versión derivada: pyproject={pp} server={server.VERSION} server.json={sj}'
+assert pp == server.VERSION == sj == _pkg_version, (
+    f'versión derivada: pyproject={pp} server={server.VERSION} server.json={sj} '
+    f'__init__={_pkg_version} (fuente única: __init__.py)')
 
 # ---------- 3. conteos en las superficies públicas ----------
 readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
