@@ -1,5 +1,10 @@
 # Achander (antes a11y-toolkit)
 
+<div align="center">
+
+<img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
+
+
 **Motor de accesibilidad web para agentes de programación, equipos de desarrollo y CI.**
 
 Audita un archivo HTML o una página web contra WCAG 2.2, averigua cómo corregir
@@ -40,6 +45,8 @@ de monitorización web.
 </p>
 
 Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Ningún modelo de lenguaje decide ningún resultado · Resultados en español e inglés
+
+</div>
 
 ## ⚡ Inicio rápido
 

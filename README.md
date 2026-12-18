@@ -1,5 +1,10 @@
 # Achander (formerly a11y-toolkit)
 
+<div align="center">
+
+<img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
+
+
 **Web accessibility engine for coding agents, developers and CI.**
 
 Audit an HTML file or a live page against WCAG 2.2, see how to fix each finding,
@@ -39,6 +44,8 @@ Prefer auditing in the browser? The free Lince extension works in Chrome and Fir
 </p>
 
 Python 3.9+ · Zero dependencies at the core · Zero telemetry · No language model decides any result · English and Spanish output
+
+</div>
 
 ## ⚡ Quickstart
 
