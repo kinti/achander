@@ -431,5 +431,8 @@ window.addEventListener('devicemotion', () => {
         assert 'state_list_key' in _kinds, _kinds
         assert 'state_range_motion' in _kinds, _kinds
         assert 'state_text_change' not in _kinds, _kinds      # texto estable: sin pregunta
-        assert not [h for h in _r['findings'] if h['signal'].startswith('state_')]
+        # state_contrast (1.4.3) es una senal LEGACY del motor: el filtro
+        # nombra los tres tipos de la sonda, jamas el prefijo state_.
+        assert not [h for h in _r['findings'] if h['signal'] in
+                    ('state_text_change', 'state_list_key', 'state_range_motion')]
         print('state-change prompts OK:', sorted(_kinds))
