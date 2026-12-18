@@ -131,6 +131,7 @@ python -m playwright install chromium
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
 # review_prompts lista los ciclos detectados que no son trampa confirmada (2.1.1: ¿está documentada la salida?)
+# las sondas de cambio de estado preguntan por textos, listas o rangos que cambiaron tras una tecla o movimiento simulado (sin puntuación; un evento simulado no es evidencia física)
 # Chromium coincidió en 11/11 ejemplos. WebKit local dejó 5 sin resolver, incluidas las 3 trampas.
 # Solo en un entorno de pruebas propio. Este comando envía datos de prueba.
 achander forms https://staging.example.test/form --lang es > formularios.json

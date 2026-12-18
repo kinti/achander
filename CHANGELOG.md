@@ -2,7 +2,7 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- The rendered pass now samples page state (body text, list-item count, range values) before and after a passive interval, a "+" keypress on the first operable control and simulated device motion events. Each observed change becomes an unscored review question (ACT ffbc54/efbfc7/7677a9/c249d5 proposals): a change does not establish a failure, simulated events are not evidence of physical device behaviour, and the passive sample may flag self-updating content for review.
 
 ## 5.75.0 — 2026-12-18
 

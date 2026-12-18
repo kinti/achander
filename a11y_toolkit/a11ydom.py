@@ -5351,6 +5351,60 @@ def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='a
     }
 
 
+def _state_change_prompts(page, data):
+    """Interaction state-change observations as review prompts (unscored).
+
+    Samples body text length, list-item count and the first range values,
+    then re-samples after (a) a passive interval, (b) a '+' keypress on the
+    first operable control and (c) simulated device motion/orientation
+    events. An observed change becomes a review prompt: it does not
+    establish a failure, and simulated events are not evidence of physical
+    device behaviour (PRECISION.md section 22; ACT ffbc54/efbfc7/7677a9/
+    c249d5 proposals). Best effort: probe failures never invalidate the
+    audit.
+    """
+    def sample():
+        return page.evaluate(
+            "() => ({t: (document.body && document.body.innerText || '').length,"
+            " n: document.querySelectorAll('li').length,"
+            " r: Array.from(document.querySelectorAll('input[type=range]'),"
+            "               e => e.value).slice(0, 5)})")
+    try:
+        before = sample()
+        page.wait_for_timeout(350)
+        passive = sample()
+        page.evaluate(
+            "() => { const el = document.querySelector("
+            "'button,[role=button],a[href],input:not([type=range]),"
+            "select,textarea,[tabindex]'); if (el) el.focus(); }")
+        page.keyboard.press('+')
+        page.wait_for_timeout(250)
+        keyed = sample()
+        page.evaluate(
+            "() => { const C = window.DeviceMotionEvent || window.Event;"
+            " for (const t of ['devicemotion', 'deviceorientation'])"
+            "   window.dispatchEvent(new C(t, {bubbles: true})); }")
+        page.wait_for_timeout(250)
+        motion = sample()
+    except Exception:  # noqa: BLE001 — la sonda es best-effort
+        return
+    items = data.setdefault('reviewPrompts', [])
+
+    def push(kind, targets):
+        if len(items) < 20:
+            items.append({'kind': kind, 'targets': targets})
+
+    if passive['t'] != before['t']:
+        push('state_text_change', ['body'])
+    if keyed['n'] != passive['n']:
+        push('state_list_key', [f"{passive['n']} li → {keyed['n']} li"])
+    if motion['r'] != keyed['r']:
+        changed = [f"input[type=range] {a} → {b}"
+                   for a, b in zip(keyed['r'], motion['r']) if a != b]
+        if changed:
+            push('state_range_motion', changed)
+
+
 def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', color_scheme='light'):
     """Carga la URL en Chromium y devuelve el informe renderizado.
 
@@ -5400,6 +5454,10 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             return result
 
         data = collect(page)
+        # Sondas de cambio de estado (ACT propuestas): ANTES de las
+        # inyecciones de estilo (spacing/contraste) para muestrear la
+        # página natural. Observaciones para revisión, sin puntuación.
+        _state_change_prompts(page, data)
         # 1.4.12: inject the WCAG spacing overrides, count clipped texts
         if not data.get('standaloneSvg'):
             data['spacingClipped'] = page.evaluate(_JS_SPACING)

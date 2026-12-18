@@ -401,3 +401,35 @@ _ej = str(tsc[0].get('examples', '')) if tsc else ''
 assert tsc and 'nuevo' in _ej and 'clip' in _ej and 'viejo' not in _ej, _ej or 'sin hallazgo'
 print('5ª SPACING: recién-recortado sí (hidden y clip), pre-recortado no ✓')
 
+
+
+# Sondas de cambio de estado (ACT ffbc54/efbfc7/7677a9/c249d5): cambios
+# OBSERVADOS = preguntas de revisión, jamás hallazgos ni nota.
+if True:  # el módulo ya hizo guard de Playwright arriba
+    import tempfile
+    with tempfile.TemporaryDirectory() as _d:
+        from pathlib import Path
+        _p = Path(_d) / 'state.html'
+        _p.write_text('''<!doctype html><html lang="en"><title>State</title>
+<body><main><h1>S</h1>
+<button id="b">Add</button>
+<input type="range" id="r" min="0" max="9" value="3">
+<ul id="l"><li>one</li></ul></main>
+<script>
+document.getElementById('b').addEventListener('keydown', e => {
+  if (e.key === '+') {
+    const li = document.createElement('li');
+    li.textContent = 'more'; document.getElementById('l').appendChild(li); } });
+let _dm = 0;
+window.addEventListener('devicemotion', () => {
+  // Chromium emite un devicemotion espontáneo al cargar: el listener
+  // ignora el primero y solo responde al segundo (el de la sonda).
+  if (++_dm > 1) document.getElementById('r').value = '7'; });
+</script></body></html>''', encoding='utf-8')
+        _r = audit_dom_url(_p.as_uri(), lang='en', browser='chromium')
+        _kinds = {p['kind'] for p in _r.get('review_prompts', [])}
+        assert 'state_list_key' in _kinds, _kinds
+        assert 'state_range_motion' in _kinds, _kinds
+        assert 'state_text_change' not in _kinds, _kinds      # texto estable: sin pregunta
+        assert not [h for h in _r['findings'] if h['signal'].startswith('state_')]
+        print('state-change prompts OK:', sorted(_kinds))
