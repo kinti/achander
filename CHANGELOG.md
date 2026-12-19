@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.79.0 — 2026-12-19
+
 - Compare three local OCR strategies and inspect control context and English, Spanish or Galician vocabulary hints. OCR agreement cannot determine meaning. Separate reviewer templates and conflict adjudication keep observations apart from engine predictions.
 
 - Optional semantic review evidence for page titles, image names and images of text. Local Tesseract readings and excerpt comparisons have no effect on scores or automatic verdicts. The pinned semantic replay checks 38 cases separately from browser testing.
