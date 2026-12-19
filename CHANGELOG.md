@@ -2,7 +2,13 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Compare three local OCR strategies and inspect control context and English, Spanish or Galician vocabulary hints. OCR agreement cannot determine meaning. Separate reviewer templates and conflict adjudication keep observations apart from engine predictions.
+
+- Optional semantic review evidence for page titles, image names and images of text. Local Tesseract readings and excerpt comparisons have no effect on scores or automatic verdicts. The pinned semantic replay checks 38 cases separately from browser testing.
+
+- Static image review now considers responsive candidates without src. Selection is approximate and does not verify the downloaded image.
+- Rendered state probes compare text content, count prompts beyond the sample cap and report probe errors independently. Observations remain unscored.
+- The reserved panel freezer reuses one capture per source and distinguishes targets and criteria. The historical panel recount now links all 37 gaps to prior review records. No new automatic ACT result is claimed.
 
 ## 5.78.0 — 2026-12-18
 

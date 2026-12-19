@@ -138,7 +138,6 @@ python -m playwright install chromium
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
 # review_prompts lista los ciclos detectados que no son trampa confirmada (2.1.1: ¿está documentada la salida?)
-# las sondas de cambio de estado preguntan por textos, listas o rangos que cambiaron tras una tecla o movimiento simulado (sin puntuación; un evento simulado no es evidencia física)
 # Chromium coincidió en 11/11 ejemplos. WebKit local dejó 5 sin resolver, incluidas las 3 trampas.
 # Solo en un entorno de pruebas propio. Este comando envía datos de prueba.
 achander forms https://staging.example.test/form --lang es > formularios.json
@@ -153,7 +152,9 @@ achander dom https://example.com --browser chrome-beta > deriva.json  # vigilanc
 # Matriz de motores: chromium (mas chrome/msedge y seis canales de deriva), firefox, webkit: los tres motores con usuarios reales.
 # Dos candidatos declarados con su condicion de entrada: Ladybird (cuarto motor independiente, WebDriver en alfa desde nov-2026) entra cuando su arbol de accesibilidad y su cobertura de automatizacion maduren; safaridriver entra como adaptador del Safari real cuando un cliente exija Safari verificado fisicamente.
 # Revisa requires_media_review y el reproductor. Una pista necesita un src no vacío.
-# Recalcula el panel histórico desde una copia del repositorio.
+# Consulta review_prompt_count y state_probe_errors por separado. Las preguntas no puntúan.
+# El análisis estático también pregunta por imágenes con srcset o picture sin src.
+# Desde el repositorio, revisa los casos históricos y sus registros de revisión.
 python3 bench/panel.py > panel.json
 achander dom https://example.com/grafico.svg > grafico.json  # cobertura parcial, revisa page_errors
 achander dom https://example.com/noticias > noticias.json  # revisar review_prompts de marcos e imágenes ocultas
@@ -544,6 +545,10 @@ hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
 
 ```sh
 achander audit --url https://example.com --lang es > audit.json
+# Evidencia local opcional. Consulta primero los identificadores de las preguntas.
+python3 -m a11y_toolkit.a11ysemantic pagina.html --rule c4a8a4
+python3 -m a11y_toolkit.a11ysemantic pagina.html --rule 0va7u6 --image "$QID=figura.png" --ocr-lang glg+spa --compare-ocr
+# Consulta docs/SEMANTIC.md. El OCR requiere Tesseract local y nunca decide la conformidad.
 # Revisa las preguntas heading_descriptive (b49b2e) con el siguiente contenido significativo.
 # Consulta heading_questions_truncated si hay más de 50 encabezados que revisar.
 # Omite --answers para la medición automática. El resumen separa las detecciones por origen.

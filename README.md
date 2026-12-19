@@ -134,7 +134,6 @@ python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
 achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
 # review_prompts lists detected cycles that are not confirmed traps (2.1.1: is the exit documented?)
-# state-change probes ask about text, list or range changes observed after a keypress or simulated motion (unscored; simulated events are not physical evidence)
 # Chromium matched 11/11 examples. Local WebKit left 5 unresolved, including all 3 traps.
 # Only on your own staging fixture. This command submits test data.
 achander forms https://staging.example.test/form > forms.json
@@ -149,7 +148,9 @@ achander dom https://example.com --browser chrome-beta > drift.json  # drift wat
 # Engine matrix: chromium (plus chrome/msedge and six drift channels), firefox, webkit — the three engines with real users.
 # Two declared candidates with entry conditions: Ladybird (fourth independent engine, WebDriver alpha since Nov 2026) joins when its accessibility tree and automation coverage mature; safaridriver joins as the real-Safari adapter when a client requires physically verified Safari.
 # Check requires_media_review and inspect the player. A track needs a nonblank src.
-# Recount the historical panel from a source checkout.
+# Check review_prompt_count and state_probe_errors separately. Prompts are unscored.
+# Static image questions also cover srcset and picture candidates without src.
+# Recount historical misses with their review sources from a checkout.
 python3 bench/panel.py > panel.json
 achander dom https://example.com/chart.svg > chart.json  # partial coverage, inspect page_errors
 achander dom https://example.com/news > news.json  # inspect review_prompts for frames and hidden images
@@ -515,6 +516,10 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 ```sh
 achander audit --url https://example.com > audit.json
+# Optional local evidence. Inspect question IDs before assigning a trusted image.
+python3 -m a11y_toolkit.a11ysemantic page.html --rule c4a8a4
+python3 -m a11y_toolkit.a11ysemantic page.html --rule 0va7u6 --image "$QID=figure.png" --ocr-lang eng --compare-ocr
+# See docs/SEMANTIC.md. OCR requires local Tesseract and never determines compliance.
 # Review heading_descriptive questions (b49b2e) against the next meaningful content.
 # Check heading_questions_truncated when more than 50 headings need review.
 # Omit --answers for automatic results. The summary separates detections by source.

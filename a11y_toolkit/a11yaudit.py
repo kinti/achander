@@ -2359,6 +2359,8 @@ class _Auditor(HTMLParser):
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
         self.controls_raw = []   # (kind, attrs, texto, [nombres imgs internas], hidden)
+        self._picture_sources = {}
+        self._responsive_images = {}
         self.oracle_images = []  # oráculo: (tag, attrs, hidden, rendered, ancestro con nombre)
         self._details_with_summary = {}  # id(attrs del details) → attrs: ya tiene SU summary (ACT 2t702h)
         self.headings_raw = []   # (nivel, attrs, texto, hidden)
@@ -3007,6 +3009,19 @@ class _Auditor(HTMLParser):
                 self._nav_ids.add(a['id'])
             if a.get('onclick'):
                 self._toggle_onclicks.append(a['onclick'])
+        # A picture offers sources only to a following direct img child.
+        if tag in ('source', 'img') and not self._in_template:
+            picture = (self._el_stack[-1][1] if self._el_stack
+                       and self._el_stack[-1][0] == 'picture' else None)
+            candidates = (a.get('srcset') or '').strip(' ,\t\n\r\f')
+            # Keep commas within URLs (notably data URLs). No viewport selection.
+            first = candidates.split(None, 1)[0].rstrip(',') if candidates else ''
+            if tag == 'source' and picture is not None and first:
+                self._picture_sources.setdefault(id(picture), first)
+            elif tag == 'img' and not (a.get('src') or '').strip():
+                offered = self._picture_sources.get(id(picture)) if picture is not None else None
+                if first or offered:
+                    self._responsive_images[id(a)] = ('srcset', first) if first else ('picture', offered)
         image_input = tag == 'input' and (a.get('type') or '').strip().lower() == 'image'
         style = a.get('style') or ''
         if (tag in ('img', 'canvas', 'svg', 'object') or image_input
@@ -3015,6 +3030,16 @@ class _Auditor(HTMLParser):
             # la decisión de nombre es POST-parse (_oracle_questions). rendered =
             # dibujado en pantalla (hidden, display:none, template fuera;
             # aria-hidden NO cuenta: la imagen se ve aunque el árbol la ignore)
+            if hasattr(self, '_review_roles'):
+                context_roles = []
+                for ancestor, attrs, _, _ in reversed(self._el_stack):
+                    role = _explicit_role(attrs) or ('link' if ancestor == 'a' and 'href' in attrs else
+                                                     ancestor if ancestor in ('button', 'figure', 'nav') else '')
+                    if role in ('link', 'button', 'figure', 'navigation', 'nav') and role not in context_roles:
+                        context_roles.append(role)
+                if image_input:
+                    context_roles.insert(0, 'button')
+                self._review_roles[id(a)] = context_roles
             self.oracle_images.append(
                 (tag, a, _hidden,
                  not (self._css_hidden_stack[-1] or self._in_template
@@ -3963,6 +3988,8 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                if _etag == 'picture':
+                    self._picture_sources.pop(id(_eattrs), None)
                 if self._language_owners and self._language_owners[-1][1] is _eattrs:
                     self._language_owners.pop()
                 if _eattrs is self._label_button:
@@ -4351,6 +4378,11 @@ class _Auditor(HTMLParser):
         if self._in_template:
             return   # contenido INERTE: ni prosa visible, ni lang, ni nombres
         if data.strip() and not in_code and not self._in_title:
+            if (getattr(self, '_review_remaining', 0) and not self._in_svg_title
+                    and not self._hidden_stack[-1][0] and not self._hidden_class_style()):
+                excerpt = ' '.join(data.split())[:self._review_remaining]
+                self._review_excerpt.append(excerpt)
+                self._review_remaining = max(0, self._review_remaining - len(excerpt) - 1)
             self._visible_text.append(data)  # prosa visible: ni JS, ni CSS, ni título
         if self._in_title:
             self._title_buf.append(data)
@@ -4738,14 +4770,23 @@ def _oracle_questions(p, lang, name_sources):
                 or (a.get('role') or '').strip().lower() in ('presentation', 'none'):
             continue
         src = _clean(a.get('src'))
+        responsive = p._responsive_images.get(id(a))
+        if responsive:
+            src = responsive[1]
         if tag == 'img' and not src:
-            continue    # sin src no hay imagen que cargar (qt1vmo no aplica)
+            continue
         name, source = _name(a, tag)
         if not name:
             continue
         data = {'tag': tag, 'src': src, 'accessible_name': name, 'name_source': source}
+        if responsive:
+            data['resource_origin'] = responsive[0]
         _ask(out, 'alt_descriptive', p.element_path(a) or tag, f'{tag}|{name}|{src}', data,
              dict(data, src_label=f' ({src})' if src else ''))
+        if hasattr(p, '_review_roles'):
+            p._review_details[out[-1]['question_id']] = {
+                'roles': p._review_roles.get(id(a), []),
+                'logo_property': 'logo' in (a.get('itemprop') or '').split()}
     title = _clean(p.title)
     if title:
         # primer h1 con texto como pista de tema (uno vacío no dice nada)
@@ -4763,6 +4804,8 @@ def _oracle_questions(p, lang, name_sources):
             src = (a.get('src') or '').strip()
             if src:
                 resources.append(('src', src))
+            elif id(a) in p._responsive_images:
+                resources.append(p._responsive_images[id(a)])
         elif tag == 'object' and _object_renders_nontext(a, images_only=True):
             resources.append(('data', a['data'].strip()))
         elif tag == 'image':
@@ -4779,6 +4822,10 @@ def _oracle_questions(p, lang, name_sources):
             content = src if origin == 'src' else origin + '|' + src
             _ask(out, 'image_no_text', p.element_path(a) or tag, content,
                  {'src': src, 'accessible_name': name, 'resource_origin': origin})
+            if hasattr(p, '_review_roles'):
+                p._review_details[out[-1]['question_id']] = {
+                    'roles': p._review_roles.get(id(a), []),
+                    'logo_property': 'logo' in (a.get('itemprop') or '').split()}
             image_questions += 1
     # Keep the existing question order and image budget independent.
     heading_count = 0
@@ -4837,11 +4884,16 @@ def _zoom_restrictions(viewport):
     return disabled, maximum
 
 
-def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
+def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *, review_context=False):
     """Analiza una cadena HTML y devuelve el informe de hallazgos (es/en)."""
     if isinstance(html_text, str) and len(html_text) > MAX_HTML:
         return {'url': url, 'error': _t(lang, 'err_too_big').format(mb=MAX_HTML // 1000000)}
     p = _Auditor()
+    if review_context:
+        p._review_roles = {}
+        p._review_details = {}
+        p._review_excerpt = []
+        p._review_remaining = 600
     try:
         p.feed(html_text)
         p.close()
@@ -5818,6 +5870,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if review_context:
+        res['review_excerpt'] = ' '.join(p._review_excerpt)
+        res['review_context'] = {'language': p.lang or '', 'images': p._review_details}
     if headings_cut:
         res['heading_questions_truncated'] = headings_cut
     if questions_cut:

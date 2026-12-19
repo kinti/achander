@@ -428,6 +428,8 @@ window.addEventListener('devicemotion', () => {
 </script></body></html>''', encoding='utf-8')
         _r = audit_dom_url(_p.as_uri(), lang='en', browser='chromium')
         _kinds = {p['kind'] for p in _r.get('review_prompts', [])}
+        assert _r['review_prompt_count'] >= len(_r['review_prompts']) >= 2, _r
+        assert not _r.get('state_probe_errors'), _r.get('state_probe_errors')
         assert 'state_list_key' in _kinds, _kinds
         assert 'state_range_motion' in _kinds, _kinds
         assert 'state_text_change' not in _kinds, _kinds      # texto estable: sin pregunta

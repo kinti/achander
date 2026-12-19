@@ -13,7 +13,8 @@ Output (never edited by hand afterwards):
                           criterion (the exact scorer keys)
     <out>/packages/<id>.json   the frozen bytes that were hashed: source
                           or fetched HTML plus freeze metadata
-    <out>/gold-template.json    one row per id for the two reviewers
+    <out>/reviewer-template.json    copy separately for each reviewer
+    <out>/gold-template.json    legacy combined template
     <out>/predictions-template.json  same rows plus outcome for the
                           adapter run
 
@@ -72,22 +73,38 @@ def main():
     if args.out.exists():
         parser.error('output directory already exists: freezing is one-shot')
     packages = args.out / 'packages'
-    packages.mkdir(parents=True)
     manifest, gold, predictions = [], [], []
-    seen = set()
+    seen, captures, blobs = set(), {}, {}
     for row in rows:
-        sha, blob = freeze(row)
-        if (sha, row['target'], row['criterion']) in seen:
-            raise ValueError('duplicate observation (same package, target, criterion)')
-        seen.add((sha, row['target'], row['criterion']))
-        cid = ID_PREFIX + sha[:12]
-        (packages / f'{cid}.json').write_bytes(blob)
+        if not isinstance(row, dict) or set(row) not in (
+                {'url', 'target', 'criterion'}, {'file', 'target', 'criterion'}
+        ) or not all(isinstance(v, str) and v.strip() for v in row.values()):
+            parser.error('expected nonempty source, target and criterion strings')
+        if not CRITERION.fullmatch(row['criterion']):
+            parser.error('invalid criterion')
+        source = ('url', row['url']) if 'url' in row else ('file', str(Path(row['file']).resolve()))
+        if source not in captures:
+            captures[source] = freeze(row)
+        sha, blob = captures[source]
+        unit = (sha, row['target'], row['criterion'])
+        if unit in seen:
+            parser.error('duplicate observation (same package, target, criterion)')
+        seen.add(unit)
+        cid = ID_PREFIX + hashlib.sha256(json.dumps(unit, separators=(',', ':')).encode()).hexdigest()[:24]
+        if cid in blobs:
+            parser.error('case identifier collision')
+        blobs[cid] = blob
         manifest.append({'id': cid, 'sha256': sha,
                          'target': row['target'], 'criterion': row['criterion']})
         gold.append({'id': cid, 'first': '', 'second': '', 'decision': ''})
         predictions.append({'id': cid, 'sha256': sha, 'target': row['target'],
                             'criterion': row['criterion'], 'outcome': 'unmeasured'})
+    args.out.mkdir(parents=True)
+    packages.mkdir()
+    for cid, blob in blobs.items():
+        (packages / f'{cid}.json').write_bytes(blob)
     for name, data in (('manifest.json', manifest), ('gold-template.json', gold),
+                       ('reviewer-template.json', [dict(id=r['id'], label='', observation='') for r in gold]),
                        ('predictions-template.json', predictions)):
         (args.out / name).write_text(
             json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

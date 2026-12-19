@@ -3197,6 +3197,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
         'engine': 'achander',
         'engine_version': _ENGINE_VERSION,
         **({'browser': browser} if browser else {}),
+        **({'state_probe_errors': data['stateProbeErrors']} if data.get('stateProbeErrors') else {}),
         **({'review_prompts': [
             dict(item, question=_t(lang, 'review_' + item['kind']))
             for item in data['reviewPrompts']],
@@ -5391,58 +5392,66 @@ def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='a
     }
 
 
-def _state_change_prompts(page, data):
-    """Interaction state-change observations as review prompts (unscored).
+_TEXT_OBSERVER = """() => {
+  const snapshot = () => document.body?.innerText || '';
+  const before = snapshot();
+  return () => snapshot() !== before;
+}"""
 
-    Samples body text length, list-item count and the first range values,
-    then re-samples after (a) a passive interval, (b) a '+' keypress on the
-    first operable control and (c) simulated device motion/orientation
-    events. An observed change becomes a review prompt: it does not
-    establish a failure, and simulated events are not evidence of physical
-    device behaviour (PRECISION.md section 22; ACT ffbc54/efbfc7/7677a9/
-    c249d5 proposals). Best effort: probe failures never invalidate the
-    audit.
-    """
-    def sample():
-        return page.evaluate(
-            "() => ({t: (document.body && document.body.innerText || '').length,"
-            " n: document.querySelectorAll('li').length,"
-            " r: Array.from(document.querySelectorAll('input[type=range]'),"
-            "               e => e.value).slice(0, 5)})")
-    try:
-        before = sample()
-        page.wait_for_timeout(350)
-        passive = sample()
+
+def _state_change_prompts(page, data):
+    """Independent review probes. A gap concerns only the named unscored probe."""
+    items = data.setdefault('reviewPrompts', [])
+    data.setdefault('reviewPromptTotal', len(items))
+
+    def observe(kind, probe):
+        try:
+            targets = probe()
+        except Exception as exc:
+            data.setdefault('stateProbeErrors', []).append(
+                {'kind': kind, 'reason': type(exc).__name__})
+            return
+        if targets:
+            data['reviewPromptTotal'] += 1
+            if len(items) < 20:
+                items.append({'kind': kind, 'targets': targets})
+
+    def passive():
+        # Only the comparison result leaves the page, never the body text.
+        changed = page.evaluate_handle(_TEXT_OBSERVER)
+        try:
+            page.wait_for_timeout(350)
+            return ['body'] if changed.evaluate('compare => compare()') else []
+        finally:
+            changed.dispose()
+
+    def keyboard():
+        count = "() => document.querySelectorAll('li').length"
         page.evaluate(
             "() => { const el = document.querySelector("
             "'button,[role=button],a[href],input:not([type=range]),"
             "select,textarea,[tabindex]'); if (el) el.focus(); }")
+        before = page.evaluate(count)
         page.keyboard.press('+')
         page.wait_for_timeout(250)
-        keyed = sample()
+        after = page.evaluate(count)
+        return [f"{before} li → {after} li"] if before != after else []
+
+    def motion():
+        ranges = """() => Array.from(document.querySelectorAll('input[type=range]'),
+                                     el => el.value).slice(0, 5)"""
+        before = page.evaluate(ranges)
         page.evaluate(
-            "() => { const C = window.DeviceMotionEvent || window.Event;"
-            " for (const t of ['devicemotion', 'deviceorientation'])"
-            "   window.dispatchEvent(new C(t, {bubbles: true})); }")
+            "() => { for (const [type, C] of [['devicemotion', window.DeviceMotionEvent],"
+            " ['deviceorientation', window.DeviceOrientationEvent]])"
+            " window.dispatchEvent(new (C || window.Event)(type, {bubbles: true})); }")
         page.wait_for_timeout(250)
-        motion = sample()
-    except Exception:  # noqa: BLE001 — la sonda es best-effort
-        return
-    items = data.setdefault('reviewPrompts', [])
+        after = page.evaluate(ranges)
+        return [f"input[type=range] {a} → {b}" for a, b in zip(before, after) if a != b]
 
-    def push(kind, targets):
-        if len(items) < 20:
-            items.append({'kind': kind, 'targets': targets})
-
-    if passive['t'] != before['t']:
-        push('state_text_change', ['body'])
-    if keyed['n'] != passive['n']:
-        push('state_list_key', [f"{passive['n']} li → {keyed['n']} li"])
-    if motion['r'] != keyed['r']:
-        changed = [f"input[type=range] {a} → {b}"
-                   for a, b in zip(keyed['r'], motion['r']) if a != b]
-        if changed:
-            push('state_range_motion', changed)
+    observe('state_text_change', passive)
+    observe('state_list_key', keyboard)
+    observe('state_range_motion', motion)
 
 
 def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', color_scheme='light'):

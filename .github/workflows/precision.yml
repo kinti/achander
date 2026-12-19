@@ -63,7 +63,9 @@ jobs:
       - name: Precision gate (zero false positives)
         env:
           A11Y_ACT_REPO: ${{ github.workspace }}/act-pin
-        run: python tests/test_precision_gate.py
+        run: |
+          python tests/test_semantic.py
+          python tests/test_precision_gate.py
       - name: WebKit lane (report provenance + rendered core on WebKit)
         run: python tests/test_dom.py
       - name: Corpus watch (testcases.json vs the pinned commit)

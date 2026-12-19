@@ -87,7 +87,7 @@ Red means the publication invariant you touched is load-bearing.
 
 Read [docs/ENGINE_PRECISION.md](docs/ENGINE_PRECISION.md) before changing
 label associations, referenced names, protected HTML, form owners or instance
-identity. It maps F01–F51 to implementation and counterexamples. Run
+identity. It maps F01–F62 to implementation and counterexamples. Run
 `python3 tests/test_engine_precision.py` for focused feedback, then `make test`.
 Run `python3 tests/test_precision_dynamic.py -v` for F40–F47. A Node check
 uses simulated DOM objects. The Chromium test must run separately before
@@ -102,3 +102,15 @@ Read [VALIDATION.md](docs/VALIDATION.md) before reporting engine comparisons.
 Run `python3 tests/test_validation.py` and `python3 bench/panel.py`.
 Never replace the historical CSV or train on a reserved evaluation panel.
 Keep contributor reports, W3C listings and independent adjudication separate.
+
+
+Run `python3 tests/test_act_gaps.py` for F52–F56. The 37 historical
+criterion misses are distinct from the 37 approved rules. Treat a new
+question as review coverage only. Check the browser lane and the pinned
+ACT gate before reporting a change in automatic consistency.
+
+
+For F57–F62 see [semantic evidence](docs/SEMANTIC.md). Run
+`A11Y_ACT_REPO=/path/to/act-pin python3 tests/test_semantic.py`.
+Do not convert OCR text, token overlap or a previously answered example
+into an automatic decision. Never pass the replay output to a blind reviewer.

@@ -14,7 +14,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 ## Static engine contracts
 
-[Precision contracts F01–F51](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F62](ENGINE_PRECISION.md) connect each behavior to a regression test.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
 forward references. The innermost open ARIA field accumulates visible descendant
 text and image alternatives by element identity. Only roles that accept content
@@ -69,6 +69,7 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ypatches.py` | CLI `patches` and MCP `a11y_patches` build `a11y-patches/2` with SHA-256 digests of the source and corrected HTML. Replay checks the fix list, count, declined items and output digest. Legacy /1 records report a narrower scope. A changed source is stale. |
 | `a11ygate.py` | The write-time guard: `a11ytoolkit init` installs a client hook (Claude Code PreToolUse) so saves of user-facing files are audited against git HEAD — NEW high/medium findings refuse the write with the fix right there (the AI holding the pen applies it instantly); low severity and known findings warn. Fails open on unreadable input; `A11Y_GATE=off` disables; the refusal carries the honesty line (filter, not verdict). The anchoring of verdicts in git keeps no state file — the project's own history is the baseline. CLI `guard`, hook protocol `--hook`. A save the engine cannot audit fails closed: `decision: 'error'`, exit 1 from the CLI and exit 2 from the hook, with the cause in English or Spanish. `a11ytoolkit guard-hook` is the command `init` installs; the CLI dispatches it with the protocol of `guard --hook`. |
 | `a11yscope.py` | Tool 35: semi-automatic applicability scope (`a11y-scope/1`) — reads the reports' features block (positive evidence: media elements, form controls) and proposes structural exclusions (no video → 1.2.x, no forms → 3.3.x; embeds leave media undetermined), human confirms via answers, only confirmed exclusions become not-applicable downstream (evidence pack / VPAT / OpenACR); with standard=en301549 every row carries its EN clause and the families appear — machine proposes, human confirms, a proposal never excludes. |
+| `a11ysemantic.py` | Opt-in local context and Tesseract evidence, keyed by static question ID. No changes to scores, sealed answers or ACT decisions. |
 | `a11yoracle.py` | Tool 38: semi-automatic oracle (`a11y-oracle/1`). Three approved ACT rules (qt1vmo, c4a8a4, 0va7u6) and proposal b49b2e require content judgments. Named headings have a separate limit of 50 questions. The report and sealed record carry `heading_questions_truncated` when needed. The implementation report checks omissions per rule. In addition, the static audit includes SVG image references and image objects when it asks them as `questions` (`QUESTION_RULES`, stable `question_id`), and `oracle(report, answers)` seals the answers with their observations: passed/failed only for an answer that cites a question_id of the report and brings an observation of its own, an answer carrying `expected` is rejected, everything else is cantTell. `verify_record` re-derives the results from the stored questions and answers. Evidence, never a verdict or a signature. Tool `a11y_oracle`; `scripts/act_report.py --answers` applies verified records to the official cases. |
 | `a11ymutants.py` | The engine's sealed self-exam (WCAG mutation testing): seeded regenerable clean pages, 18 operators derived from the signal→criterion map (one violation per mutant), sealed answer log, placebo pages (any finding = false positive by construction), kill-rate exam — CLI + suite, not a tool. |
 | `a11ywcag3.py` | WCAG 3 preview: re-groups 2.2 findings under the Sept-2026 draft's 46 outcomes (`_OUTCOMES`, exact names) via a curated criterion→outcome map — no score, no tier, no conformance claim (W3C has no official cross-map). Criteria the draft has no provision for (`_NO_EQUIVALENT`: 2.4.5, 2.5.8, 3.2.2) are listed apart (`no_equivalent`), never under an unrelated outcome. |
@@ -282,3 +283,16 @@ units. The archived CSV counts criterion matches per example. The axe
 fixture harness compares DOM identities. The holdout scorer joins locked
 targets and adjudicated labels. [VALIDATION.md](VALIDATION.md) defines the
 inputs and what each denominator supports.
+
+
+### Responsive images and optional state evidence
+
+The static parser stores the first candidate from a preceding direct
+picture source on the open picture frame. An img with no src can use its
+own srcset or that picture candidate. Both image review questions share
+the same representative resource. No request or viewport selection occurs.
+The rendered audit uses a page-local comparison for body text, then two
+independent before/after observations for keyboard and synthetic motion.
+Only observed changes increase reviewPromptTotal, including after the
+20-sample cap. Probe exceptions are returned as state_probe_errors.
+These observations do not change the score or the coverage of other rules.

@@ -134,6 +134,15 @@ that must not exist. It makes no sampling choice of its own: blindness
 lives with the custodian register, not with these hashes. Verified end to
 end against the scorer with a synthetic two-case sample before shipping.
 
+The freezer captures each identical URL or resolved local path once per
+invocation. Separate target/criterion pairs share that package digest and
+have distinct IDs derived from the JSON tuple of digest, target and criterion.
+The package includes the capture time, so rerunning the freezer can change
+IDs. Keep the original artifacts. Existing manifests retain their original
+IDs. Do not mix files from different runs. Duplicate units fail before the
+output directory is created. The freezer captures HTML only. The custodian
+still needs to archive dependencies, interaction state and browser settings.
+
 ### File contract
 
 Three UTF-8 JSON arrays. Every property below is a nonempty string.
@@ -173,3 +182,50 @@ Before generalizing to websites, publish paired uncertainty intervals
 resampled by independent site or template cluster, with cluster counts,
 sampling seed and exclusions. The current historical panel lacks that
 sampling design. Do not publish a universal ranking from it.
+
+
+## Traceability of the 37 historical misses
+
+`python3 bench/panel.py` emits `historical_gaps` with ACT rule, criterion,
+example status, source URL, digest, archived Achander cell and review source.
+The tool rejects missing, ambiguous or changed review references. Matching
+the archived digest checks traceability, not the reviewer's judgment.
+
+| Source | Approved examples | Proposed examples |
+| --- | ---: | ---: |
+| Oracle records | 6 | 2 |
+| Supplementary records | 0 | 29 |
+
+These 37 observations cover 36 HTML digests, 22 ACT rules and 18 WCAG
+criteria. The six approved examples are two each for 0va7u6, c4a8a4 and
+qt1vmo. The archive is known to developers. It cannot establish current
+detection rates, satisfy the independent reserve or change the denominator
+of the separate ACT implementation report.
+
+## Independent reviewer intake
+
+The freezer also emits `reviewer-template.json`. Give each reviewer a
+separate copy and the authorized snapshots. Keep predictions, prior
+labels, filenames that reveal answers and engine hints out of their view.
+Keep reviewer identities, roles, dates and conflicts of interest with the
+custodian. Each reviewer returns one object per assignment with exactly
+id, label (failure or control) and a nonempty observation. Describe the
+target, the relevant requirement and observed behavior. Do not guess if
+evidence is incomplete. Return such cases to the custodian for the
+registered exclusion procedure before locking the manifest.
+
+```sh
+python3 bench/adjudicate.py manifest.json first.json second.json \
+  --manifest-sha256 "$REGISTERED_DIGEST" --out gold.json
+```
+
+Exit 1 returns pending_ids without writing gold. Obtain observations for
+those IDs independently from a third reviewer, in the same format. Repeat
+the command with `--decisions third.json`. Unanimous cases cannot be
+overridden. Exit 2 reports invalid inputs or an existing output file.
+Exit 0 writes the gold array for holdout.py and prints input and output
+digests. Archive the original observations separately. The score file
+contains only IDs and labels. Files and hashes cannot prove independence.
+The two-case synthetic round trip covered one disagreement, documented
+resolution, refusal to overwrite and subsequent holdout scoring. No
+independent human results have been collected through this workflow yet.

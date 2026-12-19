@@ -42,8 +42,35 @@ def summarize(rows):
                                      set().union(*detected.values())))
 
 
+def gap_inventory(rows, docs=PANEL.parent):
+    """Trace historical misses to review records without crediting fresh detections."""
+    missing = set(summarize(rows)['missed_by_all'])
+    records = {}
+    for kind, filename in [('oracle', 'act-oracle-review-records.json'),
+                           ('supplement', 'act-supplement-reviews.json')]:
+        for record in json.loads((docs / filename).read_text(encoding='utf-8'))['records']:
+            subject = record.get('subject', record)
+            url = subject['url'] if kind == 'oracle' else subject['source']
+            if url not in missing:
+                continue
+            if url in records:
+                raise ValueError('ambiguous review: ' + url)
+            records[url] = (kind, subject['source_sha256'] if kind == 'oracle' else subject['sha256'])
+    inventory = []
+    for row in rows:
+        if row['example'] not in missing:
+            continue
+        kind, sha = records.get(row['example'], (None, None))
+        if sha != row['sha256']:
+            raise ValueError('missing or changed review source: ' + row['example'])
+        inventory.append(dict(review=kind, **{k: row[k] for k in (
+            'act_rule', 'criterion', 'example', 'status', 'sha256', 'achander')}))
+    return inventory
+
+
 if __name__ == '__main__':
     data = read_panel()
-    print(json.dumps(dict(sha256=DIGEST, all_examples=summarize(data),
+    print(json.dumps(dict(sha256=DIGEST, historical_gaps=gap_inventory(data),
+                          all_examples=summarize(data),
                           approved_examples=summarize([r for r in data if r['status'] == 'approved'])),
                      indent=2))

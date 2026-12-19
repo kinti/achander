@@ -82,6 +82,17 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F49 | Finding on a parent or child | Historical scorer credited the expected node | Match a unique node by identity. Missing, ambiguous and frame targets stay unresolved. |
 | F50 | Known criterion panel | Changing samples could change the apparent ranking | Check the pinned digest and count explicit and review outcomes separately. |
 | F51 | Missing predictions or mismatched targets | Failed measurements could look clean | Require identical case sets and targets. Explicit unmeasured outcomes suppress aggregate rates. |
+| F52 | Named img with srcset or picture but no src | Two image review questions disappeared | Preserve src first, otherwise use an img candidate before a preceding direct picture source. Never borrow a sibling picture's source. |
+| F53 | New state prompts | The counter stayed at zero | Count all observations independently of the 20 stored samples. |
+| F54 | Multiple targets on one snapshot | Duplicate reserved IDs or different captures | Capture each source once. Derive IDs from the package digest, target and criterion. Reject duplicate units before writing. |
+| F55 | Price changes from 100 to 200 | Text length did not change | Compare the two visible body strings inside the page. Return only whether they differ. |
+| F56 | Keyboard or passive probe throws | Other observations disappeared | Keep independent baselines, preserve successful observations and expose the exception class per failed probe. |
+| F57 | Descriptive title with no h1 | Review lacked page context | Opt in to a 600-character static excerpt. Preserve question IDs and scores. |
+| F58 | Graphic name and visual text | A transcription may be mistaken for semantic evidence | Attach only explicitly supplied raster bytes, record their digest and keep empty or failed OCR distinct. |
+| F59 | Known ACT answers | Replayed answers can be mistaken for automatic coverage | Test 38 cases separately and preserve cantTell without an answer. See [semantic review](SEMANTIC.md). |
+| F60 | OCR modes disagree or return partial output | One reading can appear definitive | Preserve each reading. Incomplete and truncated comparisons cannot count as agreement. |
+| F61 | Graphic in a control or generic multilingual title | A word match ignores the task | Expose structural and language cues only in opt-in review. Keep cantTell. |
+| F62 | Conflicting independent labels | Premature reference file | Require a third decision for each disagreement and refuse overrides of unanimous cases. |
 
 ### Interpreting name and contrast results
 
@@ -307,3 +318,22 @@ Run `python3 tests/test_validation.py` for F48–F51 and
 `python3 tests/test_media_static_extra.py` for media ownership. Use
 `python3 tests/test_r0_rendered.py` with Chromium for the shared fixtures.
 Read [VALIDATION.md](VALIDATION.md) before publishing any results.
+
+
+### Replaying F52–F56
+
+Run `python3 tests/test_act_gaps.py` and `python3 tests/test_dom.py`.
+The first suite uses controlled page objects and executes the text observer
+in Node when present. The second requires a real Chromium launch. A skipped
+browser test cannot confirm interaction behavior. State probes compare body
+text over 350 ms, list counts before and 250 ms after +, and the first five
+range values before and 250 ms after synthetic motion. Transient changes
+can be missed. No inference about physical motion or WCAG failure follows.
+The error list is optional and contains only kind and reason.
+
+Responsive image questions use a representative URL token. The first
+nonblank direct source must precede the img. CSS, media conditions,
+supported formats, malformed descriptors, currentSrc, network availability
+and image meaning require separate inspection. Existing src takes precedence
+to preserve existing question identifiers. These are review questions for
+qt1vmo and 0va7u6. A question alone cannot establish a failure or a pass.
