@@ -1,52 +1,61 @@
-# Achander (antes a11y-toolkit)
+# Achander
 
 <div align="center">
 
 <img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
 
+### Motor de auditoría de accesibilidad web WCAG 2.2 y servidor MCP de código abierto
 
-**Motor de accesibilidad web para agentes de programación, equipos de desarrollo y CI.**
+**Encuentra problemas de accesibilidad. Entiende cómo corregirlos. Verifica la corrección.**
 
-Audita un archivo HTML o una página web contra WCAG 2.2, averigua cómo corregir
-cada hallazgo y comprueba qué ha cambiado antes de publicar. Exporta un paquete
-de evidencias verificable para la revisión humana y vigila las regresiones en CI.
+Audita sitios web, HTML, documentos y flujos interactivos desde tu terminal,
+tu agente de programación o tu pipeline de CI.
 
-Creado en Galicia, España, por un equipo de especialistas en accesibilidad.
-El proyecto nace de la trayectoria de [Jesús Quintana Fernández](https://jquin.net/),
-que audita webs desde 2003. El castellano es nuestra lengua de trabajo y
-queremos ampliar el motor a otras lenguas romances. Puedes ejecutarlo por tu
-cuenta con licencia MIT. [achander.com](https://achander.com) lo utiliza para su servicio
-de monitorización web.
+Python 3.9+ · MIT · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
 
-[English](README.md) · [Español](README.es.md)
-
-¿Prefieres auditar en el navegador? La extensión gratuita Lince funciona en Chrome y Firefox:
-
-[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+[Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentation](README.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
-[![Downloads](https://img.shields.io/pypi/dm/a11y-toolkit)](https://pypistats.org/packages/a11y-toolkit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-purple)](https://modelcontextprotocol.io)
-[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink)](https://github.com/sponsors/kinti)
-[![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/achander/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/achander)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT asistido: 37 de 37 reglas aprobadas completas](https://img.shields.io/badge/ACT%20asistido-37%2F37%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/achander/blob/main/docs/act-oracle-review.md)
-[![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
+[![ACT automatic: 34 of 37 approved rules complete](https://img.shields.io/badge/ACT%20automatico-34%2F37%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/achander/blob/main/docs/act-report-summary.md)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
-[![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
-[![GitHub Release](https://img.shields.io/github/v/release/kinti/achander)](https://github.com/kinti/achander/releases)
-
-<p align="center">
-  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop, revisión humana" height="34"></a>
-</p>
-
-Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Ningún modelo de lenguaje decide ningún resultado · Resultados en español e inglés
 
 </div>
+
+## 🚀 Achander en 10 segundos
+
+```bash
+uvx --from a11y-toolkit achander audit --url https://example.com
+```
+
+El mismo motor incorpora **38 herramientas MCP, 5 prompts y una skill** para
+agentes de programación, y funciona donde MCP funcione: Claude Code,
+Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode y Zed.
+[Guía de instalación por cliente](docs/clients.md) · [Opciones de instalación](llms-install.md)
+
+## ¿Por qué Achander?
+
+| | |
+|---|---|
+| **Cobertura WCAG 2.2** | Señales automatizadas en 50 de 55 criterios A/AA (91%), cada una con su corrección en español e inglés. |
+| **El teclado como comprobación de primera** | Orden de foco, trampas, transcripciones de lector de pantalla y veredictos de tareas a ciegas: no solo escaneo estático de HTML. |
+| **Evidencia verificable** | Paquetes de evidencia con sellos de integridad, borradores VPAT/OpenACR y propuestas de alcance: la máquina encuentra, la persona firma. |
+| **Prevención de regresiones** | Presupuestos estructurales, matrices de motores y un guard de escritura frenan los hallazgos nuevos antes de la release. |
+| **Procedencia en cada informe** | Motor, versión y el navegador que corrió de verdad, sellados en cada auditoría. |
+| **Validación transparente** | Benchmarks públicos contra el corpus del W3C y axe-core, tests reproducibles, límites documentados, notas honestas. |
+
+### Medido contra las reglas ACT del W3C
+
+| Validación | Resultado |
+|---|---|
+| Ejecución automática | **34 de 37** reglas aprobadas completas |
+| Con revisión asistida | **[37 de 37](docs/act-oracle-review.md)** |
+
+La automatización no puede establecer el cumplimiento completo de WCAG:
+cada nota de este motor lo dice junto al número.
+[Resultados](docs/act-report-summary.md) · [Metodología y límites](docs/act-oracle-review.md) · [Benchmarks y exactitud](#-cobertura-y-validación)
 
 ## ⚡ Inicio rápido
 
@@ -123,6 +132,7 @@ utiliza un intérprete local de Python 3.9+. [Opciones de instalación](llms-ins
 La publicación en npm usa OIDC de GitHub. La ficha oficial de MCP se
 registra cuando PyPI y npm sirven esa versión. [Publicación de versiones](docs/ARCHITECTURE.md#release-workflow)
 
+
 Una vez conectado, pide al agente que llame a `a11y_contrast_pair` con
 `#767676` sobre `#ffffff`. La relación de contraste esperada es **4,54:1**.
 
@@ -131,6 +141,9 @@ Una vez conectado, pide al agente que llame a `a11y_contrast_pair` con
 Usa el mismo entorno Python para Playwright y para la CLI o el servidor
 MCP. Instala Chromium para las pruebas con navegador y Pillow para
 decodificar imágenes al medir el contraste por píxeles.
+
+<details>
+<summary>Todas las comprobaciones con navegador (ejemplos con la evidencia esperada)</summary>
 
 ```sh
 python -m pip install a11y-toolkit playwright pillow
@@ -260,7 +273,31 @@ expansión visible y alcanzable por teclado, asociado mediante
 tablas se aplica a las visibles con varios niveles de cabeceras y sin
 asociaciones explícitas.
 
+</details>
+
+
+## 🧭 Elige la comprobación adecuada
+
+| Si necesitas… | Empieza por… |
+| --- | --- |
+| Auditar una página, un HTML local o un sitio pequeño | `audit --url`, `audit --file` o `audit --url … --pages 5` |
+| Comprobar contraste, foco o tamaño de elementos interactivos en el navegador | `dom` o `contrast-dom` |
+| Recorrer la página con el teclado o comprobar la redistribución a 320 píxeles CSS | `kbd`, `trace` o `reflow` |
+| Observar cómo se anuncian los errores, qué aparece al pasar el puntero o cómo funciona el desplazamiento infinito | `forms`, `hover`, `scroll` o `patterns` |
+| Saber si una tarea se puede completar sin ver la página | prompt `blindfold-task` y después `a11y_journey_verdict` |
+| Inspeccionar qué expone el navegador a las tecnologías de apoyo | Herramienta MCP `a11y_sr_transcript` o prompt `blindfold-task` |
+| Revisar la estructura de documentos o los subtítulos | `pdf`, `python -m a11y_toolkit.a11ydocx` o `vtt` |
+| Preparar una revisión humana o exportar resultados a otras herramientas | `evidence`, `scope`, `sarif`, `earl`, `vpat` u `openacr` |
+
+Las pruebas de formularios pueden enviar datos. Ejecútalas en un sitio
+de pruebas o en un entorno preparado para recibir esos envíos.
+[Ejemplos y opciones de los comandos](docs/cookbook.md)
+
+
 ## 🔧 Del hallazgo a la corrección verificada
+<details>
+<summary>Localizar, re-verificar, contraste, contraste sobre foto y regresiones en CI</summary>
+
 
 ### Localiza el problema y vuelve a comprobarlo
 
@@ -465,7 +502,13 @@ correcciones de la demo.
 
 ![Antes de corregir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras añadir el texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras las correcciones de la demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
 
+
+</details>
+
 ## 🙈 Prueba una tarea real a ciegas
+<details>
+<summary>El bucle de tarea a ciegas: percepción solo por árbol, registro de roce y veredicto</summary>
+
 
 Los escáneres comprueban de qué está hecha una página. Esto comprueba qué
 puede hacer una persona con ella. Tu agente de programación intenta una tarea
@@ -502,22 +545,8 @@ conformidad ni sustituye la prueba con una persona usuaria de lector de
 pantalla. El [ejemplo desarrollado](docs/journey-example.md) muestra el ciclo
 completo, sobre una página de prueba con fallos y sobre dos sitios reales.
 
-## 🧭 Elige la comprobación adecuada
 
-| Si necesitas… | Empieza por… |
-| --- | --- |
-| Auditar una página, un HTML local o un sitio pequeño | `audit --url`, `audit --file` o `audit --url … --pages 5` |
-| Comprobar contraste, foco o tamaño de elementos interactivos en el navegador | `dom` o `contrast-dom` |
-| Recorrer la página con el teclado o comprobar la redistribución a 320 píxeles CSS | `kbd`, `trace` o `reflow` |
-| Observar cómo se anuncian los errores, qué aparece al pasar el puntero o cómo funciona el desplazamiento infinito | `forms`, `hover`, `scroll` o `patterns` |
-| Saber si una tarea se puede completar sin ver la página | prompt `blindfold-task` y después `a11y_journey_verdict` |
-| Inspeccionar qué expone el navegador a las tecnologías de apoyo | Herramienta MCP `a11y_sr_transcript` o prompt `blindfold-task` |
-| Revisar la estructura de documentos o los subtítulos | `pdf`, `python -m a11y_toolkit.a11ydocx` o `vtt` |
-| Preparar una revisión humana o exportar resultados a otras herramientas | `evidence`, `scope`, `sarif`, `earl`, `vpat` u `openacr` |
-
-Las pruebas de formularios pueden enviar datos. Ejecútalas en un sitio
-de pruebas o en un entorno preparado para recibir esos envíos.
-[Ejemplos y opciones de los comandos](docs/cookbook.md)
+</details>
 
 ## 📊 Cobertura y validación
 
@@ -610,6 +639,7 @@ La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.
 [Comprobación con lectores de pantalla](docs/sr-crosscheck.md)
 
+
 ## 🧰 Herramientas MCP y prompts
 
 El proyecto incluye 38 herramientas MCP, 5 prompts y una skill para
@@ -681,6 +711,36 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | `declaration-eaa` | Prepara un borrador de declaración de accesibilidad para revisión humana. |
 | `blindfold-task` | Intenta completar una tarea con nombres accesibles y acciones de teclado, y registra las dificultades de cada paso. |
 
+
+
+## 🖥️ ¿Prefieres una extensión de navegador?
+
+La extensión gratuita Lince ejecuta el mismo motor de auditoría en Chrome y Firefox:
+
+[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+
+## 🛡️ Confianza, seguridad y distribución
+
+[![Downloads](https://img.shields.io/pypi/dm/a11y-toolkit)](https://pypistats.org/packages/a11y-toolkit)
+[![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-purple)](https://modelcontextprotocol.io)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink)](https://github.com/sponsors/kinti)
+[![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/achander/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/achander)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
+[![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
+[![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
+[![GitHub Release](https://img.shields.io/github/v/release/kinti/achander)](https://github.com/kinti/achander/releases)
+
+<p align="center">
+  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop" height="34"></a>
+</p>
+
+Las releases de npm usan procedencia OIDC de GitHub. La ficha del registro
+oficial de MCP se publica cuando PyPI y npm sirven la versión, y un workflow
+dedicado prueba el wheel construido fuera del checkout del repositorio
+antes de cada release.
+
+
 ## 🔒 Datos y seguridad
 
 El motor se ejecuta con los permisos de tu usuario. Los argumentos de
@@ -716,6 +776,14 @@ Comprueba los paquetes de traducción con `python3 tests/test_locales.py`.
 [Debates](https://github.com/kinti/achander/discussions)
 
 ## Sobre el proyecto
+
+Construido en Galicia, España. Pensado para todo el mundo. El proyecto bebe
+de más de dos décadas de experiencia auditando accesibilidad y del trabajo de
+[Jesús Quintana Fernández](https://jquin.net/), que audita webs desde 2003.
+El castellano es nuestra lengua de trabajo y llevamos el motor y las
+traducciones de WCAG a más lenguas romances, el gallego incluido. Ejecútalo
+tú mismo bajo licencia MIT. [achander.com](https://achander.com) lo usa en
+su servicio de monitorización alojada.
 
 Audito webs desde 2003. Construí este motor de accesibilidad para que quien corrige un problema pueda encontrarlo y quien revisa la corrección pueda comprobar la evidencia. Si algún resultado te sorprende, comparte la página más sencilla que permita reproducirlo. [Jesús Quintana Fernández](https://jquin.net/) ·
 [Comunicar un problema](https://github.com/kinti/achander/issues/new/choose)
