@@ -145,6 +145,19 @@ class BrowserOwnership(unittest.TestCase):
             self.assertEqual(dom._detect_browser(driver, 'firefox'), (driver, 'webkit'))
         self.assertEqual(calls, ['firefox', 'chromium', 'webkit'])
 
+    def test_auto_replaces_explicit_browser_in_strict_lane(self):
+        driver, browser, other_driver, other = Mock(), Mock(), Mock(), Mock()
+        pool = dict.fromkeys(dom._POOL)
+        with patch.object(dom, '_POOL', pool), patch.dict(os.environ, A11Y_BROWSER_POOL='1',
+                A11Y_REQUIRED_BROWSER='webkit'), patch.object(dom, '_start_browser', side_effect=[
+                    (driver, browser, 'chromium'), (other_driver, other, 'webkit')]):
+            self.assertIs(dom._get_browser(preferred='chromium'), browser)
+            self.assertIs(dom._get_browser(preferred='auto'), other)
+            self.assertIs(dom._get_browser(), other)
+            browser.close.assert_called_once_with()
+            dom._close_pool()
+
+    @patch.dict(os.environ, A11Y_REQUIRED_BROWSER='')
     def test_fallback_lives_until_switch_or_shutdown(self):
         driver, browser, other_driver, other = Mock(), Mock(), Mock(), Mock()
         pool = dict.fromkeys(dom._POOL)

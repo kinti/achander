@@ -62,4 +62,14 @@ jobs:
               browser.close()
               driver.stop()
           PY
-          make test
+          failed=0
+          for suite in tests/test_*.py; do
+            echo "── $suite"
+            if ! python "$suite"; then
+              echo "::error file=$suite::Failed on $A11Y_REQUIRED_BROWSER"
+              failed=1
+            fi
+          done
+          python scripts/gen_readme.py --check
+          python scripts/gen_llms.py --check
+          exit "$failed"

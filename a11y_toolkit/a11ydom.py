@@ -283,6 +283,9 @@ def _get_browser(headless=True, preferred=None):
     import os as _os
     if _os.environ.get('A11Y_BROWSER_POOL', '1') == '0':
         return _NoPoolBrowser(headless, preferred)
+    required = _os.environ.get('A11Y_REQUIRED_BROWSER') if preferred in (None, 'auto') else None
+    if required and _POOL['type'] != required:
+        _close_pool()
     if _POOL['browser'] is not None and _POOL['browser'].is_connected() and \
             (preferred in (None, 'auto') or preferred in (_POOL['type'], _POOL['requested'])):
         return _POOL['browser']
@@ -451,19 +454,17 @@ _JS_NAMEOF = r'''
   const generatedText = (el, pseudo) => {
     const style = getComputedStyle(el, pseudo);
     if (style.display === 'none' || style.visibility !== 'visible') return '';
-    // Texto que CSSOM ya resolvió: cadenas literales y la sintaxis de texto
-    // alternativo content: " x " / " alt " (CSSOM la serializa entera y con
-    // attr() ya sustituido). Contadores e imágenes quedan fuera: su valor
-    // numérico exige otra resolución (segunda tanda, guiada por impacto).
-    const raw = style.content.trim();
-    const cut = raw.lastIndexOf(' / ');
-    // url() NO es texto (su argumento serializa entre comillas y no debe
-    // colarse como literal); counters y attr() sin resolver quedan fuera solos
-    const source = (cut >= 0 ? raw.slice(cut + 3) : raw).replace(/url\([^)]*\)/gi, '');
+    // Firefox may keep attr(name) in the serialized alternative.
+    // Parse tokens in order. Never reinterpret quoted text or an attribute
+    // value as CSS. URLs and counters do not contribute literal arguments.
+    const re = /"((?:[^"\\]|\\.)*)"|attr\(\s*([\w-]+)\s*\)|[\w-]+\((?:[^()"]|"(?:[^"\\]|\\.)*")*\)|(\/)/gi;
     const parts = [];
-    const re = /"((?:[^"\\]|\\.)*)"/g;
     let m;
-    while ((m = re.exec(source))) parts.push(m[1]);
+    while ((m = re.exec(style.content))) {
+      if (m[3]) parts.length = 0;
+      else if (m[2]) parts.push(el.getAttribute(m[2]) || '');
+      else if (m[1]) parts.push(m[1]);
+    }
     // sin trim: los espacios del nombre los trae la propia cadena CSS
     // ('" alt-before "') y el colapso final los normaliza
     return parts.join('');
