@@ -86,6 +86,7 @@
   },
   "empty_heading_rem": "Elimina los encabezados vacíos o dales texto: aparecen como huecos en el índice del lector.",
   "fetch_error": "no se pudo descargar: {e}",
+  "waf_blocked_note": "Lo descargado parece una pantalla de bloqueo (anti-bot/WAF), no la página real: la auditoría puntúa la pantalla del muro. Vuelve a medir con el pase renderizado (sesión de navegador real) o desde un navegador humano.",
   "field_label": {
    "one": "1 campo de formulario sin <label> asociado ni nombre accesible.",
    "other": "{n} campos de formulario sin <label> asociado ni nombre accesible."
@@ -110,6 +111,8 @@
   "heading_quality": "{n} encabezados/labels sospechosamente genéricos o vagos: {example}. Revisar (2.4.6).",
   "heading_quality_rem": "Los encabezados deben describir su sección: «Resultados del informe Q3», no «Sección 2» o «Más información» (2.4.6). Nombra las cosas.",
   "heading_skips": "Saltos de nivel en encabezados: {skips}.",
+  "h1_not_first": "La primera cabecera del documento es h{n}, no h1, y el documento sí tiene un h1.",
+  "h1_not_first_rem": "Sitúa el h1 al comienzo del contenido principal: encabeza la página o su sección raíz. Un h1 oculto en cabecera (patrón hero) no dispara este aviso.",
   "heading_skips_rem": "No saltes niveles (h2→h4): rompe el esquema de navegación. Baja de uno en uno.",
   "help_inconsistent": "La ayuda (contacto/soporte) aparece en posiciones o formas distintas entre páginas del sitio ({example}). Revisar (3.2.6).",
   "help_inconsistent_rem": "Si la ayuda aparece en varias páginas, debe aparecer en el mismo orden relativo y de forma consistente (3.2.6, nuevo en 2.2): mismo menú, misma ubicación.",
@@ -299,6 +302,7 @@
   "images_of_text_ej_nota": "alt de {n} caracteres",
   "alt_descriptive_nota": "Elemento <{tag}>{src_label}: ¿su nombre accesible «{accessible_name}» cumple la misma función que su contenido? Responde con lo que muestra la imagen (1.1.1, regla ACT qt1vmo).",
   "heading_descriptive_nota": "¿Describe el encabezado «{accessible_name}» el tema o propósito del primer contenido perceptible y no decorativo que le sigue? Revisa la página en orden de lectura (propuesta ACT b49b2e).",
+  "redundant_entry_nota": "El formulario pide {fields}: ¿este proceso vuelve a pedir un dato que la persona ya introdujo antes (3.3.7)? Comprueba si es el mismo proceso y si autocomplete cubre la re-entrada; lo decide quien revisa.",
   "title_descriptive_nota": "Título de la página «{title}»: ¿describe el tema o el propósito de la página? Primer h1: «{h1}» (2.4.2, regla ACT c4a8a4).",
   "image_no_text_nota": "Imagen {src}: ¿no muestra texto? Sí cubre sin texto, logotipo, o texto incidental o esencial según 1.4.5 (regla ACT 0va7u6); no, texto que podría ser texto real.",
   "nested_interactive_ej_nota": "<{tag}> dentro de <{anc}>",

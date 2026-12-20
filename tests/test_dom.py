@@ -508,3 +508,20 @@ if _cb.get('browser') == 'chrome-beta':
 else:
     print(f"canal chrome-beta no disponible aqui (sello: {_cb.get('browser')}): "
           'declarado y saltado (la puerta de precision lo instala) ✓')
+
+# 5.80.1: h1_not_first en el renderizado (paridad F03/F30 con el estático).
+with tempfile.TemporaryDirectory() as _d3:
+    from pathlib import Path as _P3
+    _hf = _P3(_d3) / 'h1n.html'
+    _hf.write_text('<!doctype html><html lang="en"><title>H</title>'
+                   '<body><main><h3>Start</h3><h1>Principal</h1></main></body></html>',
+                   encoding='utf-8')
+    _hr = audit_dom_url(_hf.as_uri(), lang='en', browser='chromium')
+    assert any(h['signal'] == 'h1_not_first' for h in _hr['findings']), _hr['findings']
+    _hh = _P3(_d3) / 'hero.html'
+    _hh.write_text('<!doctype html><html lang="en"><title>H</title>'
+                   '<body><main><h1 style="display:none">Hidden</h1>'
+                   '<h2>Real</h2></main></body></html>', encoding='utf-8')
+    _hr2 = audit_dom_url(_hh.as_uri(), lang='en', browser='chromium')
+    assert not any(h['signal'] == 'h1_not_first' for h in _hr2['findings']), _hr2['findings']
+    print('h1_not_first renderizado: F03 dispara y el hero oculto no ✓')

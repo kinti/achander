@@ -2,6 +2,11 @@
 
 ## main — pendiente
 
+## 5.80.1 — 2026-12-20
+
+- Refresh all three README translations with a reproducible contrast example, opt-in demos, ACT review limitations and a dated historical comparison. The three GIF openings now use achander.com and the #EDC8DA brand accent. Regenerate with docs/gen-visuals.py. Only the opening changes, preserving the recorded checks and CLI behavior.
+
+- Four round additions: `h1_not_first` (low, 1.3.1, static and rendered) flags a document whose first raw heading is not its h1, with the hidden-hero pattern exempt; `motion_moving` (marquee/blink/looping animation) rises to medium with its score delta pinned by test; the static report declares `waf_blocked` when the fetched page is an anti-bot wall instead of scoring the wall silently; and a 3.3.7 redundant-entry review question fires when one form asks for the same autocomplete token twice. 3.3.8 captcha detection was already in place (medium, auth contexts only). No existing score moves except pages with the marquee family, whose delta is pinned to -6 per occurrence.
 - The READMEs now carry a seven-engine comparison table on the pinned W3C ACT panel (105 expected failures, 104 controls, engine versions listed, counted 2026-12-12): Achander leads explicit criterion matches (62) with 4 on controls, alongside the honest caveats (criterion-level match, not element-level; 37 failures unmatched by any engine) and the self-published element-level re-measure against axe-core fixtures (63.3%). Docs only: no engine change, no score movement.
 
 ## 5.80.0 — 2026-12-20

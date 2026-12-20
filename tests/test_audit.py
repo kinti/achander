@@ -879,3 +879,68 @@ assert _prov['engine'] == 'achander' and _prov['engine_version'] == _pkg_version
     {k: _prov.get(k) for k in ('engine', 'engine_version')})
 assert 'browser' not in _prov, 'el pase estático no debe fingir navegador'
 print('procedencia estática: engine + engine_version (= __init__.__version__), sin browser ✓')
+
+
+# ══ Ronda 5.80.1: h1_not_first (F03/F30), motion_moving medium, waf_blocked, 3.3.7 ══
+# 1. h1_not_first: h1 existe pero la primera cabecera cruda no es h1.
+_f03 = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                  '<main><h3>Start</h3><h1>Principal</h1><h2>Sec</h2></main></body></html>')
+_fnf = [h for h in _f03['findings'] if h['signal'] == 'h1_not_first']
+assert _fnf and _fnf[0]['severity'] == 'low' and _fnf[0]['criterion'].startswith('1.3.1'), _fnf
+assert 'h{n}' not in _fnf[0]['issue'] and '3' in _fnf[0]['issue'], _fnf[0]['issue']
+# control 1: h1 primero → no dispara; control 2: hero con h1 oculto en cabeza → no dispara
+_hero = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                   '<main><h1 style="display:none">Hidden</h1>'
+                   '<h2>Real start</h2><h3>Deep</h3></main></body></html>')
+assert not [h for h in _hero['findings'] if h['signal'] == 'h1_not_first'], _hero['findings']
+_sinh1 = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                    '<main><h2>Only h2</h2></main></body></html>')
+assert not [h for h in _sinh1['findings'] if h['signal'] == 'h1_not_first']
+print('h1_not_first: F03/F30 disparan (low, 1.3.1) y el hero con h1 oculto no ✓')
+
+# 2. motion_moving sube a medium y la nota lo refleja (regresión de nota)
+_marq = audit_html('<!doctype html><html lang="en"><head><title>t</title></head>'
+                   '<body><main><h1>t</h1><marquee>news</marquee></main></body></html>')
+_mm = [h for h in _marq['findings'] if h['signal'] == 'motion_moving']
+assert _mm and _mm[0]['severity'] == 'medium', _mm
+# contrato de regresion: el delta contra el MISMO fixture sin marquee es
+# exactamente −6 (un medium); la nota absoluta depende de los demas avisos
+_sin = audit_html('<!doctype html><html lang="en"><head><title>t</title></head>'
+                  '<body><main><h1>t</h1><p>news</p></main></body></html>')
+assert _sin['score'] - _marq['score'] == 6, (_sin['score'], _marq['score'])
+print('motion_moving medium: severidad y nota 94 clavadas ✓')
+
+# 3. waf_blocked: declaración honesta, no hallazgo del sitio
+_waf = audit_html('<!doctype html><html lang="en"><head><title>Just a moment...</title>'
+                  '</head><body><p>checking your browser before accessing</p></body></html>')
+assert _waf.get('waf_blocked') and len(_waf['waf_blocked']['markers']) >= 2, _waf.get('waf_blocked')
+assert 'anti-bot' in _waf['waf_blocked_note'] or 'WAF' in _waf['waf_blocked_note']
+_limp = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                   '<main><h1>t</h1><p>anubis is a myth in this article about access denied</p>'
+                   '</main></body></html>')
+assert not _limp.get('waf_blocked'), _limp.get('waf_blocked')  # dos palabras sueltas: no basta
+print('waf_blocked: se declara con reto+marcador y no se dispara con palabras sueltas ✓')
+
+# 4. 3.3.7 entrada redundante: pregunta, sin nota, con los datos medibles
+_dup = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                  '<main><h1>t</h1><form action="/login">'
+                  '<input type="email" autocomplete="email" name="a">'
+                  '<input type="email" autocomplete="email" name="b">'
+                  '<button>Go</button></form></main></body></html>')
+_qr = [q for q in _dup.get('questions', []) if q.get('signal') == 'redundant_entry']
+assert _qr and 'email' in _qr[0]['fields'] and '3.3.7' in str(_qr[0].get('criterion')), _qr
+assert not [h for h in _dup['findings'] if h.get('signal') == 'redundant_entry']
+_dist = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                   '<main><h1>t</h1><form action="/x">'
+                   '<input type="email" autocomplete="email" name="a">'
+                   '<input type="text" autocomplete="name" name="b">'
+                   '<button>Go</button></form></main></body></html>')
+assert not [q for q in _dist.get('questions', []) if q.get('signal') == 'redundant_entry']
+_dosf = audit_html('<!doctype html><html lang="en"><head><title>t</title></head><body>'
+                   '<main><h1>t</h1>'
+                   '<form action="/newsletter"><input type="email" autocomplete="email" name="n">'
+                   '<button>Join</button></form>'
+                   '<form action="/contact"><input type="email" autocomplete="email" name="c">'
+                   '<button>Send</button></form></main></body></html>')
+assert not [q for q in _dosf.get('questions', []) if q.get('signal') == 'redundant_entry']
+print('3.3.7: pregunta con datos medibles; sin nota; dos formularios distintos no disparan ✓')

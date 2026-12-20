@@ -2,9 +2,9 @@
 
 <div align="center">
 
-<img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
+<img src="brand/achander-logo-principal.svg" alt="" width="360">
 
-### Open-source WCAG 2.2 accessibility testing engine and MCP server
+**Open-source WCAG 2.2 accessibility testing engine and MCP server**
 
 **Find accessibility issues. Understand how to fix them. Verify the fix.**
 
@@ -24,11 +24,32 @@ Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English and Sp
 
 </div>
 
-## 🚀 Achander in 10 seconds
+## Check text contrast locally
 
-```bash
-uvx --from a11y-toolkit achander audit --url https://example.com
+Run these two checks with [uv](https://docs.astral.sh/uv/). The first run downloads Achander.
+
+```sh
+uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
 ```
+
+On white, **#999999** gives **2.85:1**. Achander suggests **#767676**. The second command confirms **4.54:1**, above the **4.5:1** WCAG AA minimum for normal text.
+
+<img src="docs/contrast-example.svg" width="600" alt="">
+
+<details>
+<summary>Watch the audit and recheck (GIF)</summary>
+
+![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
+
+</details>
+
+<details>
+<summary>Watch the regression check (GIF)</summary>
+
+![Two new findings block a save. After both fixes, the file can be saved.](docs/gate-demo.gif)
+
+</details>
 
 The same engine ships **38 MCP tools, 5 prompts and a skill** for coding
 agents, and runs anywhere MCP runs: Claude Code, Cursor, Codex CLI,
@@ -37,7 +58,7 @@ GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 
 ## Why Achander?
 
-| | |
+| Capability | What you can check |
 |---|---|
 | **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English and Spanish. |
 | **Keyboard as a first-class check** | Focus order, traps, screen-reader transcripts and blindfolded task verdicts — not just static HTML scanning. |
@@ -51,7 +72,7 @@ GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 | Validation | Result |
 |---|---|
 | Automatic run | **34 of 37** approved rules complete |
-| With assisted review | **[37 of 37](docs/act-oracle-review.md)** |
+| With assisted review | **[37 of 37](docs/act-oracle-review.md)** · The review agent could see expected outcomes in 11 cases. |
 
 Automated testing cannot establish full WCAG conformance — every score in
 this engine says so next to the number.
@@ -61,13 +82,6 @@ this engine says so next to the number.
 
 ### Try the CLI
 
-Run a local contrast check with `uvx`. The expected ratio is **4.54:1**.
-[uv tool guide](https://docs.astral.sh/uv/guides/tools/)
-
-```sh
-uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
-```
-
 Install the CLI with `uv tool install a11y-toolkit` or run
 `python -m pip install a11y-toolkit` in your project's Python environment.
 Then audit a public page or pass `--file page.html` to audit local HTML.
@@ -75,6 +89,8 @@ Then audit a public page or pass `--file page.html` to audit local HTML.
 ```sh
 achander audit --url https://example.com
 ```
+
+In 5.80.1, check the report for a late first-level heading (`h1_not_first`), moving content (`motion_moving`, medium) and a review question when a form repeats an autocomplete token (3.3.7). A detected anti-bot page returns `waf_blocked` instead of a score.
 
 If Python reports a TLS certificate verification error, check the site's
 certificate chain and the trust store used by that interpreter. With `uvx`,
@@ -103,13 +119,6 @@ Each finding includes a WCAG criterion, severity and remediation. Check
 `achander route --url https://example.com` to see what to check next.
 The CLI writes UTF-8 on every platform, so a report sent to a file or a pipe
 (`> report.json`) is a valid file on Windows too.
-
-<details open>
-<summary>Audit, contrast fix and re-audit (animated GIF)</summary>
-
-![An audit flags an image without alt text and a form field without a label. A contrast check suggests a darker text color, and the re-audit after the fixes shows the improvement.](docs/demo.gif)
-
-</details>
 
 ### Connect your coding agent
 
@@ -142,9 +151,12 @@ pixel-based contrast checks.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
+```
+
 <details>
 <summary>All browser and rendered checks (examples with expected evidence)</summary>
 
+```sh
 # Check launch policy without starting a browser. Installation and rendering are separate checks.
 python -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_launch()"
 # A11Y_BROWSER_LAUNCH=0 blocks new local launches. Run browser checks in CI if macOS denies Mach registration.
@@ -447,13 +459,6 @@ instances even within a known finding. Two different known anchors at the
 same position count as a replacement in both guard and budget.
 [Examples, limits and regression tests](docs/ENGINE_PRECISION.md)
 
-<details open>
-<summary>Save blocked, fixes applied, save allowed (animated GIF)</summary>
-
-![The write-time gate blocks a save with two new findings, explains each fix and allows the corrected file to be saved.](docs/gate-demo.gif)
-
-</details>
-
 `fix` returns `error` when its final audit fails. To re-verify a report,
 `a11y_disprove` checks each earlier finding on the live page. With fewer
 saved paths than instances, it confirms only that a signal is still on the
@@ -552,6 +557,9 @@ of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where
 `clean` only means no automated findings. What requires judging the content
 comes out as a question; `a11y_oracle` records the answer with its evidence.
 
+<details>
+<summary>Reproduce the ACT and Web Platform Tests checks</summary>
+
 ### Review ACT questions
 
 ```sh
@@ -609,7 +617,12 @@ For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)
 
 
+</details>
+
 ## Achander vs other accessibility testing engines
+
+<details>
+<summary>Historical comparison · Achander 5.64.0+dev · 12 Dec 2026</summary>
 
 Seven engines counted on the same pinned panel: 105 expected failures and
 104 controls (53 passed, 51 inapplicable) from the W3C ACT corpus, one
@@ -634,8 +647,7 @@ Read this honestly, both ways:
   which may point at another element or another problem. It is not
   element-level agreement. On axe-core's own 93 public fixtures, re-measured
   with an exact-element scorer, Achander places a finding on the same
-  element for 463 of 731 expected failures (63.3%) — the lower, honest
-  number that we publish ourselves (raw JSON in
+  element for 463 of 731 expected failures (63.3%). The corpus and unit of measurement differ from the panel above (raw JSON in
   [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
 - Review categories and enabled checks vary by profile; Achander counts
   high and medium as explicit, low as review-only.
@@ -643,13 +655,11 @@ Read this honestly, both ways:
   engines.** Automation leaves real gaps; the panel exists to study them.
 - On the approved subset (50 failures, 44 controls): Achander flags 42
   failures and 1 control, Alfa 42 and 1, AccessLint 43 and 2.
-- Independent third-party data: the accessibility.build benchmark placed
-  Achander first on its 30-issue sample (21 found, 6 review, 3 missed),
-  measured by them with their methodology, not by us.
-
-We do not claim conformance, and neither does any other scanner. The
+Achander cannot certify conformance. The
 [reserved evaluation protocol](docs/VALIDATION.md) exists so that
 independent blind adjudication can measure all of us on the same terms.
+
+</details>
 
 ## 🧰 MCP tools and prompts
 
@@ -781,21 +791,13 @@ with `python3 tests/test_locales.py`. [Translation guide](docs/i18n.md) ·
 
 ## About
 
-Built in Galicia, Spain. Designed for everyone. The project draws on more
-than two decades of accessibility auditing experience and on the work of
-[Jesús Quintana Fernández](https://jquin.net/), who has been auditing
-websites since 2003. Spanish is our working language and we are extending
-the engine and the WCAG translations to more Romance languages, Galician
-included. Run it yourself under the MIT license.
-[achander.com](https://achander.com) uses it for hosted monitoring.
+Built in Galicia, Spain. [achander.com](https://achander.com) uses this engine for hosted monitoring.
 
 I have been auditing websites for accessibility since 2003. I built this
 engine so the person fixing an issue can find it and the person reviewing
 the fix can check the evidence. If a result surprises you, share the smallest
 page that reproduces it. [Jesús Quintana Fernández](https://jquin.net/) ·
 [Report an issue](https://github.com/kinti/achander/issues/new/choose)
-
-achander.com uses the engine for its hosted accessibility monitoring service. [achander.com](https://achander.com)
 
 The code is MIT-licensed. Modified distributions use their own name and
 branding. [License](LICENSE)

@@ -583,7 +583,7 @@ _JS_NAMEOF = r'''
         continue;
       }
       // un descendiente con nombre de autor aporta SU nombre, no su contenido
-      // crudo (accname: el enlace con aria-label dentro del heading). El SLOT
+      // raw_levels (accname: el enlace con aria-label dentro del heading). El SLOT
       // no: su texto asignado (o por defecto) gana a su aria-label (WPT slot)
       if (c !== owner && c.tagName !== 'SLOT') {
         const own = (c.getAttribute('aria-label') || '').trim()
@@ -3201,11 +3201,16 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
     levels = [h['lvl'] for h in (data.get('headings') or []) if h['text']]
     h1s = sum(1 for h in data.get('headings') or [] if h['lvl'] == 1 and h['text'])
     empties = sum(1 for h in data.get('headings') or [] if not h['text'])
+    raw_levels = [h['lvl'] for h in (data.get('headings') or [])]
     if levels:
         if h1s == 0:
             _add(findings, lang, 'low', '1.3.1', 'no_h1')
         elif h1s > 1:
             _add(findings, lang, 'low', '1.3.1', 'multi_h1', n=h1s)
+        if h1s and raw_levels and raw_levels[0] != 1:
+            # F03/F30: primera cabecera cruda sin h1. El hero con h1 oculto
+            # no dispara: raw_levels[0] seguiría siendo 1.
+            _add(findings, lang, 'low', '1.3.1', 'h1_not_first', n=raw_levels[0])
         prev, jumps = 0, []
         for n in levels:
             if prev and n > prev + 1:

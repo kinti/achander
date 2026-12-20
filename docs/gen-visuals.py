@@ -33,7 +33,7 @@ RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, RAIZ)
 
 from a11y_toolkit import server as _server
-from a11y_toolkit.a11y import _TERMINAL_BANNER
+from a11y_toolkit.a11y import _TERMINAL_ART, _TERMINAL_ART_WIDTH
 from a11y_toolkit.a11yannotate import annotate
 from a11y_toolkit.a11yaudit import audit_html
 from a11y_toolkit.a11ybadge import badge
@@ -44,6 +44,9 @@ from a11y_toolkit.a11yjourney import verdict as journey_verdict
 from a11y_toolkit.contrast import image_contrast, pair
 
 ANCHO, ALTO = 1024, 640
+# Web accent and signature for all three GIFs. Keep CLI color semantics separate.
+GIF_ACCENT = '#EDC8DA'
+GIF_BANNER = _TERMINAL_ART + '\n\n' + 'achander.com'.center(_TERMINAL_ART_WIDTH).rstrip()
 COLORES = 64   # colores por fotograma en los GIF
 GRIS, VERDE, ROJO, AMAR = '#8b949e', '#3fb950', '#f85149', '#d29922'
 
@@ -164,7 +167,7 @@ body{{width:{ANCHO}px;height:{ALTO}px;background:#0d1117;overflow:hidden;
 #term{{padding:36px 44px;font-size:{fuente}px;line-height:1.6;color:#e6edf3;white-space:pre-wrap}}
 #term.opening{{min-height:100vh;display:grid;place-content:center}}
 .opening pre{{font-family:inherit;
-  font-size:23px;font-weight:700;line-height:1.1;color:{VERDE};white-space:pre}}
+  font-size:23px;font-weight:700;line-height:1.1;color:{GIF_ACCENT};white-space:pre}}
 .c{{color:{GRIS}}} .ok{{color:{VERDE}}} .bad{{color:{ROJO}}} .warn{{color:{AMAR}}}
 .p{{color:{VERDE};font-weight:bold}}
 </style></head><body><div id="term"></div></body></html>'''
@@ -185,7 +188,7 @@ def terminal(scroll=0, paso=7):
     """Terminal acumulativo: cada orden se teclea y su salida queda en pantalla.
     scroll > 0 = líneas visibles; lo más antiguo sube, como en una consola.
     paso = caracteres por fotograma mientras se teclea."""
-    opening = f'<div id="term" class="opening"><pre>{esc(_TERMINAL_BANNER)}</pre></div>'
+    opening = f'<div id="term" class="opening"><pre>{esc(GIF_BANNER)}</pre></div>'
     frames, hist = [(opening, 1600)], []
 
     def snap(lineas, hold):

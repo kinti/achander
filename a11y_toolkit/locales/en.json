@@ -86,6 +86,7 @@
   },
   "empty_heading_rem": "Remove empty headings or give them text: they show up as gaps in the reader's index.",
   "fetch_error": "could not download: {e}",
+  "waf_blocked_note": "What was downloaded looks like an anti-bot/WAF block page, not the real page: the audit scores the wall. Re-measure with the rendered pass (a real browser session) or from a human browser.",
   "field_label": {
    "one": "1 form field with no associated <label> and no accessible name.",
    "other": "{n} form fields with no associated <label> and no accessible name."
@@ -110,6 +111,8 @@
   "heading_quality": "{n} suspiciously generic or vague headings/labels: {example}. Review (2.4.6).",
   "heading_quality_rem": "Headings should describe their section: \"Q3 Report Results\", not \"Section 2\" or \"More info\" (2.4.6). Name things.",
   "heading_skips": "Heading level skips: {skips}.",
+  "h1_not_first": "The first heading in the document is h{n}, not h1, while the document does have an h1.",
+  "h1_not_first_rem": "Place the h1 at the start of the main content: it heads the page or its root section. A hidden hero h1 in the header does not trigger this notice.",
   "heading_skips_rem": "Do not skip levels (h2→h4): it breaks the navigation outline. Descend one level at a time.",
   "help_inconsistent": "Help (contact/support) appears in different places or shapes across site pages ({example}). Review (3.2.6).",
   "help_inconsistent_rem": "When help appears on multiple pages, it must appear in the same relative order and consistently (3.2.6, new in 2.2): same menu, same place.",
@@ -299,6 +302,7 @@
   "images_of_text_ej_nota": "alt of {n} characters",
   "alt_descriptive_nota": "Element <{tag}>{src_label}: does its accessible name \"{accessible_name}\" serve the same purpose as its content? Answer with what the image shows (1.1.1, ACT qt1vmo).",
   "heading_descriptive_nota": "Does the heading “{accessible_name}” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e).",
+  "redundant_entry_nota": "The form asks for {fields}: does this process re-ask for information the person already entered earlier (3.3.7)? Check whether it is the same process and whether autocomplete covers the re-entry; the reviewer decides.",
   "title_descriptive_nota": "Page title \"{title}\": does it describe the topic or purpose of the page? First h1: \"{h1}\" (2.4.2, ACT c4a8a4).",
   "image_no_text_nota": "Image {src}: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text.",
   "nested_interactive_ej_nota": "<{tag}> inside <{anc}>",

@@ -2,18 +2,18 @@
 
 <div align="center">
 
-<img src="brand/achander-logo-principal.svg" alt="Achander" width="360">
+<img src="brand/achander-logo-principal.svg" alt="" width="360">
 
-### Motor de auditoría de accesibilidade web WCAG 2.2 e servidor MCP de código aberto
+**Motor de auditoría de accesibilidade web WCAG 2.2 e servidor MCP de código aberto**
 
 **Atopa problemas de accesibilidade. Entende como corrixilos. Verifica a corrección.**
 
 Audita sitios web, HTML, documentos e fluxos interactivos desde o teu
 terminal, o teu axente de programación ou o teu pipeline de CI.
 
-Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en galego, español e inglés
+Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en español e inglés
 
-[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentation](README.md) · [Español](README.es.md)
+[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [English](README.md) · [Español](README.es.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -24,11 +24,32 @@ Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Result
 
 </div>
 
-## 🚀 Achander en 10 segundos
+## Comproba o contraste en local
 
-```bash
-uvx --from a11y-toolkit achander audit --url https://example.com
+Executa estas dúas comprobacións con [uv](https://docs.astral.sh/uv/). A primeira descarga Achander.
+
+```sh
+uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
 ```
+
+Sobre branco, **#999999** dá **2,85:1**. Achander propón **#767676**. O segundo comando confirma **4,54:1**, por riba do mínimo de **4,5:1** de WCAG AA para texto normal.
+
+<img src="docs/contrast-example.svg" width="600" alt="">
+
+<details>
+<summary>Ver a auditoría e a nova comprobación (GIF)</summary>
+
+![Achander detecta unha imaxe sen alternativa e un campo sen etiqueta, propón unha cor máis escura para o texto e volve auditar a páxina corrixida.](docs/demo.gif)
+
+</details>
+
+<details>
+<summary>Ver o control de regresións (GIF)</summary>
+
+![Dous problemas novos bloquean a gravación. Tras corrixilos, o ficheiro gárdase.](docs/gate-demo.gif)
+
+</details>
 
 O mesmo motor incorpora **38 ferramentas MCP, 5 prompts e unha skill** para
 axentes de programación, e funciona onde MCP funcione: Claude Code,
@@ -37,9 +58,9 @@ Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 
 ## Por que Achander?
 
-| | |
+| Función | Que podes comprobar |
 |---|---|
-| **Cobertura WCAG 2.2** | Sinais automatizadas en 50 de 55 criterios A/AA (91 %), cada unha coa súa corrección en galego, español e inglés. |
+| **Cobertura WCAG 2.2** | Sinais automatizados en 50 de 55 criterios A/AA (91 %), cada un coa súa corrección en español e inglés. |
 | **O teclado como comprobación de primeira** | Orde de foco, trampas, transcricións de lector de pantalla e veredictos de tarefas ás cegas: non só escaneo estático de HTML. |
 | **Evidencia verificable** | Paquetes de evidencia con selos de integridade, borradores VPAT/OpenACR e propostas de alcance: a máquina atopa, a persoa asina. |
 | **Prevención de regresións** | Orzamentos estruturais, matrices de motores e un guard de escritura frean os achados novos antes da release. |
@@ -51,7 +72,7 @@ Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 | Validación | Resultado |
 |---|---|
 | Execución automática | **34 de 37** regras aprobadas completas |
-| Con revisión asistida | **[37 de 37](docs/act-oracle-review.md)** |
+| Con revisión asistida | **[37 de 37](docs/act-oracle-review.md)** · En 11 casos o axente puido ver o resultado esperado. |
 
 A automatización non pode establecer o cumprimento completo de WCAG:
 cada nota deste motor dillo xunto ao número.
@@ -61,22 +82,16 @@ cada nota deste motor dillo xunto ao número.
 
 ### Proba a CLI
 
-Mide o contraste entre dúas cores con `uvx`. A relación esperada é
-**4,54:1**. [Guía de uv](https://docs.astral.sh/uv/guides/tools/)
-
-```sh
-uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
-```
-
 Instala a CLI con `uv tool install a11y-toolkit` ou executa
 `python -m pip install a11y-toolkit` no entorno Python do teu proxecto.
 Despois, audita unha páxina pública ou engade `--file page.html` para
-auditar un ficheiro HTML local. O informe sae en inglés por defecto; os
-catálogos completos viven en galego, español e inglés.
+auditar un ficheiro HTML local. Os informes están dispoñibles en español e inglés.
 
 ```sh
 achander audit --url https://example.com
 ```
+
+Na 5.80.1, busca no informe un encabezado principal tardío (`h1_not_first`), contido en movemento (`motion_moving`, gravidade media) e unha pregunta de revisión se un formulario repite un valor de autocompletado (3.3.7). Se detecta unha barreira antibots, o motor devolve `waf_blocked` sen puntuala.
 
 Cada achado inclúe o criterio WCAG, a gravidade e como corrixilo. Consulta
 `not_measured` para ver que criterios quedan pendentes nesta auditoría.
@@ -321,6 +336,9 @@ porcentaxe de WCAG. O que esixe xulgar o contido sae como pregunta;
 
 ## Achander fronte a outros motores de auditoría de accesibilidade
 
+<details>
+<summary>Comparativa histórica · Achander 5.64.0+dev · 12 dec 2026</summary>
+
 Sete motores contados sobre o mesmo panel fixado: 105 fallos esperados e
 104 controis (53 conformes, 51 non aplicables) do corpus ACT do W3C, un
 par regra/exemplo por fila. Datos coñecidos, contados o 12-12-2026 con
@@ -344,8 +362,7 @@ Léo con honestidade, nos dous sentidos:
   criterio seleccionado, que pode apuntar a outro elemento ou outro
   problema. Non é acordo a nivel de elemento. Sobre as 93 suites públicas
   de axe-core, re-medidas cun avaliador de elemento exacto, Achander coloca
-  un achado no mesmo elemento en 463 de 731 fallos esperados (63,3 %): o
-  número menor e honesto que publicamos nós mesmos (JSON crudo en
+  un achado no mesmo elemento en 463 de 731 fallos esperados (63,3 %). Cambian tanto a mostra como a unidade de medida (JSON en
   [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
 - As categorías de revisión e as comprobacións activas varían por perfil;
   Achander conta alto e medio como explícito, baixo como só revisión.
@@ -354,14 +371,11 @@ Léo con honestidade, nos dous sentidos:
   estudialos.
 - No subconxunto aprobado (50 fallos, 44 controis): Achander sinala 42
   fallos e 1 control, Alfa 42 e 1, AccessLint 43 e 2.
-- Datos independentes de terceiros: o benchmark de accessibility.build
-  situou a Achander primeiro na súa mostra de 30 incidencias (21 atopadas,
-  6 para revisión, 3 perdidas), medido por eles coa súa metodoloxía, non
-  por nós.
-
-Non reclamamos conformidade, e ningún outro escáner tampouco. O
+Achander non certifica a conformidade. O
 [protocolo de avaliación reservada](docs/VALIDATION.md) existe para que unha
 adxudicación cega independente nos mida a todos nos mesmos termos.
+
+</details>
 
 ## 🧰 Ferramentas MCP e prompts
 
@@ -431,13 +445,7 @@ tradución pódense validar con `python3 tests/test_locales.py`.
 
 ## Sobre o proxecto
 
-Construído en Galicia, España. Pensado para todo o mundo. O proxecto bebe
-de máis de dúas décadas de experiencia auditando accesibilidade e do
-traballo de [Jesús Quintana Fernández](https://jquin.net/), que audita
-webs desde 2003. O galego é a nosa lingua e levamos o motor e as
-traduccións de WCAG a máis linguas romances. Execútao ti mesmo baixo
-licenza MIT. [achander.com](https://achander.com) úsao no seu servizo de
-monitorización aloxada.
+Creado en Galicia por [Jesús Quintana Fernández](https://jquin.net/). [achander.com](https://achander.com) usa este motor para supervisar a accesibilidade web.
 
 Audito webs desde 2003. Construí este motor de accesibilidade para que
 quen corrixe un problema poida atopalo e quen revisa a corrección poida

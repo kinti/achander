@@ -57,6 +57,14 @@ _PUA_RX = re.compile(
     r'^[\ue000-\uf8ff\U000F0000-\U000FFFFD\U00100000-\U0010FFFD]+$')
 
 # Campos de formulario que necesitan etiqueta visible o nombre accesible
+# 3.3.7 entrada redundante: el ÚLTIMO token del autocomplete identifica el
+# dato (el prefijo section-Shipping diferencia propósitos, no repeticiones)
+_REDUNDANT_TOKENS = frozenset((
+    'email', 'name', 'given-name', 'additional-name', 'family-name',
+    'username', 'nickname', 'organization', 'street-address', 'address-line1',
+    'address-line2', 'postal-code', 'country', 'country-name', 'tel',
+    'tel-national', 'cc-name', 'cc-number', 'bday', 'sex', 'language'))
+
 _FIELDS = {'text', 'email', 'tel', 'url', 'search', 'password', 'number',
            'date', 'time', 'datetime-local', 'month', 'week', 'checkbox',
            'radio', 'file', 'range', 'color'}
@@ -2517,6 +2525,8 @@ class _Auditor(HTMLParser):
         self.lang_parts_elems = []        # el elemento de cada uno (para paths)
         self.down_events = []       # onmousedown/ontouchstart/onpointerdown
         self.captchas = []          # detección 3.3.8 — SOLO en contexto de autenticación
+        self.redundant_fields = []  # 3.3.7: token autocomplete repetido en un mismo form
+        self._form_auto_tokens = {}       # token autocomplete -> nº de campos en el form abierto
         self._form_captchas = []    # candidatos del <form> abierto (3.3.8 aplica a auth)
         self._form_auth = False     # form actual: acción de login o input password
         self._required_pend = []    # (tag, attrs) required: decide post-parse con el label
@@ -3251,6 +3261,9 @@ class _Auditor(HTMLParser):
             kind = (a.get('type') or 'text').lower()
             if kind == 'password':
                 self._form_auth = True   # 3.3.8: form con password = autenticación
+            token = (a.get('autocomplete') or '').strip().lower()
+            if token and token not in ('off', 'on') and kind not in ('hidden', 'submit', 'button', 'reset', 'image'):
+                self._form_auto_tokens[token] = self._form_auto_tokens.get(token, 0) + 1  # 3.3.7
             if kind == 'image':
                 self.inputs_image.append((a, _hidden))
             elif kind in ('submit', 'button', 'reset'):
@@ -4136,6 +4149,13 @@ class _Auditor(HTMLParser):
                 self.captchas.extend(self._form_captchas)
             self._form_captchas = []
             self._form_auth = False
+            # 3.3.7 entrada redundante: el mismo dato pedido dos veces en un
+            # mismo formulario sugiere re-petición en el proceso. Pregunta de
+            # revisión, jamás hallazgo: automation no conoce los pasos.
+            for token, num in self._form_auto_tokens.items():
+                if num >= 2 and token.split()[-1] in _REDUNDANT_TOKENS:
+                    self.redundant_fields.append(f'autocomplete="{token}" ×{num}')
+            self._form_auto_tokens = {}
         elif tag == 'nav':
             self._in_nav = max(0, self._in_nav - 1)
         elif tag == 'p':
@@ -4702,6 +4722,7 @@ def _not_measured(lang='en'):
 # viaja en cada pregunta; a11yact.ACT_MAP las mapea por su señal.
 QUESTION_RULES = {
     'heading_descriptive': ('2.4.6', 'b49b2e'),
+    'redundant_entry': ('3.3.7', 'redundant-entry'),  # identificador propio: el W3C no tiene regla ACT para 3.3.7
     'alt_descriptive': ('1.1.1', 'qt1vmo'),    # Image accessible name is descriptive
     'title_descriptive': ('2.4.2', 'c4a8a4'),  # HTML page title is descriptive
     'image_no_text': ('1.4.5', '0va7u6'),      # HTML images contain no text
@@ -4864,6 +4885,10 @@ def _oracle_questions(p, lang, name_sources):
         if heading_count <= MAX_HEADING_QUESTIONS:
             _ask(out, 'heading_descriptive', p.element_path(attrs) or 'heading', name,
                  {'accessible_name': name, 'level': level})
+    # 3.3.7 entrada redundante: los datos medibles van en la pregunta; la
+    # máquina no conoce los pasos del proceso, lo juzga quien revisa.
+    for rf in p.redundant_fields[:5]:
+        _ask(out, 'redundant_entry', 'form', rf, {'fields': rf})
     return out, omitted, max(0, heading_count - MAX_HEADING_QUESTIONS)
 
 
@@ -5417,6 +5442,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             prev = n
         if jumps:
             add('low', '1.3.1', 'heading_skips', skips=', '.join(jumps[:5]))
+        if p.h1s and p.headings_raw and p.headings_raw[0][0] != 1:
+            # F03/F30 (accessibility.build): la primera cabecera cruda del
+            # documento no es el h1 — h1 rezagado tras el contenido o
+            # primera cabecera profunda. El hero con h1 oculto en cabeza
+            # NO dispara: la primera etiqueta cruda sigue siendo h1.
+            add('low', '1.3.1', 'h1_not_first', n=p.headings_raw[0][0])
     elif p.root_tag not in ('svg', 'math'):
         add('low', '1.3.1', 'no_headings')
     if p.empty_h:
@@ -5778,7 +5809,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                n=len(p.captchas), example=', '.join(p.captchas[:2]))
     # v3.12: partial signals on previously manual-only criteria
     if p.mobiles:
-        add_ej('low', '2.2.2', 'motion_moving', p.mobiles,
+        add_ej('medium', '2.2.2', 'motion_moving', p.mobiles,
                n=len(p.mobiles), example=', '.join(p.mobiles[:3]))
     if p.gestures:
         add_ej('low', '2.5.1', 'gesture_no_click', p.gestures,
@@ -5974,6 +6005,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                                       'links': _stmt_links}
     if not _stmt_links:
         res['accessibility_statement_note'] = _t(lang, 'statement_note')
+    _waf = _waf_check(html_text, None, lang)
+    if _waf:
+        res['waf_blocked'] = {'markers': _waf['markers'], 'http_status': None}
+        res['waf_blocked_note'] = _waf['note']
     return res
 
 
@@ -6164,8 +6199,43 @@ def audit_url(url, timeout=30, lang='en', standard=None, target=None):
             'the requested URL redirected: this report is for the FINAL page')
     if _meta.get('status'):
         res['http_status'] = _meta['status']
+    # página de bloqueo (WAF/anti-bot): si lo que se descargó no es la página
+    # real, la auditoría es de la pantalla del bloqueo. Declaración honesta,
+    # no hallazgo del sitio: el pase renderizado (sesión de navegador real)
+    # es la vía que sortea estos muros.
+    _waf = _waf_check(html_text, _meta.get('status'), lang)
+    if _waf:
+        res['waf_blocked'] = {'markers': _waf['markers'],
+                              'http_status': _waf['http_status']}
+        res['waf_blocked_note'] = _waf['note']
     return res
 
+
+def _waf_check(html_text, status, lang):
+    """Declaración honesta de pantalla de bloqueo, o None. No es un hallazgo
+    del sitio: si lo descargado es el muro del anti-bot, la auditoría puntúa
+    la pantalla del muro y hay que decirlo."""
+    markers = sorted({m.group(0).lower() for m in _WAF_RX.finditer(html_text)})
+    occurrences = len(_WAF_RX.findall(html_text))
+    page_title = html_text[:2000].lower()
+    title_challenge = ('just a moment' in page_title
+                       or 'attention required' in page_title
+                       or 'are you a robot' in page_title
+                       or "making sure you're not a bot" in page_title)
+    # block pages REPEAT their markers; an article mentioning «access denied»
+    # once is not a wall
+    if ((status in (403, 406, 429, 503) and markers)
+            or occurrences >= 3
+            or (title_challenge and markers)):
+        return {'markers': markers[:5], 'http_status': status,
+                'note': _t(lang, 'waf_blocked_note')}
+    return None
+
+_WAF_RX = re.compile(
+    r'errors\.edgesuite\.net|just a moment|attention required|access denied'
+    r'|verifying you are human|checking your browser|anubis|cf-chl'
+    r'|challenge-platform|px-captcha|are you a robot|ddos protection'
+    r'|enable javascript and cookies', re.I)
 
 _LOC = re.compile(r'<loc>\s*([^<\s]+)\s*</loc>', re.I)
 _SITEMAP_MAX = 200

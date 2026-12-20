@@ -1052,6 +1052,7 @@ _SIGNAL_CRIT = {
     'gesture_no_click': '2.5.1',
     'heading_quality': '2.4.6',
     'heading_skips': '1.3.1',
+    'h1_not_first': '1.3.1',
     'help_inconsistent': '3.2.6',
     'hover_not_dismissible': '1.4.13',
     'iframe_title': '4.1.2',
