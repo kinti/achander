@@ -609,6 +609,48 @@ For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)
 
 
+## Achander vs other accessibility testing engines
+
+Seven engines counted on the same pinned panel: 105 expected failures and
+104 controls (53 passed, 51 inapplicable) from the W3C ACT corpus, one
+rule/example pair per row. Known data, counted on 2026-12-12 with each
+engine at the listed version; full methodology, exclusions and profiles in
+[the validation register](docs/VALIDATION.md) and
+[PRECISION §23](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions).
+
+| Engine | Explicit findings on 105 failures | Explicit findings on 104 controls |
+|---|---:|---:|
+| **Achander 5.64.0+dev** (source and rendered union) | **62** | **4** |
+| AccessLint core 0.21.0 | 56 | 7 |
+| QualWeb ACT rules 0.8.6 | 56 | 2 |
+| Alfa rules 0.121.0 | 54 | 2 |
+| axe-core 4.14.1 | 51 | 2 |
+| IBM accessibility-checker-engine 4.0.35 | 44 | 8 |
+| HTML_CodeSniffer 2.5.1 | 17 | 9 |
+
+Read this honestly, both ways:
+
+- A match is **criterion-level**: an engine signal on the selected criterion,
+  which may point at another element or another problem. It is not
+  element-level agreement. On axe-core's own 93 public fixtures, re-measured
+  with an exact-element scorer, Achander places a finding on the same
+  element for 463 of 731 expected failures (63.3%) — the lower, honest
+  number that we publish ourselves (raw JSON in
+  [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
+- Review categories and enabled checks vary by profile; Achander counts
+  high and medium as explicit, low as review-only.
+- **37 of the 105 failures have no explicit match on any of the seven
+  engines.** Automation leaves real gaps; the panel exists to study them.
+- On the approved subset (50 failures, 44 controls): Achander flags 42
+  failures and 1 control, Alfa 42 and 1, AccessLint 43 and 2.
+- Independent third-party data: the accessibility.build benchmark placed
+  Achander first on its 30-issue sample (21 found, 6 review, 3 missed),
+  measured by them with their methodology, not by us.
+
+We do not claim conformance, and neither does any other scanner. The
+[reserved evaluation protocol](docs/VALIDATION.md) exists so that
+independent blind adjudication can measure all of us on the same terms.
+
 ## 🧰 MCP tools and prompts
 
 The project ships 38 MCP tools, 5 prompts and a skill for repeatable

@@ -640,6 +640,50 @@ Comprueba la salida hablada con un lector de pantalla.
 [Comprobación con lectores de pantalla](docs/sr-crosscheck.md)
 
 
+## Achander frente a otros motores de auditoría de accesibilidad
+
+Siete motores contados sobre el mismo panel fijado: 105 fallos esperados y
+104 controles (53 conformes, 51 no aplicables) del corpus ACT del W3C, un
+par regla/ejemplo por fila. Datos conocidos, contados el 12-12-2026 con
+cada motor en la versión indicada; la metodología completa, las exclusiones
+y los perfiles están en el [registro de validación](docs/VALIDATION.md) y
+en [PRECISION §23](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions).
+
+| Motor | Hallazgos explícitos sobre 105 fallos | Hallazgos explícitos sobre 104 controles |
+|---|---:|---:|
+| **Achander 5.64.0+dev** (unión de estático y renderizado) | **62** | **4** |
+| AccessLint core 0.21.0 | 56 | 7 |
+| QualWeb ACT rules 0.8.6 | 56 | 2 |
+| Alfa rules 0.121.0 | 54 | 2 |
+| axe-core 4.14.1 | 51 | 2 |
+| IBM accessibility-checker-engine 4.0.35 | 44 | 8 |
+| HTML_CodeSniffer 2.5.1 | 17 | 9 |
+
+Léelo con honestidad, en ambos sentidos:
+
+- Una coincidencia es **a nivel de criterio**: una señal del motor sobre el
+  criterio seleccionado, que puede apuntar a otro elemento u otro problema.
+  No es acuerdo a nivel de elemento. Sobre las 93 suites públicas de
+  axe-core, re-medidas con un evaluador de elemento exacto, Achander coloca
+  un hallazgo en el mismo elemento en 463 de 731 fallos esperados (63,3 %):
+  el número menor y honesto que publicamos nosotros mismos (JSON crudo en
+  [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
+- Las categorías de revisión y las comprobaciones activas varían por perfil;
+  Achander cuenta alto y medio como explícito, bajo como solo revisión.
+- **37 de los 105 fallos no tienen coincidencia explícita en ninguno de los
+  siete motores.** La automatización deja huecos reales; el panel existe
+  para estudiarlos.
+- En el subconjunto aprobado (50 fallos, 44 controles): Achander señala 42
+  fallos y 1 control, Alfa 42 y 1, AccessLint 43 y 2.
+- Datos independientes de terceros: el benchmark de accessibility.build
+  situó a Achander primero en su muestra de 30 incidencias (21 encontradas,
+  6 para revisión, 3 perdidas), medido por ellos con su metodología, no por
+  nosotros.
+
+No reclamamos conformidad, y ningún otro escáner tampoco. El
+[protocolo de evaluación reservada](docs/VALIDATION.md) existe para que una
+adjudicación ciega independiente nos mida a todos en los mismos términos.
+
 ## 🧰 Herramientas MCP y prompts
 
 El proyecto incluye 38 herramientas MCP, 5 prompts y una skill para

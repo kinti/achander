@@ -2,7 +2,7 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- The READMEs now carry a seven-engine comparison table on the pinned W3C ACT panel (105 expected failures, 104 controls, engine versions listed, counted 2026-12-12): Achander leads explicit criterion matches (62) with 4 on controls, alongside the honest caveats (criterion-level match, not element-level; 37 failures unmatched by any engine) and the self-published element-level re-measure against axe-core fixtures (63.3%). Docs only: no engine change, no score movement.
 
 ## 5.80.0 — 2026-12-20
 
