@@ -81,7 +81,8 @@ _PAGINA_FIJA['html'] = fixed   # servida por http: data: URL bloquea el submit
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 with sync_playwright() as p:
-    nav = p.chromium.launch(headless=True)
+    from a11y_toolkit.a11ydom import _guarded_launch
+    nav = _guarded_launch(p.chromium, headless=True)
     page = nav.new_page()
     page.goto(BASE + '/page')
 

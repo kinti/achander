@@ -25,7 +25,7 @@ CLI (infrastructure, not a tool — D17, same tier as corpus/mutants):
   a11yengines.py https://web --engines chromium,firefox       # your matrix
   a11yengines.py https://web --auth-state session.json -o m.json
 Exit: 0 no divergences / 2 behavioral divergences / 1 config error
-(playwright missing or fewer than 2 engines launched).
+(missing dependency, unavailable channel or incomplete comparison).
 """
 
 import argparse
@@ -35,10 +35,9 @@ import sys
 from datetime import datetime, timezone
 
 from . import a11ydiff
+from .a11ydom import BrowserLaunchBlocked
 
-ENGINES = ('chromium', 'firefox', 'webkit', 'chrome', 'msedge',
-          'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta',
-          'msedge-dev', 'chromium-tip-of-tree')
+ENGINES = tuple(a11ydiff._LAUNCHERS)
 DEFAULT_ENGINES = ('chromium', 'firefox', 'webkit')
 
 
@@ -63,7 +62,7 @@ def _pair_entry(name_a, name_b, sa, sb):
     common_a = [x for x in oa if x in sb_set]
     common_b = [x for x in ob if x in sa_set]
     order_diverged = common_a != common_b
-    ok = not (d['added'] or d['removed'] or d['renamed']
+    ok = not (d['added'] or d['removed'] or d['renamed'] or d['role_changes']
               or focus_missing or order_diverged)
     return {
         'engines': [name_a, name_b],
@@ -71,7 +70,7 @@ def _pair_entry(name_a, name_b, sa, sb):
         **({'focus_inconclusive': True} if d.get('focus_inconclusive') else {}),
         'added': d['added'],
         'removed': d['removed'],
-        'renamed': d['renamed'],
+        'renamed': d['renamed'], 'role_changes': d['role_changes'],
         'focus': {'removed': d['focus']['removed'], 'added': d['focus']['added'],
                   'reordered': d['focus']['reordered'],
                   'first_divergence': d['focus']['first_divergence'],
@@ -84,23 +83,44 @@ def _pair_entry(name_a, name_b, sa, sb):
 
 def matrix(url, engines=None, auth_state=None, capture=None):
     """One URL → per-engine snapshots → pairwise divergence report."""
-    engines = tuple(engines or DEFAULT_ENGINES)
+    engines = tuple(dict.fromkeys(DEFAULT_ENGINES if engines is None else engines))
     capture = capture or _capture
 
     ok, failed, snaps = [], [], {}
+    blocked = None
     for name in engines:
         if name not in ENGINES:
             failed.append({'engine': name, 'error': f'unknown engine (known: {", ".join(ENGINES)})'})
             continue
+        if blocked:
+            failed.append({'engine': name, **blocked})
+            continue
         try:
             s = capture(url, name, auth_state)
-            if 'error' in s:
+            if isinstance(s, dict) and 'error' in s:
                 failed.append({**s, 'engine': name})
                 continue
+            if (not isinstance(s, dict) or not isinstance(s.get('elements'), list)
+                    or not isinstance(s.get('focus_order'), list)
+                    or not all(isinstance(k, str) for k in s['focus_order'])
+                    or not all(isinstance(e, dict) and isinstance(e.get('key'), str)
+                               and isinstance(e.get('name'), str)
+                               and ('role' not in e or isinstance(e['role'], str)) for e in s['elements'])
+                    or any(s.get(k) is not None and not isinstance(s[k], str)
+                           for k in ('accessibility_tree', 'arbol_accesible'))):
+                failed.append({'engine': name, 'error': 'invalid snapshot'})
+                continue
+            if s.get('browser', name) != name:
+                failed.append({'engine': name, 'error': 'captured browser differs from requested channel'})
+                continue
             snaps[name] = s
-            ok.append({'engine': name, 'elements': len(s.get('elements', [])),
+            ok.append({'engine': name, 'browser_version': s.get('browser_version'),
+                       'elements': len(s.get('elements', [])),
                        'focus_steps': len(s.get('focus_order', [])),
                        'tree': 'accessibility_tree' in s or 'arbol_accesible' in s})
+        except BrowserLaunchBlocked as exc:
+            blocked = exc.report()
+            failed.append({'engine': name, **blocked})
         except ImportError:
             # playwright ausente NO es «un motor muerto»: es un error de
             # instalación que mata TODA la matriz — relanzar para que main
@@ -115,7 +135,7 @@ def matrix(url, engines=None, auth_state=None, capture=None):
              for a, b in itertools.combinations(sorted(snaps), 2)]
     # Missing keyboard evidence cannot erase measured differences in the inventory.
     divergences = [p for p in pairs if not p['ok'] and
-                   (not p.get('focus_inconclusive') or p['added'] or p['removed'] or p['renamed'])]
+                   (not p.get('focus_inconclusive') or p['added'] or p['removed'] or p['renamed'] or p['role_changes'])]
     uncertain = any(p.get('focus_inconclusive') for p in pairs)
 
     enough = len(snaps) >= 2
@@ -127,7 +147,8 @@ def matrix(url, engines=None, auth_state=None, capture=None):
         'engines_failed': failed,
         'pairs': pairs,
         'divergences': divergences,
-        'ok': bool(enough and not divergences and not uncertain),
+        'ok': bool(enough and not failed and not divergences and not uncertain),
+        'complete': enough and not failed and not uncertain,
         **({'focus_inconclusive': True} if uncertain else {}),
         'insufficient_engines': not enough,
         'limits': ('elements and focus order are DOM facts: divergence blocks. '
@@ -136,7 +157,9 @@ def matrix(url, engines=None, auth_state=None, capture=None):
                    'engine-pair evidence for THIS url at THIS time — not a '
                    'conformance claim.'),
     }
-    if not enough:
+    if blocked:
+        report['note'] = blocked['error']
+    elif not enough:
         report['note'] = ('fewer than 2 engines captured the page. Check the reported '
                           'errors. Install missing engines with `playwright install firefox webkit`.')
     return report
@@ -167,10 +190,11 @@ def main(argv):
         report = dict(report)
         report['pairs'] = [{'engines': p['engines'], 'ok': p['ok']} for p in report['pairs']]
         print(json.dumps({'url': a.url, 'engines_ok': [e['engine'] for e in report['engines_ok']],
-                          'pairs': report['pairs'], 'out': a.out}, ensure_ascii=False))
+                          'pairs': report['pairs'], 'engines_failed': report['engines_failed'],
+                          'complete': report['complete'], 'out': a.out}, ensure_ascii=False))
     else:
         print(out)
-    if report.get('insufficient_engines') or report.get('focus_inconclusive'):
+    if not report['complete']:
         return 1
     return 0 if report.get('ok') else 2
 

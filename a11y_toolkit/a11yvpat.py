@@ -159,6 +159,12 @@ def generate_vpat(pack=None, reports=None, product='', product_version=None,
         pack = apply_scope(pack, scope, lang=lang)
     if not isinstance(pack, dict) or 'criteria' not in pack:
         return {'error': t['error_no_pack']}
+    from .a11yevidence import unresolved_scope
+    conflicts = unresolved_scope(pack)
+    if conflicts:
+        return {'error': ('La exclusión requiere motivo y revisor' if lang == 'es'
+                          else 'Scope exclusion requires reason and reviewer'),
+                'scope_conflicts': conflicts}
     overrides = overrides or {}
     for code, level in overrides.items():
         if level not in LEVELS[lang]:

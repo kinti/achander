@@ -29,6 +29,7 @@ import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from a11y_toolkit.a11ydom import _guarded_launch
 
 WCAG_TAG = re.compile(r'^wcag(\d)(\d)(\d{1,2})$')
 AA_TAGS = ('wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa')
@@ -166,7 +167,7 @@ def _measure(specs, origin):
     os.environ.setdefault('A11Y_BROWSER_POOL', '0')
     built = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = _guarded_launch(pw.chromium)
         page = browser.new_page()
         for spec, rule in specs:
             suite = spec.parent.name + '/' + spec.stem
@@ -206,7 +207,7 @@ def _measure(specs, origin):
             item['unlocatable'].extend(unlocatable)
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = _guarded_launch(pw.chromium)
         page = browser.new_page()
         for item in built:
             _build(page, origin, item['suite'])

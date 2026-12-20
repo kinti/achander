@@ -12,9 +12,45 @@ that audit, fix, document,
 watch and hand off accessibility findings. The remaining human review is grouped by effort class. Zero dependencies at the core; Playwright/Pillow optional behind
 import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
+## Browser launch policy
+
+All Python Playwright launches route through `a11ydom._guarded_launch`.
+The guard runs before the browser process is created. A Playwright driver
+may already exist. On macOS, a read-only sandbox policy query checks the
+Chromium Mach registration used during startup. A denial conservatively
+blocks all local channels. This is a proxy for host restrictions, not a
+per-engine capability test. If the private macOS query is unavailable, the
+guard blocks in a marked Codex sandbox and otherwise delegates to Playwright.
+A reported Mach registration denial also stops the fallback chain.
+Automatic selection excludes drift channels. Explicit channel requests remain
+available under normal policy. `A11Y_BROWSER_LAUNCH=0` prevents new launches
+without closing an existing browser. No crash reporter settings are changed.
+
+### Exact channels and incomplete comparisons
+
+The interactive browser pool may fall back to another stable engine. Snapshots
+and `achander engines` instead look up the exact requested launcher in the
+shared channel registry. Unknown names fail before any driver starts.
+Snapshots record `browser` and `browser_version` from the exact launch request
+and the Playwright browser object respectively. The channel name is not an
+independent verification of the binary. In particular, historical comparisons
+with drift channels before this fix need repeating. Check the original
+environment before drawing conclusions from them.
+
+The matrix tries each distinct name once. Host denial ends further launches.
+Pair results remain available for the captured channels. Exit 1 indicates
+incomplete evidence (including a missing requested channel, fewer than two
+distinct captures or uncertain focus). Exit 2 indicates measured divergence
+in a complete matrix. Exit 0 requires a complete matrix with no divergence.
+Inspect `engines_failed` even with `--out`. A launch policy error carries
+`error_code=browser_launch_blocked` and `measurement_status=unmeasured`.
+Missing Playwright remains a separate dependency error. The offline checks in
+`tests/test_browser_ownership.py` validate routing and denial, not rendering.
+
 ## Static engine contracts
 
-[Precision contracts F01–F62](ENGINE_PRECISION.md) connect each behavior to a regression test.
+[Precision contracts F01–F66](ENGINE_PRECISION.md) connect each behavior to a regression test.
+`_FindingSample.total` counts detections independently of retained paths and examples. Name candidate budgets report `coverage_truncated` and `omitted_candidates`.
 `a11yaudit` records first ID targets and form owners while parsing, then resolves
 forward references. The innermost open ARIA field accumulates visible descendant
 text and image alternatives by element identity. Only roles that accept content
@@ -77,7 +113,7 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ydocx.py` | DOCX structural screening: capped ZIP members, namespace-aware XML, images without alt, fake headings, document language and header rows. |
 | `a11ypdf.py` | PDF structural screening: file limit 30 MB, tagged tree, title, /Lang, outline, /Alt, text layer and AcroForm labels. |
 | `a11yjourney.py` | Blindfold journey verdict: friction log → deterministic scored task verdict; `_J` friction catalogue (journey_* patterns → criterion + bilingual remediation). |
-| `a11yengines.py` | Cross-engine behavioral matrix: ONE url snapshotted in several browser engines (chromium/firefox/webkit/chrome/msedge via `a11ydiff.snapshot(engine=)`), pairwise divergence per pair — DOM-level facts (elements, focus order) block, the engine-computed accessibility tree is informational — honest `engines_failed`, `insufficient_engines` never fakes a pass. CLI + suite, not a tool (D17, like corpus/mutants). |
+| `a11yengines.py` | Cross-engine behavioral matrix: ONE url snapshotted in several browser engines (stable and drift channels via `a11ydiff.snapshot(engine=)`), pairwise divergence per pair — DOM-level facts (elements, focus order) block, the engine-computed accessibility tree is informational — honest `engines_failed`, `insufficient_engines` never fakes a pass. CLI + suite, not a tool (D17, like corpus/mutants). |
 | `a11ytrace.py` | Behavioral trace of keyboard or scripted journeys. Each step records the focus signature shared with snapshots, URL, live-region updates and notifications. Only eligible events can satisfy `expect_announcement`. Scripts must agree on actions and expectation positions and selectors. Incomplete evidence returns exit 1. Measured failures return exit 2. Dialog state is optional. The trace observes browser events, with no inference about spoken output. |
 | `a11ypatterns.py` | APG keyboard contracts for high-risk ARIA widgets, tested live: visible dialogs (Esc closes, modal focus containment), tablists (ArrowRight/Left move focus — roving tabindex; selection follows focus or Enter/Space), disclosures (activation flips aria-expanded; menu buttons excluded — that pattern tests them), comboboxes (ArrowDown opens + flips aria-expanded; Esc closes), menu buttons (activation opens a visible menu; Esc closes + refocuses), sliders (arrows change aria-valuenow; the value trio exposed, its absence is its own 4.1.2 finding). Findings family `pattern_*` with bilingual remediation from the `patterns` locale section. Only patterns VISIBLE at load (opening closed dialogs means guessing a trigger flow — never on a live site). CLI + suite, not a tool (D17). |
 | `a11ydiff.py` | Snapshot and regression diff of interactives, focus order and the computed tree. Open shadow roots contribute to inventory. A per-walk WeakMap determines node identity without page attributes. `focus_coverage` distinguishes complete, ambiguous and exhausted walks. Incomplete focus evidence propagates to diff, engine comparisons and focus-pinned structural budgets. `snapshot(engine=)` feeds the engines matrix. |
@@ -296,3 +332,11 @@ independent before/after observations for keyboard and synthetic motion.
 Only observed changes increase reviewPromptTotal, including after the
 20-sample cap. Probe exceptions are returned as state_probe_errors.
 These observations do not change the score or the coverage of other rules.
+
+
+## December audit regression contracts
+
+Read [A01–A14](AUDIT-2026-12.md) before changing guard, evidence,
+scope, channel selection, reviewer intake or release handling.
+Run `python3 tests/test_audit_closure.py` with local browser launch disabled.
+Never treat this offline suite as a replacement for rendered CI.

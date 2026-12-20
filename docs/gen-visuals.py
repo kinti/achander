@@ -565,7 +565,8 @@ h1{{font-size:76px;letter-spacing:-.02em;margin:10px 0 6px}}
     with tempfile.TemporaryDirectory() as tmp:
         announcements = newsletter_announcements(tmp)
         with sync_playwright() as pw:
-            nav = pw.chromium.launch()
+            from a11y_toolkit.a11ydom import _guarded_launch
+            nav = _guarded_launch(pw.chromium)
             # la tarjeta social mide 1280 de ancho: con el viewport del GIF
             # (1024) la captura perdía el cuarto derecho
             social = nav.new_page(viewport={'width': 1280, 'height': 640},

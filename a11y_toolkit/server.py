@@ -71,7 +71,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 from .contrast import pair as pair_fn, image_contrast, suggest, parse_color  # noqa: E402
 from .a11ystatement import generate as statement_fn  # noqa: E402
 from .a11yaudit import audit_url as audit_url_fn, audit_html as audit_html_fn  # noqa: E402
-from .a11ydom import audit_dom_url, audit_reflow, audit_keyboard, audit_forms, audit_hover, sr_transcript  # noqa: E402
+from .a11ydom import BrowserLaunchBlocked, audit_dom_url, audit_reflow, audit_keyboard, audit_forms, audit_hover, sr_transcript  # noqa: E402
 from .a11yfix import autofix as autofix_fn  # noqa: E402
 from .a11yscroll import audit_scroll  # noqa: E402
 from .a11yvalidate import validate_url, validate_html  # noqa: E402
@@ -1189,6 +1189,8 @@ def invoke(name, args):
                                 color_scheme=args.get('color_scheme', 'light'))
             return _content(_enrich_standard(res, args.get('standard'),
                                              args.get('target'), args.get('lang', 'en')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium (or use a11y_audit_url for the zero-dependency static audit)'}],
@@ -1198,6 +1200,8 @@ def invoke(name, args):
     if name == 'a11y_snapshot':
         try:
             return _content(snapshot_fn(args['url'], auth_state=args.get('auth_state')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1234,6 +1238,8 @@ def invoke(name, args):
         try:
             return _content(diff_fn(snapshot_fn(args['url_a'], auth_state=args.get('auth_state')),
                                   snapshot_fn(args['url_b'], auth_state=args.get('auth_state'))))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1248,6 +1254,8 @@ def invoke(name, args):
                                        browser=args.get('browser', 'auto'),
                                        interactive=bool(args.get('interactive', False)),
                                        load_more=args.get('load_more')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1260,6 +1268,8 @@ def invoke(name, args):
                                          lang=args.get('lang', 'en'),
                                          auth_state=args.get('auth_state'),
                                          browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1271,6 +1281,8 @@ def invoke(name, args):
             return _content(audit_forms(args['url'], timeout=args.get('timeout', 45), browser=args.get('browser', 'auto'),
                                       lang=args.get('lang', 'en'),
                                       auth_state=args.get('auth_state')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1314,6 +1326,8 @@ def invoke(name, args):
                                        lang=args.get('lang', 'en'),
                                        auth_state=args.get('auth_state'),
                                        browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1334,6 +1348,8 @@ def invoke(name, args):
             return _content(audit_hover(args['url'], timeout=args.get('timeout', 45), browser=args.get('browser', 'auto'),
                                        lang=args.get('lang', 'en'),
                                        auth_state=args.get('auth_state')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text', 'text': 'Playwright not installed'}], 'isError': True}
         except Exception as e:
@@ -1344,6 +1360,8 @@ def invoke(name, args):
                                         lang=args.get('lang', 'en'),
                                         auth_state=args.get('auth_state'),
                                         browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text', 'text': 'Playwright not installed'}], 'isError': True}
         except Exception as e:
@@ -1431,6 +1449,8 @@ def invoke(name, args):
                                             lang=args.get('lang', 'en'),
                                             auth_state=args.get('auth_state'),
                                             browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text', 'text': 'Playwright not installed'}], 'isError': True}
         except Exception as e:
@@ -1441,6 +1461,8 @@ def invoke(name, args):
                                            lang=args.get('lang', 'en'),
                                            auth_state=args.get('auth_state'),
                                            browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text', 'text': 'Playwright not installed'}], 'isError': True}
         except Exception as e:
@@ -1499,6 +1521,8 @@ def invoke(name, args):
                                           timeout=args.get('timeout', 45),
                                           auth_state=args.get('auth_state'),
                                           browser=args.get('browser', 'auto')))
+        except BrowserLaunchBlocked as exc:
+            return _content(exc.report())
         except ImportError:
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
@@ -1587,7 +1611,10 @@ def main():
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {'tools': TOOLS}}
             elif method == 'tools/call':
                 p = msg.get('params', {})
-                _r = invoke(p.get('name'), p.get('arguments') or {})
+                try:
+                    _r = invoke(p.get('name'), p.get('arguments') or {})
+                except BrowserLaunchBlocked as exc:
+                    _r = _content(exc.report())
                 if _session['proto'] >= '2025-06-18':
                     # structuredContent (MCP 2025-06-18): el MISMO objeto que
                     # viaja como texto, también como JSON nativo — el cliente

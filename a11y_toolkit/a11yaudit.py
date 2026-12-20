@@ -966,6 +966,29 @@ _AUTOFILL_FIELDS = _AUTOFILL_TOKENS - _MOD_CONTACT - _MOD_ADDRESS
 MAX_PATHS = 5
 MAX_EXAMPLES = 5
 
+
+class _FindingPaths(list):
+    """Bounded display paths plus compact, complete stable identities when available."""
+    identities = None
+
+
+def _anchor_id(anchor):
+    import hashlib
+    return hashlib.sha256(anchor.encode('utf-8', 'replace')).hexdigest()[:32]
+
+
+class _FindingSample(list):
+    """Count every match while retaining only bounded evidence."""
+    def __init__(self):
+        super().__init__()
+        self.total = 0
+
+    def append(self, item):
+        self.total += 1
+        if len(self) < max(5, MAX_PATHS, MAX_EXAMPLES):
+            super().append(item)
+
+
 # Validación de VALORES aria-* (estilo axe aria-valid-attr-value)
 _ARIA_BOOL = {'aria-hidden', 'aria-expanded', 'aria-selected', 'aria-pressed',
               'aria-checked', 'aria-disabled', 'aria-required', 'aria-readonly',
@@ -2409,19 +2432,20 @@ class _Auditor(HTMLParser):
         # 4.1.2: elementos cuyo rol prohíbe nombrarlos y llevan un nombre
         # (decisión POST-parse) y el texto de cada uno, por id(attrs)
         self._name_proh_pend = []
+        self._name_proh_omitted = 0
         self._name_proh_open = set()
         self._name_proh_text = {}
         self._hidden_frames = set()   # id(attrs) de los elementos ocultos abiertos
-        self.roles_without_state = []   # elementos con role que exige atributos ARIA (ACT 4e8ab6)
-        self.roles_without_state_elems = []
-        self.unknown_aria_attrs = []    # aria-* que WAI-ARIA 1.2 no define (ACT 5f99a7)
-        self.unknown_aria_elems = []
-        self.attr_not_permitted = []    # aria-* que el rol del elemento no admite (ACT 5c01ea)
-        self.attr_not_permitted_elems = []
-        self.decorative_exposed = []    # decorativo que el árbol sigue exponiendo (ACT 46ca7f)
-        self.decorative_exposed_elems = []
-        self.presentational_focusable = []  # rol de hijos presentacionales con foco dentro (ACT 307n5z)
-        self.presentational_focusable_elems = []
+        self.roles_without_state = _FindingSample()   # elementos con role que exige atributos ARIA (ACT 4e8ab6)
+        self.roles_without_state_elems = _FindingSample()
+        self.unknown_aria_attrs = _FindingSample()    # aria-* que WAI-ARIA 1.2 no define (ACT 5f99a7)
+        self.unknown_aria_elems = _FindingSample()
+        self.attr_not_permitted = _FindingSample()    # aria-* que el rol del elemento no admite (ACT 5c01ea)
+        self.attr_not_permitted_elems = _FindingSample()
+        self.decorative_exposed = _FindingSample()    # decorativo que el árbol sigue exponiendo (ACT 46ca7f)
+        self.decorative_exposed_elems = _FindingSample()
+        self.presentational_focusable = _FindingSample()  # rol de hijos presentacionales con foco dentro (ACT 307n5z)
+        self.presentational_focusable_elems = _FindingSample()
         self._pc_open = []           # (profundidad, etiqueta, attrs) de roles con hijos presentacionales abiertos
         self._root_attrs = {}        # html y body → attrs (1.3.4: giro condicionado a la orientación)
         self.landmarks = {}       # tipo → [con_etiqueta, total]
@@ -2429,23 +2453,23 @@ class _Auditor(HTMLParser):
         self.missing_autocomplete = []
         self.autocomplete_invalid = []
         self.autocomplete_mismatch = []
-        self.heading_role_removed = []   # h1-h6 con rol que sustituye al de heading
-        self.text_spacing_important = []  # 1.4.12: spacing !important inline (ACT 24afc2/78fd32/9e45ec)
+        self.heading_role_removed = _FindingSample()   # h1-h6 con rol que sustituye al de heading
+        self.text_spacing_important = _FindingSample()  # 1.4.12: spacing !important inline (ACT 24afc2/78fd32/9e45ec)
         self._spacing_pending = []     # (tag, prop, valor, cadena) con texto visible: decide post-parse
         self._spacing_fixed_open = []  # [caracteres, ancho px, attrs]: candidatos con ancho fijo aún abiertos (78fd32)
-        self.a_no_href = []              # 2.1.1: <a> sin href usado como control
-        self.nested_main = []            # 1.3.1: main anidado en seccionante
-        self.fake_lists = []             # 1.3.1: lista falsa con viñetas y <br>
-        self.alert_polite = []           # 4.1.2: role=alert gritando en aria-live=polite
+        self.a_no_href = _FindingSample()              # 2.1.1: <a> sin href usado como control
+        self.nested_main = _FindingSample()            # 1.3.1: main anidado en seccionante
+        self.fake_lists = _FindingSample()             # 1.3.1: lista falsa con viñetas y <br>
+        self.alert_polite = _FindingSample()           # 4.1.2: role=alert gritando en aria-live=polite
         self.headers_bad = []            # 1.3.1: headers= apuntando fuera de tabla o a no-th (ACT d0f69e/a25f45)
-        self.lang_xml_mismatch = []      # 3.1.2: lang y xml:lang discrepando (ACT 5b7ae0)
-        self.nested_interactive = []    # 4.1.2: interactivo DENTRO de interactivo
-        self.select_auto_focus = []      # 3.2.1: select[autofocus] + script de contexto en onfocus
-        self.select_auto_focus_elems = []
-        self.select_auto_focus_input = []   # 3.2.2: igual, en cambio de opción / entrada / tecla
-        self.select_auto_focus_input_elems = []
-        self.skip_broken = []           # 2.4.1: skip/fragmento a id inexistente (F89)
-        self.skip_broken_elems = []
+        self.lang_xml_mismatch = _FindingSample()      # 3.1.2: lang y xml:lang discrepando (ACT 5b7ae0)
+        self.nested_interactive = _FindingSample()    # 4.1.2: interactivo DENTRO de interactivo
+        self.select_auto_focus = _FindingSample()      # 3.2.1: select[autofocus] + script de contexto en onfocus
+        self.select_auto_focus_elems = _FindingSample()
+        self.select_auto_focus_input = _FindingSample()   # 3.2.2: igual, en cambio de opción / entrada / tecla
+        self.select_auto_focus_input_elems = _FindingSample()
+        self.skip_broken = _FindingSample()           # 2.4.1: skip/fragmento a id inexistente (F89)
+        self.skip_broken_elems = _FindingSample()
         self.role_orphans = []          # 1.3.1: rol sin su padre requerido (ACT ff89c9)
         self.role_orphan_elems = []
         self._skip_hrefs = []           # (fragmento, attrs) de enlaces de salto (vocabulario ya filtrado)
@@ -2453,21 +2477,21 @@ class _Auditor(HTMLParser):
         self._role_ctx_pending = []     # (attrs, rol, ancestros DOM) a resolver post-parse
         self._owned_by = {}             # id → contexto del dueño por aria-owns
         self._ctx_of_id = {}            # id → contexto de sus hijos (raíz sombra en script)
-        self.invoker_bad = []           # 4.1.2: commandfor sin destino o tipo erróneo
-        self.aria_level_gt6 = []        # 1.3.1: aria-level>6 (los lectores lo degradan)
+        self.invoker_bad = _FindingSample()           # 4.1.2: commandfor sin destino o tipo erróneo
+        self.aria_level_gt6 = _FindingSample()        # 1.3.1: aria-level>6 (los lectores lo degradan)
         self._invokers = []             # (idref, command, type, dueño_de_form)
         self._id_tag = {}               # id → (tag, popover?) para validar invokers
         self._form_depth = 0            # form abierto (invokers submit/reset)
-        self.icon_fonts = []            # 4.1.2: nombre solo glifos de uso privado
-        self.popover_targets_bad = []   # 4.1.2: popovertarget fuera de button/input
-        self.popovers_no_role = []      # 4.1.2: popover sin rol explícito
-        self.paste_blocks = []          # 3.3.8: onpaste que bloquea credenciales
-        self.paste_block_elems = []
-        self.dialogs_no_name = []       # 4.1.2: diálogo sin nombre accesible
-        self.dialogs_no_name_elems = []
+        self.icon_fonts = _FindingSample()            # 4.1.2: nombre solo glifos de uso privado
+        self.popover_targets_bad = _FindingSample()   # 4.1.2: popovertarget fuera de button/input
+        self.popovers_no_role = _FindingSample()      # 4.1.2: popover genérico para revisión
+        self.paste_blocks = _FindingSample()          # 3.3.8: onpaste que bloquea credenciales
+        self.paste_block_elems = _FindingSample()
+        self.dialogs_no_name = _FindingSample()       # 4.1.2: diálogo sin nombre accesible
+        self.dialogs_no_name_elems = _FindingSample()
         self._dialogs_pend = []         # decisión POST-parse (labelledby)
-        self.live_hidden = []           # 4.1.3: región viva oculta
-        self.live_hidden_elems = []
+        self.live_hidden = _FindingSample()           # 4.1.3: región viva oculta
+        self.live_hidden_elems = _FindingSample()
         self.audio_no_tr_elems = []
         self.aria_hidden_doc = ''       # 1.3.1: aria-hidden=true en html/body
         self._p_bullets = None           # contador de viñetas del <p> abierto
@@ -2502,7 +2526,7 @@ class _Auditor(HTMLParser):
         self.help_hrefs = []        # enlaces de ayuda/contacto EN ORDEN y sin repetidos (3.2.6)
         self.images_of_text = []
         self.vague_headings = []
-        self.char_shortcuts = []
+        self.char_shortcuts = _FindingSample()
         self.drag_handlers = []
         self.status_regions = 0
         self.placeholder_only = []     # 3.3.2: placeholder sin label (decisión post-parse)
@@ -2590,7 +2614,7 @@ class _Auditor(HTMLParser):
         # no vacío pero sin significado en ningún lector. aria-label manda
         # (precedencia accname): PUA ahí también es veneno; con
         # aria-labelledby el nombre se resuelve POST-parse y no se juzga aquí
-        if not c.get('hidden') and len(self.icon_fonts) < 6:
+        if not c.get('hidden'):
             _al_if = (a.get('aria-label') or '').strip()
             _lb_if = (a.get('aria-labelledby') or '').strip()
             _cand_if = _al_if if _al_if else ('' if _lb_if else (text or '').strip())
@@ -2617,13 +2641,13 @@ class _Auditor(HTMLParser):
             if len(self.label_in_name_raw) < 200:
                 self.label_in_name_raw.append((_vis, _al, _lb_ids, a))
         # enlaces de salto: el vocabulario se decide AQUÍ, con el texto ya
-        # completo: el límite solo corta entre saltos, nunca delante de ellos
+        # completo: se comprueban todos y solo se acotan los ejemplos
         # (antes se recogían los 12 primeros enlaces internos y un salto que
         # venía detrás de 12 notas al pie quedaba fuera sin ser examinado)
         if tag == 'a' and text:
             _skip_href = (a.get('href') or '').strip()
             if _skip_href.startswith('#') and len(_skip_href) > 1 \
-                    and _SKIP_TEXT.search(text) and len(self._skip_hrefs) < 12:
+                    and _SKIP_TEXT.search(text):
                 self._skip_hrefs.append((_skip_href[1:], a))
         if tag == 'a' and not c.get('hidden'):
             if (a.get('target') or '').lower() == '_blank':
@@ -3526,8 +3550,7 @@ class _Auditor(HTMLParser):
             # recibe contenido antes de mostrarse, el cambio es silencio.
             # aria-live="off" es el autor diciendo «no anuncies esto».
             if not self._in_template and _hidden \
-                    and (a.get('aria-live') or '').strip().lower() != 'off' \
-                    and len(self.live_hidden) < 6:
+                    and (a.get('aria-live') or '').strip().lower() != 'off':
                 _lr = (a.get('role') or 'aria-live=' + (a.get('aria-live') or '').strip())
                 self.live_hidden.append(tag + '[' + _lr + ']')
                 self.live_hidden_elems.append(a)
@@ -3542,8 +3565,7 @@ class _Auditor(HTMLParser):
         # elemento la invocación declarativa jamás dispara. Con onclick el
         # autor puede abrir el popover por JS: fuera.
         if 'popovertarget' in a and tag not in ('button', 'input') \
-                and not a.get('onclick') and not self._in_template \
-                and len(self.popover_targets_bad) < 6:
+                and not a.get('onclick') and not self._in_template:
             self.popover_targets_bad.append(a)
         # 4.1.2: diálogo sin nombre. Al CONTRARIO que las regiones vivas, los
         # diálogos EXIGEN nombre accesible (aria-label/aria-labelledby/title;
@@ -3551,14 +3573,12 @@ class _Auditor(HTMLParser):
         # cerrado aún no está en el árbol. La decisión labelledby es POST-parse
         if not self._in_template and not _hidden \
                 and ((a.get('role') or '').strip().lower() in ('dialog', 'alertdialog')
-                     or (tag == 'dialog' and 'open' in a)) \
-                and len(self._dialogs_pend) < 8:
+                     or (tag == 'dialog' and 'open' in a)):
             self._dialogs_pend.append(a)
-        # 4.1.2: popover sin rol explícito se expone como generic al abrirse
-        # (HTML-AAM): el usuario no sabe qué es. dialog popover es nativo.
-        if 'popover' in a and tag not in ('dialog', 'select') \
-                and not (a.get('role') or '').strip() \
-                and not self._in_template and len(self.popovers_no_role) < 6:
+        # Only flag generic HTML containers. Context-dependent native roles
+        # and custom elements need the accessibility tree when opened.
+        if 'popover' in a and not self._in_template and tag in ('div', 'span') and (
+                _explicit_role(a) in (None, 'generic', 'presentation', 'none')):
             self.popovers_no_role.append(a)
         # 3.3.8: bloquear PEGAR en un campo de credencial obliga a escribir
         # la contraseña de memoria (test de función cognitiva); los gestores
@@ -3571,8 +3591,7 @@ class _Auditor(HTMLParser):
                 (a.get('type') or '') + ' ' + (a.get('autocomplete') or '')
                 + ' ' + (a.get('name') or '') + ' ' + (a.get('id') or '')
                 + ' ' + (a.get('autocomplete') or '')).lower()
-            if _cred and ('return false' in _op or 'preventdefault' in _op) \
-                    and len(self.paste_blocks) < 6:
+            if _cred and ('return false' in _op or 'preventdefault' in _op):
                 self.paste_blocks.append(f'{tag}[{a.get("type", "")} onpaste]')
                 self.paste_block_elems.append(a)
         # v3.12: 2.5.4 motion actuation handlers
@@ -3617,7 +3636,7 @@ class _Auditor(HTMLParser):
         for _ar, _val in a.items() if not self._in_template else ():
             if not _ar.startswith('aria-'):
                 continue
-            if _ar not in _ARIA_ATTRS and len(self.unknown_aria_attrs) < 12:
+            if _ar not in _ARIA_ATTRS:
                 # ACT 5f99a7: WAI-ARIA 1.2 no define el atributo (errata,
                 # atributo de otro framework…): el navegador lo ignora
                 self.unknown_aria_attrs.append(f'{_ar}="{(_val or "")[:24]}"')
@@ -3674,11 +3693,13 @@ class _Auditor(HTMLParser):
         # texto del elemento y el de sus referencias, que pueden ir después)
         if ((a.get('aria-label') or '').strip() or (a.get('aria-labelledby') or '').strip()) \
                 and not self._in_template and not _hidden and not self._focus_hidden_class() \
-                and len(self._name_proh_pend) < 400 \
                 and _name_prohibited(tag, a, self._el_stack):
-            self._name_proh_pend.append((tag, a))
-            if tag not in _VOID:
-                self._name_proh_open.add(id(a))
+            if len(self._name_proh_pend) < 400:
+                self._name_proh_pend.append((tag, a))
+                if tag not in _VOID:
+                    self._name_proh_open.add(id(a))
+            else:
+                self._name_proh_omitted += 1
         # ── reglas ACT de roles (glosario: el rol explícito es el 1er token válido) ──
         # Lo oculto (hidden, display:none, aria-hidden, <template>) no está en el
         # árbol de accesibilidad: las reglas de roles no lo miran.
@@ -3701,7 +3722,7 @@ class _Auditor(HTMLParser):
                             and not (a.get(prop) or '').strip()
                             and not (prop == 'aria-valuenow' and (a.get('aria-valuetext') or '').strip())
                             and not _HOST_PROVIDES.get(prop, _no_host_attr)(tag, a)]
-                if _missing and len(self.roles_without_state) < 12:
+                if _missing:
                     self.roles_without_state.append(f'{tag}[role={_explicit}] ({", ".join(_missing)})')
                     self.roles_without_state_elems.append(a)
             if _decorative:
@@ -3709,7 +3730,7 @@ class _Auditor(HTMLParser):
                 # global → el navegador lo expone con su rol implícito (resolución
                 # de conflictos de roles presentacionales).
                 _globals = sorted(k for k in a if k in _ARIA_GLOBAL and (a[k] or '').strip())
-                if (_globals or _in_tab_order(tag, a)) and len(self.decorative_exposed) < 12:
+                if (_globals or _in_tab_order(tag, a)):
                     _tab = _tabindex_value(a)
                     _marks = _globals + (['tabindex'] if _tab is not None and _tab >= 0 else [])
                     self.decorative_exposed.append(
@@ -3719,7 +3740,7 @@ class _Auditor(HTMLParser):
         # ACT 5c01ea: estado o propiedad ARIA que el rol del elemento no admite. Lo
         # oculto no está en el árbol de accesibilidad: la regla no aplica.
         _np = _attr_not_permitted(tag, a) if not self._in_template and not _hidden else None
-        if _np and not self._focus_hidden_class() and len(self.attr_not_permitted) < 12:
+        if _np and not self._focus_hidden_class():
             _attr, _exp = _np
             self.attr_not_permitted.append(
                 f'{tag}[{_attr}]' if _exp is None else f'{tag}[role={_exp}][{_attr}]')
@@ -3789,9 +3810,8 @@ class _Auditor(HTMLParser):
         if self._pc_open and _enfocable and not self._in_template \
                 and not (tag == 'button' and any(_fr[0] == 'button' for _fr in self._el_stack[:-1])):
             # el botón anidado en otro botón el navegador lo cierra: son hermanos
-            if len(self.presentational_focusable) < 8:
-                self.presentational_focusable.append(f'{self._pc_open[-1][1]} > {tag}')
-                self.presentational_focusable_elems.append(self._pc_open[-1][2])
+            self.presentational_focusable.append(f'{self._pc_open[-1][1]} > {tag}')
+            self.presentational_focusable_elems.append(self._pc_open[-1][2])
         # solo importan los contenedores reales: el <button> nativo y cualquier
         # elemento con rol explícito de la lista (img, input y hr son vacíos; el
         # contenido de reserva de meter/progress no se renderiza)
@@ -3813,8 +3833,7 @@ class _Auditor(HTMLParser):
                 _utag = self._paths.stack[index][0]
                 if _utag in ('section', 'aside', 'nav', 'article', 'main',
                              'header', 'footer'):
-                    if len(self.nested_main) < 8:
-                        self.nested_main.append(f'<{_utag}> … <main>')
+                    self.nested_main.append(f'<{_utag}> … <main>')
                     break
                 if _utag == 'body':
                     break
@@ -3837,7 +3856,7 @@ class _Auditor(HTMLParser):
                 # navegación por encabezados del AT — se registra (1.3.1).
                 # (7a pasada) un rol DESCONOCIDO (role="bogus heading") el
                 # navegador lo IGNORA y el h2 SIGUE siendo heading: sin aviso
-                if not _hidden and len(self.heading_role_removed) < 12:
+                if not _hidden:
                     _nm = (a.get('aria-label') or '').strip()[:24]
                     self.heading_role_removed.append(
                         f'{tag} role="{_hrole}"' + (f' "{_nm}"' if _nm else ''))
@@ -3846,7 +3865,7 @@ class _Auditor(HTMLParser):
                 _alv = re.match(r'\d+', str(a.get('aria-level') or ''))
                 if _alv:
                     self._heading_level = _bounded_attribute_int(_alv.group())
-                    if self._heading_level > 6 and len(self.aria_level_gt6) < 6:
+                    if self._heading_level > 6:
                         self.aria_level_gt6.append(
                             f'{tag} aria-level="{_numeric_example(_alv.group())}"')
                 self._heading_text = []
@@ -3859,7 +3878,7 @@ class _Auditor(HTMLParser):
             # basura JAMÁS tira el parse (int guardado)
             _alv = re.match(r'\d+', str(a.get('aria-level') or ''))
             self._heading_level = _bounded_attribute_int(_alv.group()) if _alv else 2
-            if _alv and self._heading_level > 6 and len(self.aria_level_gt6) < 6:
+            if _alv and self._heading_level > 6:
                 self.aria_level_gt6.append(
                     f'[role=heading] aria-level="{_numeric_example(_alv.group())}"')
             self._heading_text = []
@@ -3880,7 +3899,7 @@ class _Auditor(HTMLParser):
                      self.select_auto_focus_input_elems)):
                 for _ev in _events:
                     _code = a.get(_ev) or ''
-                    if _code and _CTX_CHANGE.search(_code) and len(_dest) < 5:
+                    if _code and _CTX_CHANGE.search(_code):
                         _dest.append(f'select[autofocus][{_ev}="{_code[:40]}"]')
                         _elems.append(a)
                         break
@@ -3895,36 +3914,34 @@ class _Auditor(HTMLParser):
         if tag in _INTER_HOST or (tag == 'input' and (a.get('type') or 'text')
                                   not in ('hidden', 'submit', 'button', 'reset', 'image')) \
                 or (a.get('role') or '').strip().lower() in ('button', 'link'):
-            if len(self.nested_interactive) < 6:
-                for _anc_tag, _anc_a, _, _ in reversed(self._el_stack):
-                    if _anc_a is a:
-                        continue        # el propio elemento ya viaja en la pila
-                    _anc_inter = _anc_tag in _INTER_HOST
-                    if _anc_tag == 'a':
-                        if not (_anc_a.get('href') or '').strip():
-                            _anc_inter = False        # ancla sin href: no interactiva
-                        elif tag == 'a' and not (_anc_a.get('role') or a.get('role')):
-                            _anc_inter = False        # a>a puro: reparado a hermanos
-                    if _anc_inter:
-                        # solo la PAREJA (interno, externo): el texto nace en la
-                        # emisión, del catálogo
-                        self.nested_interactive.append((tag, _anc_tag))
-                        break
+            for _anc_tag, _anc_a, _, _ in reversed(self._el_stack):
+                if _anc_a is a:
+                    continue        # el propio elemento ya viaja en la pila
+                _anc_inter = _anc_tag in _INTER_HOST
+                if _anc_tag == 'a':
+                    if not (_anc_a.get('href') or '').strip():
+                        _anc_inter = False        # ancla sin href: no interactiva
+                    elif tag == 'a' and not (_anc_a.get('role') or a.get('role')):
+                        _anc_inter = False        # a>a puro: reparado a hermanos
+                if _anc_inter:
+                    # solo la PAREJA (interno, externo): el texto nace en la
+                    # emisión, del catálogo
+                    self.nested_interactive.append((tag, _anc_tag))
+                    break
         # invoker commands (4.1.2): commandfor ha de resolver Y el comando casar
         # con el tipo de destino (show-modal/close → dialog; show/hide/toggle →
         # popover). Se valida POST-parse (el destino puede venir después)
         if tag == 'button' and a.get('commandfor'):
-            if len(self._invokers) < 8:
-                # WHATWG 2025: un botón submit/reset con dueño de form NO
-                # puede invocar comandos (el submit manda). Sin type dentro
-                # de un form es submit implícito (HTML).
-                _bt = (a.get('type') or '').strip().lower()
-                _owner = self._form_depth > 0 or bool(a.get('form'))
-                if not _bt and _owner:
-                    _bt = 'submit'
-                self._invokers.append(((a.get('commandfor') or '').strip(),
-                                        (a.get('command') or '').strip().lower(),
-                                        _bt, _owner))
+            # WHATWG 2025: un botón submit/reset con dueño de form NO
+            # puede invocar comandos (el submit manda). Sin type dentro
+            # de un form es submit implícito (HTML).
+            _bt = (a.get('type') or '').strip().lower()
+            _owner = self._form_depth > 0 or bool(a.get('form'))
+            if not _bt and _owner:
+                _bt = 'submit'
+            self._invokers.append(((a.get('commandfor') or '').strip(),
+                                    (a.get('command') or '').strip().lower(),
+                                    _bt, _owner))
         # ── patrones de estructura y de estado ──
         if not self._in_template:
             # <a> SIN href con vida de control (2.1.1): tabindex>=0,
@@ -3945,19 +3962,19 @@ class _Auditor(HTMLParser):
                 # script; desde el HTML no se puede saber.
                 if _anchor_role not in ('', 'link') and _anchor_tabbable:
                     _viva = False
-                if _viva and len(self.a_no_href) < 12:
+                if _viva:
                     _tx = ' '.join(self._ctrl[-1]['text']).strip()[:20] if self._ctrl else ''
                     self.a_no_href.append('<a>' + (f' "{_tx}"' if _tx else ''))
             # role=alert ES assertive en sí mismo (ARIA): un aria-live
             # polite encima lo contradice (4.1.2, estado que no es el que dice)
             _role_low = (a.get('role') or '').strip().lower()
             _live = (a.get('aria-live') or '').strip().lower()
-            if _role_low == 'alert' and _live == 'polite' and len(self.alert_polite) < 8:
+            if _role_low == 'alert' and _live == 'polite':
                 self.alert_polite.append('role="alert" + aria-live="polite"')
             if _lang_v := (a.get('lang') or '').strip():
                 _xml = (a.get('{http://www.w3.org/XML/1998/namespace}lang')
                         or a.get('xml:lang') or '').strip()
-                if _xml and _lang_v.lower() != _xml.lower() and len(self.lang_xml_mismatch) < 8:
+                if _xml and _lang_v.lower() != _xml.lower():
                     self.lang_xml_mismatch.append(f'{tag} lang="{_lang_v}" xml:lang="{_xml}"')
 
         if _ti_num is not None and _ti_num > 0 and not self._in_template:
@@ -4125,8 +4142,7 @@ class _Auditor(HTMLParser):
             # lista falsa = ≥2 viñetas tipográficas + separadores <br>
             # en un párrafo fuera de listas reales
             if self._p_bullets is not None and self._p_bullets >= 2 \
-                    and self._p_brs >= 1 and self._list_depth == 0 \
-                    and len(self.fake_lists) < 8:
+                    and self._p_brs >= 1 and self._list_depth == 0:
                 self.fake_lists.append(f'<p> • × {self._p_bullets}, '
                                        f'<br> × {self._p_brs}')
             self._p_bullets = None
@@ -4231,13 +4247,22 @@ class _Auditor(HTMLParser):
             self._name_proh_text[id(attrs)] = ' '.join(buffer).strip()
 
     def _finding_paths(self, elements):
-        paths = []
+        paths = _FindingPaths()
+        identities = []
         for attrs in elements:
             path = self.element_path(attrs)
-            if path:
+            if path and len(paths) < MAX_PATHS:
                 paths.append(path)
-                if len(paths) >= MAX_PATHS:
-                    break
+            anchor = self._path_anchors.get(path)
+            if identities is not None:
+                if anchor and len(identities) < 4096:
+                    identities.append(_anchor_id(anchor))
+                else:
+                    identities = None
+            if len(paths) >= MAX_PATHS and identities is None:
+                break
+        if identities and len(identities) > len(paths):
+            paths.identities = identities
         return paths
 
     def element_path(self, attrs):
@@ -4295,8 +4320,7 @@ class _Auditor(HTMLParser):
     def handle_script_wait(self, data):
         self._scripts_text += ' ' + data
         for m in self._RE_CHAR_KEY.finditer(data):
-            if len(self.char_shortcuts) < 5:
-                self.char_shortcuts.append(f"key === '{m.group(1)}'")
+            self.char_shortcuts.append(f"key === '{m.group(1)}'")
         if re.search(r'addEventListener\s*\(\s*["\'](?:dragstart|dragover|drop)["\']', data, re.I):
             self.drag_handlers.append('drag listener in script')
         # v3.12: signals that only appear in script bodies
@@ -5191,11 +5215,16 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         paths = fmt.pop('paths', None)
         if paths:
             h['paths'] = paths[:MAX_PATHS]
+            identities = getattr(paths, 'identities', None)
+            if identities and len(identities) == h.get('count'):
+                h['instance_ids'] = identities
             anchors = [p._path_anchors.get(path) for path in h['paths']]
             if any(anchors):
                 # alineada con `paths` (null = el elemento no tiene atributo
                 # estable): identidad que sobrevive a insertar un hermano delante
                 h['stable_paths'] = anchors
+        if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing'):
+            h['requires_review'] = True
         findings.append(h)
 
     def add_ej(severity, code, key_msg, examples, **fmt):
@@ -5248,18 +5277,18 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     if p.icon_fonts:
         _p_ifont = p._finding_paths(p.icon_fonts)
         add_ej('medium', '4.1.2', 'icon_font_name', _p_ifont,
-               n=len(p.icon_fonts), paths=_p_ifont)
+               n=p.icon_fonts.total, paths=_p_ifont)
     if p.popover_targets_bad:
         _p_pop = p._finding_paths(p.popover_targets_bad)
         add_ej('low', '4.1.2', 'popover_target_bad', _p_pop,
-               n=len(p.popover_targets_bad), paths=_p_pop)
+               n=p.popover_targets_bad.total, paths=_p_pop)
     if p.popovers_no_role:
         _p_pnor = p._finding_paths(p.popovers_no_role)
         add_ej('low', '4.1.2', 'popover_no_role', _p_pnor,
-               n=len(p.popovers_no_role), paths=_p_pnor)
+               n=p.popovers_no_role.total, paths=_p_pnor)
     if p.dialogs_no_name:
         add('high', '4.1.2', 'dialog_unnamed',
-            n=len(p.dialogs_no_name), det=', '.join(p.dialogs_no_name[:3]),
+            n=p.dialogs_no_name.total, det=', '.join(p.dialogs_no_name[:3]),
             paths=p._finding_paths(p.dialogs_no_name_elems))
     if p.fields_no_label:
         add_ej('high', '3.3.2', 'field_label',
@@ -5394,30 +5423,30 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         add('low', '1.3.1', 'empty_heading', n=p.empty_h)
     if p.heading_role_removed:
         add_ej('medium', '1.3.1', 'heading_role_removed', p.heading_role_removed,
-               n=len(p.heading_role_removed), example=', '.join(p.heading_role_removed[:4]))
+               n=p.heading_role_removed.total, example=', '.join(p.heading_role_removed[:4]))
     if p.nested_main:
         add_ej('medium', '1.3.1', 'nested_main', p.nested_main,
-               n=len(p.nested_main), example=', '.join(p.nested_main[:4]))
+               n=p.nested_main.total, example=', '.join(p.nested_main[:4]))
     if p.fake_lists:
         add_ej('low', '1.3.1', 'fake_list', p.fake_lists,
-               n=len(p.fake_lists), example=', '.join(p.fake_lists[:3]))
+               n=p.fake_lists.total, example=', '.join(p.fake_lists[:3]))
     if p.a_no_href:
         add_ej('medium', '2.1.1', 'a_no_href', p.a_no_href,
-               n=len(p.a_no_href), example=', '.join(p.a_no_href[:4]))
+               n=p.a_no_href.total, example=', '.join(p.a_no_href[:4]))
     if p.alert_polite:
         add_ej('low', '4.1.2', 'alert_polite', p.alert_polite,
-               n=len(p.alert_polite), example=', '.join(p.alert_polite[:3]))
+               n=p.alert_polite.total, example=', '.join(p.alert_polite[:3]))
     if p.lang_xml_mismatch:
         add_ej('low', '3.1.2', 'lang_xml_mismatch', p.lang_xml_mismatch,
-               n=len(p.lang_xml_mismatch), example=', '.join(p.lang_xml_mismatch[:4]))
+               n=p.lang_xml_mismatch.total, example=', '.join(p.lang_xml_mismatch[:4]))
     if p.nested_interactive:
         _ej_ni = [_t(lang, 'nested_interactive_ej_nota').format(tag=_in, anc=_out)
                   for _in, _out in p.nested_interactive]
         add_ej('medium', '4.1.2', 'nested_interactive', _ej_ni,
-               n=len(_ej_ni), example=', '.join(_ej_ni[:4]))
+               n=p.nested_interactive.total, example=', '.join(_ej_ni[:4]))
     if p.aria_level_gt6:
         add_ej('low', '1.3.1', 'aria_level_gt6', p.aria_level_gt6,
-               n=len(p.aria_level_gt6), example=', '.join(p.aria_level_gt6[:4]))
+               n=p.aria_level_gt6.total, example=', '.join(p.aria_level_gt6[:4]))
     # invokers: validación POST-parse contra el registro de ids (el destino
     # puede declararse después del botón)
     for _ref, _cmd, _bt, _owner in p._invokers:
@@ -5426,33 +5455,30 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             # WHATWG (feb-2025): un submit/reset con dueño de form JAMÁS
             # invoca: manda el submit. Aunque el destino exista y case, el
             # command es un no-op silencioso para el usuario
-            if _dst is not None and len(p.invoker_bad) < 8:
+            if _dst is not None:
                 p.invoker_bad.append(
                     _t(lang, 'invoker_dead_submit_nota').format(t=_bt))
         elif _dst is None:
-            if len(p.invoker_bad) < 8:
-                p.invoker_bad.append(_t(lang, 'invoker_no_target_nota').format(ref=_ref[:20]))
+            p.invoker_bad.append(_t(lang, 'invoker_no_target_nota').format(ref=_ref[:20]))
         elif _cmd in ('show-modal', 'close') and _dst[0] != 'dialog':
-            if len(p.invoker_bad) < 8:
-                p.invoker_bad.append(
-                    _t(lang, 'invoker_bad_dialog_nota').format(cmd=_cmd, tag=_dst[0]))
+            p.invoker_bad.append(
+                _t(lang, 'invoker_bad_dialog_nota').format(cmd=_cmd, tag=_dst[0]))
         elif _cmd in ('show-popover', 'hide-popover', 'toggle-popover') \
                 and not _dst[1]:
-            if len(p.invoker_bad) < 8:
-                p.invoker_bad.append(
-                    _t(lang, 'invoker_bad_popover_nota').format(cmd=_cmd, tag=_dst[0]))
+            p.invoker_bad.append(
+                _t(lang, 'invoker_bad_popover_nota').format(cmd=_cmd, tag=_dst[0]))
     if p.invoker_bad:
         add_ej('medium', '4.1.2', 'invoker_command_bad', p.invoker_bad,
-               n=len(p.invoker_bad), example=', '.join(p.invoker_bad[:4]))
+               n=p.invoker_bad.total, example=', '.join(p.invoker_bad[:4]))
     # select[autofocus] (3.2.1): solo los que llevan script de cambio de
     # contexto; el atributo solo no cambia nada y no es hallazgo
     if p.select_auto_focus:
         add_ej('medium', '3.2.1', 'select_auto_focus', p.select_auto_focus,
-               n=len(p.select_auto_focus), example=', '.join(p.select_auto_focus[:4]),
+               n=p.select_auto_focus.total, example=', '.join(p.select_auto_focus[:4]),
                paths=p._finding_paths(p.select_auto_focus_elems))
     if p.select_auto_focus_input:
         add_ej('low', '3.2.2', 'select_auto_focus_input', p.select_auto_focus_input,
-               n=len(p.select_auto_focus_input),
+               n=p.select_auto_focus_input.total,
                example=', '.join(p.select_auto_focus_input[:4]),
                paths=p._finding_paths(p.select_auto_focus_input_elems))
     # contexto requerido por rol: se resuelve aquí porque el dueño por
@@ -5494,13 +5520,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     # resuelve el destino clásico <a name="…"> (medido en Chromium 147).
     for _ref, _a in p._skip_hrefs:
         _target = unquote(_ref)
-        if _target and _target not in p.ids and _target not in p._name_anchors \
-                and len(p.skip_broken) < 8:
+        if _target and _target not in p.ids and _target not in p._name_anchors:
             p.skip_broken.append(f'#{_ref[:24]}')
             p.skip_broken_elems.append(_a)
     if p.skip_broken:
         add_ej('medium', '2.4.1', 'skip_broken', p.skip_broken,
-               n=len(p.skip_broken), example=', '.join(p.skip_broken[:4]),
+               n=p.skip_broken.total, example=', '.join(p.skip_broken[:4]),
                paths=p._finding_paths(p.skip_broken_elems))
     if p.headers_bad:
         examples = [f'headers="{token[:20]}"' for token, _ in p.headers_bad[:5]]
@@ -5525,14 +5550,13 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                     and _fixed[0] * _TEXT_MIN_EM * _font[0] <= _fixed[1]:
                 continue    # cabe en el ancho fijo: sin soft wrap break (ACT 78fd32)
             _ratio = _spacing_ratio(_prop, _value, _font)
-            if _ratio is not None and _ratio + 1e-9 < _SPACING_MIN[_prop] \
-                    and len(p.text_spacing_important) < 12:
+            if _ratio is not None and _ratio + 1e-9 < _SPACING_MIN[_prop]:
                 p.text_spacing_important.append(
                     f'{_tag}[{_prop}:{_value} !important]')
 
     if p.text_spacing_important:
         add_ej('medium', '1.4.12', 'text_spacing_important', p.text_spacing_important,
-               n=len(p.text_spacing_important), example=', '.join(p.text_spacing_important[:4]))
+               n=p.text_spacing_important.total, example=', '.join(p.text_spacing_important[:4]))
     if p.tables and p.tables_with_th < p.tables:
         add('medium', '1.3.1', 'table_no_th', n=p.tables - p.tables_with_th,
             paths=p._finding_paths(p.tables_no_th_elems))
@@ -5607,24 +5631,24 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                    paths=p._finding_paths(_a for _, _a in _items))
     if p.roles_without_state:
         add_ej('medium', '4.1.2', 'role_required_attr', p.roles_without_state,
-               n=len(p.roles_without_state), example=', '.join(p.roles_without_state[:4]),
+               n=p.roles_without_state.total, example=', '.join(p.roles_without_state[:4]),
                paths=p._finding_paths(p.roles_without_state_elems))
     if p.unknown_aria_attrs:
         _unknown = list(dict.fromkeys(x.split('=')[0] for x in p.unknown_aria_attrs))
         add_ej('medium', '4.1.2', 'aria_attr_unknown', _unknown,
-               n=len(p.unknown_aria_attrs), example=', '.join(_unknown[:4]),
+               n=p.unknown_aria_attrs.total, example=', '.join(_unknown[:4]),
                paths=p._finding_paths(p.unknown_aria_elems))
     if p.attr_not_permitted:
         add_ej('medium', '4.1.2', 'aria_attr_not_permitted', p.attr_not_permitted,
-               n=len(p.attr_not_permitted), example=', '.join(p.attr_not_permitted[:4]),
+               n=p.attr_not_permitted.total, example=', '.join(p.attr_not_permitted[:4]),
                paths=p._finding_paths(p.attr_not_permitted_elems))
     if p.decorative_exposed:
         add_ej('medium', '1.1.1', 'decorative_exposed', p.decorative_exposed,
-               n=len(p.decorative_exposed), example=', '.join(p.decorative_exposed[:4]),
+               n=p.decorative_exposed.total, example=', '.join(p.decorative_exposed[:4]),
                paths=p._finding_paths(p.decorative_exposed_elems))
     if p.presentational_focusable:
         add_ej('medium', '4.1.2', 'presentational_children_focusable', p.presentational_focusable,
-               n=len(p.presentational_focusable), example=', '.join(p.presentational_focusable[:4]),
+               n=p.presentational_focusable.total, example=', '.join(p.presentational_focusable[:4]),
                paths=p._finding_paths(p.presentational_focusable_elems))
     if p.missing_autocomplete:
         add_ej('medium', '1.3.5', 'autocomplete', p.missing_autocomplete,
@@ -5709,7 +5733,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                n=len(p.vague_headings), example=', '.join(p.vague_headings[:3]))
     if p.char_shortcuts:
         add_ej('low', '2.1.4', 'char_shortcut', p.char_shortcuts,
-               n=len(p.char_shortcuts), example=', '.join(p.char_shortcuts[:3]))
+               n=p.char_shortcuts.total, example=', '.join(p.char_shortcuts[:3]))
     if p.drag_handlers:
         add_ej('low', '2.5.7', 'drag_no_alt', p.drag_handlers,
                n=len(p.drag_handlers), example=', '.join(p.drag_handlers[:3]))
@@ -5723,10 +5747,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     if p.live_hidden:
         _p_lh = p._finding_paths(p.live_hidden_elems)
         add_ej('low', '4.1.3', 'live_region_hidden', p.live_hidden,
-               n=len(p.live_hidden), paths=_p_lh)
+               n=p.live_hidden.total, paths=_p_lh)
     if p.paste_blocks:
         add_ej('medium', '3.3.8', 'paste_block', p.paste_blocks,
-               n=len(p.paste_blocks), paths=p._finding_paths(p.paste_block_elems))
+               n=p.paste_blocks.total, paths=p._finding_paths(p.paste_block_elems))
     p.audio_no_tr_elems = [
         attrs for attrs in p.audio_no_tr_elems
         if not any(p._id_texts.get(ref) for ref in (attrs.get('aria-describedby') or '').split())
@@ -5870,6 +5894,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    # Candidate budgets are genuine coverage gaps, unlike sampled examples.
+    omitted = {'label_in_name': p.label_in_name_seen - len(p.label_in_name_raw),
+               'aria_name_prohibited': p._name_proh_omitted}
+    if any(omitted.values()):
+        res['coverage_truncated'] = True
+        res['omitted_candidates'] = {k: v for k, v in omitted.items() if v}
     if review_context:
         res['review_excerpt'] = ' '.join(p._review_excerpt)
         res['review_context'] = {'language': p.lang or '', 'images': p._review_details}

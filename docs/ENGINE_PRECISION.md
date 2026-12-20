@@ -93,6 +93,39 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F60 | OCR modes disagree or return partial output | One reading can appear definitive | Preserve each reading. Incomplete and truncated comparisons cannot count as agreement. |
 | F61 | Graphic in a control or generic multilingual title | A word match ignores the task | Expose structural and language cues only in opt-in review. Keep cantTell. |
 | F62 | Conflicting independent labels | Premature reference file | Require a third decision for each disagreement and refuse overrides of unanimous cases. |
+| F63 | Native navigation popover | Redundant role suggested | Limit the generic-container hint to div and span. Check the first recognized role token. |
+| F64 | Repeated matches or a valid prefix | Capped totals and missed failures | Keep a bounded evidence sample and count all matches. Check late references after parsing. |
+| F65 | Initially hidden live region | Static state mistaken for silence | Flag for review. Observe visibility before the update and verify announcements with a screen reader. |
+| F66 | Video without a descriptions track | Track presence confused with content | Review essential visuals against narration and any described alternative. |
+
+### Static regression protocol for F63–F66
+
+Run `python3 tests/test_static_metamorphic.py` from the repository root.
+The fixture repeats one match for each of 25 signals 1, 6, 9 and 17 times
+in both output languages. The test lists the exact signals. It also checks
+renamed targets, references before and after the target, a bad command and
+an unnamed dialog after valid candidates, and equivalent navigation markup.
+An example or path limit only affects the retained evidence. Counts refer to
+matches of the individual rule (e.g. unknown attributes, not unique nodes).
+The score still weights each finding once regardless of its count.
+
+Two work budgets remain. Label in name processes 200 candidates and prohibited
+names process 400. Exceeding either sets `coverage_truncated` and reports the
+number skipped by family in `omitted_candidates`. Use `incomplete_measurement`
+before treating absence as evidence. These limits concern candidates, not errors.
+
+The additive flag `requires_review: true` currently identifies three static
+hints (F63, F65, F66). It leaves their low severity and score weight intact.
+Absence of the flag does not certify other findings. Popovers on custom elements
+and other tags are outside this narrow hint. Inspect the open accessibility tree.
+No browser events, assistive technology output or audio are measured by this test.
+
+On 2026-12-19 the same downloaded HTML was audited with the published 5.79.0
+wheel and the working tree. The home page moved from 94 to 96. The engine
+log in ES, EN and GL, coverage and news each moved from 96 to 98. Only the
+warning for `nav#menu-pub` disappeared. This comparison measures a detector
+change on fixed inputs. It does not establish a production deployment or
+WCAG conformance. The website news feed (F67) is maintained outside this repo.
 
 ### Interpreting name and contrast results
 

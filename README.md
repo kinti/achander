@@ -131,6 +131,9 @@ pixel-based contrast checks.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
+# Check launch policy without starting a browser. Installation and rendering are separate checks.
+python -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_launch()"
+# A11Y_BROWSER_LAUNCH=0 blocks new local launches. Run browser checks in CI if macOS denies Mach registration.
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
 achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
 # review_prompts lists detected cycles that are not confirmed traps (2.1.1: is the exit documented?)
@@ -145,6 +148,13 @@ achander dom https://example.com/booking > booking.json  # field names and page 
 achander dom https://example.com/media > media.json  # inspect language, frame and media evidence
 achander dom https://example.com --browser webkit > wk.json  # Safari's engine, first-class: the report stamps engine, version and the browser that actually ran
 achander dom https://example.com --browser chrome-beta > drift.json  # drift watch: tomorrow's Blink today; auto never picks a channel, the stamp says what ran
+# Incomplete name checks stop the save. See docs/AUDIT-2026-12.md for strict_identity.
+achander guard --file page.html
+# Resolve scope conflicts with a reviewer and reason before exporting VPAT or OpenACR.
+# Inspect role_changes separately from the computed accessibility tree.
+# Compare exact channels. A missing channel makes the run incomplete (exit 1).
+achander engines https://example.com --engines chromium,chrome-beta,webkit -o matrix.json
+# Inspect complete, engines_failed and browser_version. Blocked launches report browser_launch_blocked.
 # Engine matrix: chromium (plus chrome/msedge and six drift channels), firefox, webkit — the three engines with real users.
 # Two declared candidates with entry conditions: Ladybird (fourth independent engine, WebDriver alpha since Nov 2026) joins when its accessibility tree and automation coverage mature; safaridriver joins as the real-Safari adapter when a client requires physically verified Safari.
 # Check requires_media_review and inspect the player. A track needs a nonblank src.
@@ -516,6 +526,9 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 ```sh
 achander audit --url https://example.com > audit.json
+# count includes matches beyond sampled paths. Inspect the flagged review items.
+python3 -c 'import json; print([(f["signal"], f.get("count")) for f in json.load(open("audit.json"))["findings"] if f.get("requires_review")])'
+# Check coverage_truncated before using an absence as evidence. See docs/ENGINE_PRECISION.md.
 # Optional local evidence. Inspect question IDs before assigning a trusted image.
 python3 -m a11y_toolkit.a11ysemantic page.html --rule c4a8a4
 python3 -m a11y_toolkit.a11ysemantic page.html --rule 0va7u6 --image "$QID=figure.png" --ocr-lang eng --compare-ocr

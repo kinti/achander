@@ -117,7 +117,8 @@ def _measure(origin, fixtures, limit):
     by_fixture = []
     remaining = limit
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        from a11y_toolkit.a11ydom import _guarded_launch
+        browser = _guarded_launch(pw.chromium)
         page = browser.new_page()
         cdp = page.context.new_cdp_session(page)
         for fixture in fixtures:

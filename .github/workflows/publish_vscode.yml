@@ -9,27 +9,44 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/release-check.yml
+    permissions:
+      contents: read
+      actions: read
   vsix:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Package and publish the extension
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Test and package without publishing credentials
         run: |
           node --test vscode/extension.test.cjs
           cp LICENSE vscode/LICENSE
+          npm install --prefix "$RUNNER_TEMP/vsce" --no-audit --no-fund @vscode/vsce@4.1.1
           cd vscode
-          npx --yes @vscode/vsce package --no-dependencies
-          if [ -z "$VSCE_PAT" ]; then
-            echo "::warning::VSCE_PAT is not configured; the vsix is built but not published. Create the PAT in Azure DevOps (Marketplace > Manage) and add it as the VSCE_PAT secret; the next tag publishes."
-            exit 0
-          fi
-          npx --yes @vscode/vsce publish --packagePath ./*.vsix -p "$VSCE_PAT"
+          "$RUNNER_TEMP/vsce/node_modules/.bin/vsce" package --no-dependencies
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vsix
           path: vscode/*.vsix
           if-no-files-found: error
+      - name: Publish the tested VSIX
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        working-directory: vscode
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::warning::Marketplace credential unavailable. VSIX archived only."
+            exit 0
+          fi
+          "$RUNNER_TEMP/vsce/node_modules/.bin/vsce" publish --packagePath ./*.vsix

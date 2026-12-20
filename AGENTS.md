@@ -87,7 +87,7 @@ Red means the publication invariant you touched is load-bearing.
 
 Read [docs/ENGINE_PRECISION.md](docs/ENGINE_PRECISION.md) before changing
 label associations, referenced names, protected HTML, form owners or instance
-identity. It maps F01–F62 to implementation and counterexamples. Run
+identity. It maps F01–F66 to implementation and counterexamples. Run
 `python3 tests/test_engine_precision.py` for focused feedback, then `make test`.
 Run `python3 tests/test_precision_dynamic.py -v` for F40–F47. A Node check
 uses simulated DOM objects. The Chromium test must run separately before
@@ -95,6 +95,18 @@ claiming rendered behavior. Keep the form snapshot in the original document
 and do not submit real customer forms for verification.
 Record skipped browser or local HTTP coverage separately from passing checks.
 
+
+## Local browsers on macOS
+
+Before using Playwright, run `python3 -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_launch()"`
+with the intended interpreter. This only checks launch policy. If blocked,
+set `A11Y_BROWSER_LAUNCH=0` for local checks and leave real browser coverage
+to a permitted runner. Avoid ad hoc launches, retries with other channels,
+and changes to macOS crash reporting. Use `_guarded_launch` in all Python
+paths including async fixtures. Test with `python3 tests/test_browser_ownership.py`
+and a fake driver. A blocked browser suite cannot count as passing.
+Keep snapshots on exact channels. Never substitute Chromium for a missing
+drift channel. Check `complete` before using pair results as a release gate.
 
 ## Comparative validation
 
@@ -110,7 +122,17 @@ question as review coverage only. Check the browser lane and the pinned
 ACT gate before reporting a change in automatic consistency.
 
 
+For F63–F66 run `python3 tests/test_static_metamorphic.py`. Never cap candidate processing silently.
+
 For F57–F62 see [semantic evidence](docs/SEMANTIC.md). Run
 `A11Y_ACT_REPO=/path/to/act-pin python3 tests/test_semantic.py`.
 Do not convert OCR text, token overlap or a previously answered example
 into an automatic decision. Never pass the replay output to a blind reviewer.
+
+
+## December audit regression contracts
+
+Read [A01–A14](docs/AUDIT-2026-12.md) before changing guard, evidence,
+scope, channel selection, reviewer intake or release handling.
+Run `python3 tests/test_audit_closure.py` with local browser launch disabled.
+Never treat this offline suite as a replacement for rendered CI.

@@ -174,6 +174,6 @@ with open(_fixture, 'w', encoding='utf-8') as f:
             '<a href="#1">One</a><button>Two</button></main></body></html>')
 r = matrix('file://' + _fixture, engines=['chromium'], capture=None)
 assert 'error' not in r
-assert any(e['engine'] == 'chromium' for e in r['engines_ok']), r['engines_failed']
+assert any(e['engine'] == 'chromium' and e['browser_version'] for e in r['engines_ok']), r['engines_failed']
 print('9. live smoke: snapshot(engine=chromium) lanza de verdad ✓')
 print('OK test_engines: 12 checks')

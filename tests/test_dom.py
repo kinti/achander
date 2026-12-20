@@ -501,7 +501,10 @@ open(_cbfix, 'w').write('<!doctype html><html lang="en"><title>C</title>'
 _cb = audit_dom_url('file://' + _cbfix, lang='en', browser='chrome-beta')
 if _cb.get('browser') == 'chrome-beta':
     assert _cb['engine_version'] == _pkg.__version__
-    print('canal chrome-beta vivo: el informe lo confiesa ✓')
+    from a11y_toolkit.a11ydiff import snapshot as _channel_snapshot
+    _beta_capture = _channel_snapshot('file://' + _cbfix, engine='chrome-beta')
+    assert _beta_capture['browser'] == 'chrome-beta' and _beta_capture['browser_version']
+    print('canal chrome-beta vivo: informe y captura exacta con versión ✓')
 else:
     print(f"canal chrome-beta no disponible aqui (sello: {_cb.get('browser')}): "
           'declarado y saltado (la puerta de precision lo instala) ✓')

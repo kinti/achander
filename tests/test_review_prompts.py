@@ -36,7 +36,8 @@ with sync_playwright() as pw:
     if not Path(pw.chromium.executable_path).exists():
         print('Browser checks skipped without Chromium')
         sys.exit(0)
-    browser = pw.chromium.launch()
+    from a11y_toolkit.a11ydom import _guarded_launch
+    browser = _guarded_launch(pw.chromium)
     try:
         page = browser.new_page()
         page.set_content("""<ul></ul><script>

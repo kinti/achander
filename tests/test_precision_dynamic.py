@@ -129,7 +129,8 @@ assert.equal(ratioOf(fg,bgOf(child)),1);
         with sync_playwright() as pw:
             if not Path(pw.chromium.executable_path).exists():
                 self.skipTest('Chromium unavailable')
-            browser = pw.chromium.launch()
+            from a11y_toolkit.a11ydom import _guarded_launch
+            browser = _guarded_launch(pw.chromium)
             try:
                 page = browser.new_page()
                 page.set_content("""<form id="f" novalidate onsubmit="event.preventDefault();

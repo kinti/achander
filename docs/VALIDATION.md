@@ -216,12 +216,13 @@ registered exclusion procedure before locking the manifest.
 
 ```sh
 python3 bench/adjudicate.py manifest.json first.json second.json \
-  --manifest-sha256 "$REGISTERED_DIGEST" --out gold.json
+  --manifest-sha256 "$REGISTERED_DIGEST" --reviewers R01 R02 --out gold.json
 ```
 
 Exit 1 returns pending_ids without writing gold. Obtain observations for
 those IDs independently from a third reviewer, in the same format. Repeat
-the command with `--decisions third.json`. Unanimous cases cannot be
+the command with `--decisions third.json` and replace the reviewer list with `--reviewers R01 R02 R03`.
+Use distinct pseudonyms in file order. Reusing the same file, including via a hard link, is rejected. Archive the emitted pseudonyms and input hashes with the custodian. Unanimous cases cannot be
 overridden. Exit 2 reports invalid inputs or an existing output file.
 Exit 0 writes the gold array for holdout.py and prints input and output
 digests. Archive the original observations separately. The score file

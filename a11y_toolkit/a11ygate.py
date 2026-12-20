@@ -32,10 +32,11 @@ import argparse
 import json
 import os
 import re
+from pathlib import Path
 import subprocess
 import sys
 
-from .a11yaudit import audit_html, normalize_signal
+from .a11yaudit import audit_html, normalize_signal, incomplete_measurement
 from .a11ybudget import _instance_delta, _page_index
 
 USER_SUFFIXES = ('.html', '.htm', '.css', '.jsx', '.tsx', '.vue', '.svelte',
@@ -80,18 +81,40 @@ def _counts(findings):
 
 
 def old_version(path, project='.'):
-    """The file's content at git HEAD ('' when untracked, new, or no git —
-    a gate must never crash a developer's flow on missing plumbing)."""
+    """Read the repository-relative HEAD blob. An untracked file starts empty."""
+    def git(*args):
+        return subprocess.run(['git', '--literal-pathspecs', *args], cwd=project,
+                              capture_output=True, timeout=10)
     try:
-        rel = subprocess.run(['git', 'ls-files', '--', path], cwd=project,
-                             capture_output=True, text=True, timeout=10)
-        if rel.returncode != 0 or not rel.stdout.strip():
+        top = git('rev-parse', '--show-toplevel')
+        if top.returncode:
+            return '' if not any((d / '.git').exists() for d in
+                                 (Path(project).resolve(), *Path(project).resolve().parents)) else None
+        root = Path(os.fsdecode(top.stdout.rstrip(b'\n')))
+        target = Path(os.path.abspath(os.path.join(os.path.realpath(project), path)))
+        if not target.is_relative_to(root):
+            # External editor buffers are not tracked by this repository.
             return ''
-        shown = subprocess.run(['git', 'show', f'HEAD:{path}'], cwd=project,
-                               capture_output=True, text=True, timeout=10)
-        return shown.stdout if shown.returncode == 0 else ''
-    except Exception:  # noqa: BLE001 — fail open, always
-        return ''
+        relative = target.relative_to(root).as_posix()
+        found = git('ls-tree', '-z', '--full-tree', 'HEAD', '--', relative)
+        if found.returncode:
+            # Empty repositories do not yet have a baseline.
+            return '' if git('rev-parse', '--verify', 'HEAD').returncode and not git('show-ref').stdout else None
+        if not found.stdout:
+            return ''
+        shown = git('show', 'HEAD:' + relative)
+        return shown.stdout.decode('utf-8', 'replace') if shown.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _against_head(path, content, lang):
+    old = old_version(path)
+    if old is None:
+        return {'decision': 'error', 'path': path, 'failed': 'old', 'lang': lang,
+                'error': 'No se pudo leer HEAD' if lang == 'es' else 'Could not read HEAD',
+                'note': _ERROR_MSG[lang]['note'], 'blocked': [], 'warnings': []}
+    return verdict(old, content, path, lang=lang)
 
 
 def verdict(old_content, new_content, path='(file)', lang='en'):
@@ -109,7 +132,12 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
     def _audit_side(content, side):
         if content is None or not content.strip():
             return {'findings': []}
-        return audit_html(content, url=f'({side}) {path}', lang=lang)
+        report = audit_html(content, url=f'({side}) {path}', lang=lang)
+        if incomplete_measurement(report) and 'error' not in report:
+            detail = report.get('omitted_candidates', {})
+            reason = 'Cobertura incompleta' if lang == 'es' else 'Incomplete coverage'
+            return {'error': f'{reason} {detail}'}
+        return report
 
     old = _audit_side(old_content, 'old')
     new = _audit_side(new_content, 'new')
@@ -135,7 +163,11 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
                (h.get('criterion') or '').split(' ')[0])
         previous = prior.get(key[0])
         if key in before and previous and (previous['severity'] in BLOCKING) == (h.get('severity') in BLOCKING):
-            added, _, _ = _instance_delta(previous, current[key[0]])
+            added, _, basis = _instance_delta(previous, current[key[0]])
+            if basis in ('count', 'partial-paths') and old_content != new_content:
+                warning = ('Identidad parcial, comparación por cantidad' if lang == 'es'
+                           else 'Partial identity, comparing counts')
+                warnings.append(f'{warning} ({key[0]})')
             if not added:
                 continue
         sev = h.get('severity', 'low')
@@ -238,7 +270,7 @@ def guard_hook(payload_text, lang=None):
         return 0, ''
     if not is_user_facing(path):
         return 0, ''
-    v = verdict(old_version(path), content, path, lang=lang)
+    v = _against_head(path, content, lang)
     if v['decision'] == 'error':
         return 2, _fmt_error(v)
     if v['decision'] == 'block':
@@ -267,7 +299,7 @@ def main(argv):
         return code
     if a.file:
         content = open(a.file, encoding='utf-8', errors='replace').read()
-        v = verdict(old_version(a.file), content, a.file, lang=lang)
+        v = _against_head(a.file, content, lang)
         if v['decision'] == 'error':
             print(json.dumps({k: v[k] for k in ('decision', 'path', 'failed', 'error', 'note')},
                              ensure_ascii=False, indent=1))

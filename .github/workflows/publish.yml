@@ -7,23 +7,35 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/release-check.yml
+    permissions:
+      contents: read
+      actions: read
   build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - run: pip install build
       - run: python -m build
+      - run: python scripts/check_wheel.py dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist/
 
   registry:
+    needs: [verify, publish]
     # el registro oficial de MCP (registry.modelcontextprotocol.io) lleva
     # stale desde 2026-09-18: las 5.26.0/5.27.0 nunca llegaron. OIDC hace
     # que la publicación sea automática en cada release — y manual con
@@ -34,6 +46,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
       - name: Install mcp-publisher (pinned v1.8.9)
         run: |
           curl -fsSL -o pub.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.9/mcp-publisher_linux_amd64.tar.gz"

@@ -205,6 +205,7 @@ for flag in ('0', '1'):
         browser.new_context.return_value = context
         with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag}), \
                 patch.dict(sys.modules, {'playwright.sync_api': api}), \
+                patch.object(dom, 'check_browser_launch'), \
                 patch.object(dom, '_detect_browser', return_value=(browser, 'chromium')):
             nav = dom._get_browser()
             if flag == "1":

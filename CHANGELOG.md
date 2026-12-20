@@ -2,7 +2,15 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Close the December audit cases A01–A08. Guard checks both sides for incomplete coverage and reads repository-relative HEAD paths. Budgets compare stable identities beyond displayed samples and expose partial identity. Coverage gaps prevent scope proposals based on absence. Exporting an exclusion that contradicts automatic evidence requires a reason and reviewer. Compare captured roles, report malformed channels and require separate adjudication files and pseudonyms.
+- A09–A14 document session handling, narrow release permissions, verify the release SHA against CI and precision, and smoke-test the built wheel outside the checkout. See [contracts and remaining limitations](docs/AUDIT-2026-12.md).
+
+- Fix six drift channels in `achander engines` that could silently capture default Chromium. Snapshots record the requested channel and browser version reported by Playwright. A failed channel leaves successful pairs visible but prevents a green matrix. Repeated channels run once. Policy blocks surface as `browser_launch_blocked` with no score.
+
+- Check macOS Mach registration policy before local Playwright launches. A host denial stops browser fallback. Automatic selection excludes drift channels. Set `A11Y_BROWSER_LAUNCH=0` to block new local launches. A blocked run provides no rendered evidence.
+
+- Static audits count matches independently of sampled examples for 25 signals. Later command targets, dialogs and skip links are checked even after a valid prefix. Name checks flag incomplete coverage when their candidate budgets run out.
+- A native navigation popover no longer triggers a generic-container warning. Generic popovers, initially hidden live regions and videos lacking a descriptions track carry `requires_review`. Static HTML cannot establish announcement timing or narration quality. Scoring weights and automatic ACT coverage are unchanged.
 
 ## 5.79.0 — 2026-12-19
 

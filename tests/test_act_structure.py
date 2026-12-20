@@ -135,7 +135,8 @@ with sync_playwright() as pw:
     if not Path(pw.chromium.executable_path).exists():
         print('Browser checks skipped (Chromium unavailable)')
         sys.exit(0)
-    browser = pw.chromium.launch()
+    from a11y_toolkit.a11ydom import _guarded_launch
+    browser = _guarded_launch(pw.chromium)
     page = browser.new_page()
 
     def check(markup, expected=()):

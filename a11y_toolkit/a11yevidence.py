@@ -77,6 +77,29 @@ def _canon(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
 
+def _scope_decision(row, request):
+    """Preserve contrary evidence even when a reviewer resolves the conflict."""
+    reason = request.get('reason')
+    reviewer = request.get('reviewer')
+    reason = reason.strip() if isinstance(reason, str) else ''
+    reviewer = reviewer.strip() if isinstance(reviewer, str) else ''
+    original = row.get('original_status', row.get('status'))
+    conflict = original in ('automated-fail', 'automated-review')
+    if conflict:
+        resolved = bool(reason and reviewer)
+        row = dict(row, original_status=original, scope_conflict=True,
+                   scope_resolved=resolved, scope_reviewer=reviewer or None,
+                   scope_reason=reason or None)
+        if not resolved:
+            return dict(row, status=original)
+    return dict(row, status='not-applicable', scope_reason=reason or None)
+
+
+def unresolved_scope(pack):
+    return [r['criterion'].split(' ')[0] for r in pack['criteria']
+            if isinstance(r, dict) and r.get('scope_conflict') and not r.get('scope_resolved')]
+
+
 def apply_scope(pack, scope, lang='en'):
     """Aplica un a11y-scope/1 a un pack YA construido (VPAT/OpenACR con
     pack + scope): las exclusiones CONFIRMADAS por humano pasan sus filas a
@@ -94,17 +117,16 @@ def apply_scope(pack, scope, lang='en'):
         crit = row.get('criterion')
         if not isinstance(crit, str) or not crit:
             continue
-        reason = row.get('reason')
-        excluded[crit.split(' ')[0]] = reason if isinstance(reason, str) else ''
+        excluded[crit.split(' ')[0]] = row
     out = dict(pack)
     criteria = []
     for row in pack.get('criteria', []):
         code = (row.get('criterion') or '').split(' ')[0] if isinstance(row, dict) else ''
         if code in excluded:
-            note = note_base + (f' {excluded[code]}' if excluded[code] else '')
-            row = {**row, 'status': 'not-applicable', 'note': note,
-                   'scope_reason': excluded[code] or None}
-            row.pop('effort', None)   # fuera de alcance: cero trabajo humano
+            row = _scope_decision(row, excluded[code])
+            if row['status'] == 'not-applicable':
+                row['note'] = note_base + (' ' + row['scope_reason'] if row['scope_reason'] else '')
+                row.pop('effort', None)
         criteria.append(row)
     out['criteria'] = criteria
     out['summary'] = {e: sum(1 for m in criteria if m.get('status') == e) for e in _STATES}
@@ -255,8 +277,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
             crit = row.get('criterion')
             if not isinstance(crit, str) or not crit:
                 continue
-            reason = row.get('reason')
-            excluded[crit.split(' ')[0]] = reason if isinstance(reason, str) else ''
+            excluded[crit.split(' ')[0]] = row
     # criterios que requieren modos que este pack no incluye → not-run con el
     # nombre de la herramienta que falta (canónico en a11ycrit, re-derivado)
     from .a11ycrit import MODES_BY_CRITERION as _MODES_BY
@@ -265,15 +286,12 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
     _manual_codes = {m.split(' ')[0] for m in MANUAL_AA}
     for code in codes_aa:
         if code in excluded:
-            # aplicabilidad confirmada fuera de alcance por una persona: no
-            # queda trabajo humano ni estado de máquina — solo la razón
-            note = tx['not_applicable_note']
-            if excluded[code]:
-                note = f"{note} {excluded[code]}"
-            matrix.append({'criterion': f"{code} {(_CAT[code][1].get(language) or _CAT[code][1]['en'])[0]}",
-                           'status': 'not-applicable', 'note': note,
-                           'scope_reason': excluded[code] or None})
-            continue
+            decision = _scope_decision({'status': touched.get(code)}, excluded[code])
+            if decision['status'] == 'not-applicable':
+                note = tx['not_applicable_note'] + (' ' + decision['scope_reason'] if decision['scope_reason'] else '')
+                matrix.append({'criterion': f"{code} {(_CAT[code][1].get(language) or _CAT[code][1]['en'])[0]}",
+                               **decision, 'note': note})
+                continue
         if code in _manual_codes:
             continue  # covered by the manual-only rows appended below
         state = touched.get(code)
@@ -342,6 +360,11 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
                 row['effort'] = ef
             matrix.append(row)
 
+    for row in matrix:
+        code = row['criterion'].split(' ')[0]
+        if code in excluded and touched.get(code) and row['status'] != 'not-applicable':
+            row.update(_scope_decision(dict(row, status=touched[code]), excluded[code]))
+
     summary = {e: sum(1 for m in matrix if m['status'] == e) for e in _STATES}
 
     pending_effort = _pending_effort(matrix, tx['manual_remaining'])
@@ -369,10 +392,8 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
             'excluded': cnt.get('excluded'),
             # lo que aguas abajo (VPAT/OpenACR) puede tratar como N/A:
             # SOLO exclusiones humanas, con su razón
-            'not_applicable': {r['criterion'].split(' ')[0]: r.get('reason')
-                               for r in (scope.get('criteria') if isinstance(scope.get('criteria'), list) else [])
-                               if isinstance(r, dict) and r.get('status') == 'excluded'
-                               and isinstance(r.get('criterion'), str) and r.get('criterion')},
+            'not_applicable': {r['criterion'].split(' ')[0]: r.get('scope_reason')
+                               for r in matrix if r['status'] == 'not-applicable'},
             'sha256': scope.get('sha256'),
         }
 

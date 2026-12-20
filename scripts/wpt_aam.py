@@ -158,8 +158,9 @@ async def _compare(root, origin, fixtures, toolkit_browser):
     from playwright.async_api import async_playwright
 
     async with async_playwright() as pw:
-        chromium_browser = await pw.chromium.launch()
-        engine_browser = await pw.webkit.launch() if toolkit_browser == 'webkit' else chromium_browser
+        from a11y_toolkit.a11ydom import _guarded_launch
+        chromium_browser = await _guarded_launch(pw.chromium)
+        engine_browser = await _guarded_launch(pw.webkit) if toolkit_browser == 'webkit' else chromium_browser
         chromium = await _measure(chromium_browser, root, origin, fixtures, toolkit=False)
         toolkit = await _measure(engine_browser, root, origin, fixtures, toolkit=True)
         totals, results = _report(fixtures, toolkit, chromium)

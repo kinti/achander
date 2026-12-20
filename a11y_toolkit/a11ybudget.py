@@ -44,7 +44,7 @@ import datetime
 import json
 from collections import Counter
 
-from .a11yaudit import audit_conditions, audit_conditions_match, completed_report_pages, normalize_signal
+from .a11yaudit import _anchor_id, audit_conditions, audit_conditions_match, completed_report_pages, normalize_signal
 import sys
 
 # mensajes CLI bilingües (patrón _labels): el stdin de --init espera el JSON
@@ -116,6 +116,10 @@ def _page_index(pages):
                        if isinstance(anchor, str) and anchor}
             if anchors:
                 entry['anchors'] = anchors
+            ids = finding.get('instance_ids')
+            if isinstance(ids, list) and len(ids) == entry['count'] and all(
+                    isinstance(token, str) and len(token) == 32 for token in ids):
+                entry['instance_ids'] = ids
             findings[signal] = entry
         result[url] = {'mode': page.get('mode', 'static'), 'conditions': audit_conditions(page),
                        'findings': findings, 'sampled': sorted(sampled)}
@@ -129,7 +133,7 @@ def init(audit):
         return error
     try:
         index = _page_index(pages)
-    except (ValueError, KeyError, TypeError) as err:
+    except (ValueError, KeyError, TypeError, AttributeError) as err:
         return {'error': f'invalid budget input: {err}'}
     return {
         'format': BUDGET_FORMAT,
@@ -164,6 +168,18 @@ def _instance_delta(before, after):
     before_count = before['count'] if before else 0
     after_count = after['count'] if after else 0
     located_before, located_after = _located(before), _located(after)
+    if (before or {}).get('instance_ids') or (after or {}).get('instance_ids'):
+        def complete_ids(item, located, count):
+            tokens = (item or {}).get('instance_ids')
+            if tokens and len(tokens) == count:
+                return Counter(tokens)
+            if len(located) == count and all(anchor for _, anchor in located):
+                return Counter(_anchor_id(anchor) for _, anchor in located)
+            return None
+        left = complete_ids(before, located_before, before_count)
+        right = complete_ids(after, located_after, after_count)
+        if left is not None and right is not None:
+            return sum((right - left).values()), sum((left - right).values()), 'stable-identities'
     # Identidad ESTABLE primero: un elemento con id, data-testid o nombre ARIA
     # es el MISMO aunque insertar un hermano delante desplace su ruta
     # posicional (revisión 2026-11-25). Lo demás se compara por ruta, como
@@ -256,18 +272,29 @@ def compare(budget, audit, today=None):
         max_new = int(budget.get('max_new', 0))
         signals = {normalize_signal(h['signal']) for pg in pages for h in _active_findings(pg)}
         sampled = set()
+        partial_ids = set()
         if budget.get('format') == BUDGET_FORMAT:
             index = _page_index(pages)
             # señales cuyas instancias solo se conocen por una MUESTRA de
             # ejemplos (informe sin `count` ni rutas): no se puede demostrar
             # crecimiento más allá de la muestra, y el veredicto lo dice
             sampled = {signal for pg in index.values() for signal in pg['sampled']}
+            sampled.update(signal for pg in budget['pages'].values() for signal in pg.get('sampled', []))
+            partial_ids = {signal for source in (index, budget['pages'])
+                           for pg in source.values() for signal, item in pg['findings'].items()
+                           if item['count'] > len(item.get('paths', []))
+                           and not item.get('instance_ids')}
+            if (sampled or partial_ids) and budget.get('strict_identity'):
+                return {'error': 'instance identity incomplete', 'sampled_counts': sorted(sampled),
+                        'partial_identity': sorted(partial_ids)}
             verdict = _compare_instances(budget, index, blocking)
         else:
+            if budget.get('strict_identity'):
+                return {'error': 'strict identity requires an instance baseline'}
             if any(p.get('mode') == 'rendered' for p in pages):
                 return {'error': 'a rendered audit needs a baseline with recorded capture conditions'}
             verdict = _compare_signals(budget, pages, blocking)
-    except (ValueError, KeyError, TypeError) as err:
+    except (ValueError, KeyError, TypeError, AttributeError) as err:
         return {'error': f'invalid budget input: {err}'}
     if 'error' in verdict:
         return verdict
@@ -288,6 +315,7 @@ def compare(budget, audit, today=None):
         },
         'baseline_expired': expired,
         'sampled_counts': sorted(sampled),
+        'partial_identity': sorted(partial_ids),
         'note': ('ok=false: there are new blocking findings (or the baseline expired). '
                  'ok=true: nothing new vs the accepted baseline — fix baseline items '
                  'and re-run --init to lower it.'

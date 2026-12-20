@@ -19,16 +19,8 @@ jobs:
       - run: pip install playwright && bash scripts/install_ci_browsers.sh chromium
       # CI = make test (descubrimiento completo): la lista manual omitía 8 suites
       - run: make test
-      - name: Package smoke test (pip install .)
-        run: |
-          pip install .
-          achander pair "#767676" "#ffffff"
-          a11ytoolkit pair "#767676" "#ffffff"
-          python3 -c "from a11y_toolkit import server, a11ydom; print('server imports OK,', len(server.TOOLS), 'tools,', len(server._PROMPTS), 'prompts')"
-          # in-package data must survive the install: rgaa.json once crashed
-          # pip copies (opened at import time by a11yrgaa)
-          python3 -c "from a11y_toolkit import a11yrgaa; assert len(a11yrgaa.CRITERIA) == 106, 'rgaa.json missing from wheel'"
-          pip uninstall -y a11y-toolkit
+      - run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+      - run: python scripts/check_wheel.py "$RUNNER_TEMP/wheels"
   build:
     runs-on: ubuntu-latest
     steps:
@@ -39,3 +31,4 @@ jobs:
           python-version: '3.12'
       - run: pip install build
       - run: python -m build
+      - run: python scripts/check_wheel.py dist

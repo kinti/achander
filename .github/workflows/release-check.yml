@@ -1,0 +1,60 @@
+name: Verify release revision
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+    outputs:
+      sha:
+        value: ${{ jobs.verify.outputs.sha }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Require a version tag
+        env:
+          REF: ${{ inputs.ref || github.ref }}
+        run: |
+          [[ "$REF" =~ ^(refs/tags/)?v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "TAG=${REF#refs/tags/}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - id: commit
+        name: Require successful CI and precision runs for the exact tag commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$sha" != "$GITHUB_SHA" ]]; then
+            echo "Tag target changed after the push"
+            exit 1
+          fi
+          python3 -I -c 'import json,os,tomllib; version=tomllib.load(open("pyproject.toml","rb"))["project"]["version"]; assert "v"+version == os.environ["TAG"] and all(json.load(open(p))["version"] == version for p in ["npm/package.json","vscode/package.json","server.json"])'
+          for attempt in {1..100}; do
+            ready=true
+            for workflow in ci.yml precision.yml; do
+              result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$sha&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "pending"')
+              echo "$workflow $sha $result"
+              case "$result" in
+                success) ;;
+                pending) ready=false ;;
+                *) exit 1 ;;
+              esac
+            done
+            if "$ready"; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1

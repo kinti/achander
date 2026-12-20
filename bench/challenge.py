@@ -16,12 +16,12 @@ def cases(variants):
         if i >= 32:
             start, end = start + "<strong>", "</strong>" + end
         for bad in (False, True):
-            def case(family, body, signal='ctrl_name', rule='button-name'):
+            def case(family, body, signal='ctrl_name', rule='button-name', *, lang=lang, i=i, bad=bad):
                 html = (f'<!doctype html><html lang="{lang}"><title>Test</title>'
                         f'<main><h1>Test</h1>{body}</main></html>')
                 return family, i, bad, html, signal, rule
 
-            def button(content):
+            def button(content, start=start, end=end):
                 return f'<button id="target">{start}{content}{end}</button>'
 
             graphic = f'<span role="img" aria-label="{text}"></span>'

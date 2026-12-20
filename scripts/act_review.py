@@ -299,7 +299,8 @@ def capture(repo, queue, destination):
     errors = 0
     try:
         with sync_playwright() as pw, destination.open('w', encoding='utf-8') as stream:
-            browser = pw.chromium.launch()
+            from a11y_toolkit.a11ydom import _guarded_launch
+            browser = _guarded_launch(pw.chromium)
             for key, entry in sorted(queue.items()):
                 page = browser.new_page(service_workers='block')
                 page.route('**/*', lambda route: route.continue_()

@@ -1,5 +1,6 @@
 """Combine independent labels without exposing engine predictions to reviewers."""
 import argparse
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -31,12 +32,17 @@ def main():
     for name in ('manifest', 'first', 'second'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--decisions', type=Path)
+    parser.add_argument('--reviewers', nargs='+', required=True, help='Distinct pseudonyms in file order')
     parser.add_argument('--manifest-sha256', required=True)
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     try:
         paths = {k: getattr(args, k) for k in ('manifest', 'first', 'second', 'decisions') if getattr(args, k)}
-        if args.first.samefile(args.second):
+        forms = [v for k, v in paths.items() if k != 'manifest']
+        reviewers = [name.strip().casefold() for name in args.reviewers]
+        if len(reviewers) != len(forms) or not all(reviewers) or len(set(reviewers)) != len(forms):
+            raise ValueError('one distinct reviewer pseudonym per submission required')
+        if any(a.samefile(b) for a, b in combinations(forms, 2)):
             raise ValueError('separate reviewer files required')
         blobs = {k: v.read_bytes() for k, v in paths.items()}
         hashes = {k: digest(v) for k, v in blobs.items()}
@@ -46,12 +52,12 @@ def main():
         records.setdefault('decisions', [])
         gold, pending = combine(**records)
         if gold is None:
-            print(json.dumps({'pending_ids': pending, 'hashes': hashes}, indent=2))
+            print(json.dumps({'pending_ids': pending, 'reviewers': reviewers, 'hashes': hashes}, indent=2))
             return 1
         data = (json.dumps(gold, indent=2) + '\n').encode()
         with args.out.open('xb') as stream:
             stream.write(data)
-        print(json.dumps({'hashes': hashes, 'gold_sha256': digest(data), 'cases': len(gold)}, indent=2))
+        print(json.dumps({'reviewers': reviewers, 'hashes': hashes, 'gold_sha256': digest(data), 'cases': len(gold)}, indent=2))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     return 0

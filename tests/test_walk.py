@@ -168,7 +168,14 @@ assert full['elements'][15]['key'] == '#host→#n16'
 assert diff(full, changed)['focus']['removed'] == ['#host→#n16']
 assert not diff(full, changed)['ok']
 from a11y_toolkit.a11yengines import matrix
-uncertain = matrix('test', ('chromium', 'webkit'), capture=lambda *args: _c1)
+# La captura sintética NO puede declarar un canal: matrix() rechaza ahora
+# toda captura cuyo browser difiera del motor pedido (la corrección de los
+# canales de deriva que capturaban Chromium silenciosamente). Sin clave
+# browser, el guard atribuye la captura al canal pedido (patrón de
+# test_engines); el contrato pineado aquí no cambia: foco inconcluso
+# declara, jamás afirma igualdad.
+uncertain = matrix('test', ('chromium', 'webkit'),
+                   capture=lambda *args: {k: v for k, v in _c1.items() if k != 'browser'})
 assert not uncertain['ok'] and uncertain['focus_inconclusive'] and not uncertain['divergences']
 print('Single stop, deep inventory and loss of the 16th Tab stop ✓')
 

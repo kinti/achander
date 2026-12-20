@@ -151,33 +151,84 @@ import atexit
 # el driver muere una sola vez, al reciclar el pool o al acabar el proceso.
 _POOL = {'playwright': None, 'browser': None, 'type': None, 'requested': None}
 
+class BrowserLaunchBlocked(RuntimeError):
+    """A host restriction applies to every local browser channel."""
+
+    def report(self):
+        return {'error': str(self), 'error_code': 'browser_launch_blocked',
+                'measurement_status': 'unmeasured'}
+
+
+def _mac_registration_denied():
+    """Query this process's policy without registering a service or starting a browser."""
+    if sys.platform != 'darwin':
+        return False
+    import ctypes
+    import os
+    try:
+        check = ctypes.CDLL('/usr/lib/libsandbox.dylib').sandbox_check
+        # The fourth argument is variadic. Declare the fixed args for Apple Silicon.
+        check.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
+        name = b'org.chromium.Chromium.MachPortRendezvousServer.%d' % os.getpid()
+        global_name = 2  # SANDBOX_FILTER_GLOBAL_NAME
+        result = check(os.getpid(), b'mach-register', global_name, ctypes.c_char_p(name))
+    except (AttributeError, OSError):
+        result = -1
+    # sandbox_check is not available on every macOS release.
+    return result == 1 or (result < 0 and 'CODEX_SANDBOX_NETWORK_DISABLED' in os.environ)
+
+
+def check_browser_launch():
+    """Check local policy only. No driver, browser or network access."""
+    import os
+    if os.environ.get('A11Y_BROWSER_LAUNCH') == '0':
+        raise BrowserLaunchBlocked('A11Y_BROWSER_LAUNCH=0 — local browsers disabled / navegadores locales desactivados')
+    if _mac_registration_denied():
+        raise BrowserLaunchBlocked(
+            'macOS sandbox: mach-register unavailable. Run browser checks outside this sandbox or in CI. '
+            'Ejecuta las pruebas de navegador fuera de este entorno restringido o en CI.')
+
+
+def _guarded_launch(engine, **options):
+    """One entry point for sync and async Playwright launches."""
+    check_browser_launch()
+    return engine.launch(**options)
+
+
 # cadena de detección: el primer navegador disponible gana.
 # El usuario puede forzar con el parámetro 'browser' (chromium, firefox,
 # webkit, chrome, msedge y los canales beta/dev/canary de vigilancia) o
 # dejar 'auto' para que use lo que tenga.
 _CHAIN = [
-    ('chromium', lambda pw: pw.chromium.launch(headless=True)),
-    ('firefox', lambda pw: pw.firefox.launch(headless=True)),
-    ('webkit', lambda pw: pw.webkit.launch(headless=True)),
-    ('chrome', lambda pw: pw.chromium.launch(channel='chrome', headless=True)),
-    ('msedge', lambda pw: pw.chromium.launch(channel='msedge', headless=True)),
+    ('chromium', lambda pw: _guarded_launch(pw.chromium, headless=True)),
+    ('firefox', lambda pw: _guarded_launch(pw.firefox, headless=True)),
+    ('webkit', lambda pw: _guarded_launch(pw.webkit, headless=True)),
+    ('chrome', lambda pw: _guarded_launch(pw.chromium, channel='chrome', headless=True)),
+    ('msedge', lambda pw: _guarded_launch(pw.chromium, channel='msedge', headless=True)),
     # canales de VIGILANCIA DE DERIVA: el mismo Blink en versiones futuras.
     # No ganan en la cadena auto: se piden a propósito (puerta de precisión).
-    ('chrome-beta', lambda pw: pw.chromium.launch(channel='chrome-beta', headless=True)),
-    ('chrome-dev', lambda pw: pw.chromium.launch(channel='chrome-dev', headless=True)),
-    ('chrome-canary', lambda pw: pw.chromium.launch(channel='chrome-canary', headless=True)),
-    ('msedge-beta', lambda pw: pw.chromium.launch(channel='msedge-beta', headless=True)),
-    ('msedge-dev', lambda pw: pw.chromium.launch(channel='msedge-dev', headless=True)),
-    ('chromium-tip-of-tree', lambda pw: pw.chromium.launch(channel='chromium-tip-of-tree', headless=True)),
+    ('chrome-beta', lambda pw: _guarded_launch(pw.chromium, channel='chrome-beta', headless=True)),
+    ('chrome-dev', lambda pw: _guarded_launch(pw.chromium, channel='chrome-dev', headless=True)),
+    ('chrome-canary', lambda pw: _guarded_launch(pw.chromium, channel='chrome-canary', headless=True)),
+    ('msedge-beta', lambda pw: _guarded_launch(pw.chromium, channel='msedge-beta', headless=True)),
+    ('msedge-dev', lambda pw: _guarded_launch(pw.chromium, channel='msedge-dev', headless=True)),
+    ('chromium-tip-of-tree', lambda pw: _guarded_launch(pw.chromium, channel='chromium-tip-of-tree', headless=True)),
 ]
 
 def _detect_browser(pw, preferred=None):
     """Try the requested engine first and launch each channel at most once."""
     for name, fn in sorted(_CHAIN, key=lambda item: item[0] != preferred):
+        if name != preferred and name.endswith(('-beta', '-dev', '-canary', '-tip-of-tree')):
+            continue
         try:
             br = fn(pw)
             return br, name
-        except Exception:
+        except BrowserLaunchBlocked:
+            raise
+        except Exception as exc:
+            # Even if the policy query was unavailable, never repeat a host denial.
+            if 'MachPortRendezvousServer' in str(exc) and 'Permission denied' in str(exc):
+                raise BrowserLaunchBlocked('macOS: mach-register denied / registro Mach denegado') from exc
             continue
     raise RuntimeError(
         'ningún navegador disponible. Instala uno: '
@@ -200,6 +251,7 @@ def _stop_driver(pw):
 
 def _start_browser(preferred):
     from playwright.sync_api import sync_playwright
+    check_browser_launch()
     pw = sync_playwright().start()
     try:
         browser, kind = _detect_browser(pw, preferred)
@@ -3533,7 +3585,6 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
                 'error': 'accessibility tree not available (Playwright >= 1.49 required)'}
 
     # parse the YAML-like snapshot into linearized announcements
-    import re
     announcements = []
     for line in tree.split('\n'):
         stripped = line.strip()
@@ -5139,7 +5190,6 @@ def _samples_background(loc, rect, c):
                 lt = luminance(c)
                 ratios = []
                 for o in glyphs[::max(1, len(glyphs) // 600)]:
-                    px = (rgb2[o * 3] / 255, rgb2[o * 3 + 1] / 255, rgb2[o * 3 + 2] / 255)
                     lb = luminance({'r': rgb2[o * 3], 'g': rgb2[o * 3 + 1], 'b': rgb2[o * 3 + 2]})
                     l1, l2 = max(lt, lb), min(lt, lb)
                     ratios.append((l1 + 0.05) / (l2 + 0.05))
@@ -5953,6 +6003,9 @@ def contrast_dom_main(argv):
             else:
                 res = contrast_dom(a.url, a.selector, text_color=a.text, sample=a.sample,
                                    lang=a.lang, timeout=a.timeout)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -5971,6 +6024,9 @@ def main(argv):
     a = ap.parse_args(argv)
     try:
         res = audit_dom_url(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed: pip install playwright && playwright install chromium'}))
         return 1
@@ -5994,6 +6050,9 @@ def reflow_main(argv):
     try:
         res = audit_reflow(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser,
                            auth_state=a.auth_state)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -6011,6 +6070,9 @@ def forms_main(argv):
     a = ap.parse_args(argv)
     try:
         res = audit_forms(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -6028,6 +6090,9 @@ def kbd_main(argv):
     a = ap.parse_args(argv)
     try:
         res = audit_keyboard(a.url, max_steps=a.max_steps, lang=a.lang, browser=a.browser)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1
@@ -6050,6 +6115,9 @@ def hover_main(argv):
     try:
         res = audit_hover(a.url, timeout=a.timeout, lang=a.lang, auth_state=a.auth_state,
                            browser=a.browser)
+    except BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
     except ImportError:
         print(json.dumps({'error': 'Playwright not installed'}))
         return 1

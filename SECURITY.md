@@ -22,8 +22,40 @@ The latest tagged release (and the npm launcher of the same version). We
 ship fixes fast: the engine is the product's core and every release goes
 out the same day the fix does.
 
-## Scope note
+## Trust boundaries
 
-The toolkit is a zero-dependency CLI/library. There is no server, no
-session, no secret handling in-repo: the SaaS layer (a11y.es) keeps its own
-security process and is a separate codebase.
+The core library and CLI use the Python standard library. The local MCP
+server processes tool requests from its host over stdio. Its permissions
+are those of the running account. Limit that account to the project and
+review tool requests that read files, write output or contact a service.
+The hosted SaaS uses a separate codebase and incident process.
+
+### Session files and reports
+
+Treat Playwright storage state as a credential. Use a short-lived,
+least-privileged test account. Keep session files outside the checkout
+and shared folders with access restricted to their owner. The browser
+uses this state to authenticate requests to the audited site. Run form
+tests only on authorized fixtures. Revoke the session and delete the
+local state after the run. If it was shared, revoke it immediately.
+
+Reports, snapshots, screenshots, traces and evidence packs can contain
+authenticated text, URLs, identifiers and input documents. Inspect and
+redact a separate sharing copy. Keep originals private and delete them
+when their agreed retention period ends. A digest does not encrypt data.
+
+### External services
+
+Audits fetch requested resources. The optional Nu validator sends the
+selected URL or document HTML to the configured endpoint, by default
+https://validator.w3.org/nu/. Use a trusted self-hosted validator for
+sensitive documents or leave validation disabled. Local OCR uses only
+explicitly supplied files. Do not send session files in bug reports.
+
+### Releases
+
+Publish version tags only after successful CI and precision checks for
+the same commit. Release checks use read permissions. The Marketplace
+credential is for the publishing step only. Rotate it after suspected
+exposure and use the minimum Marketplace scope. Maintain immutable
+action references when updating workflows. See [release checks](docs/AUDIT-2026-12.md).

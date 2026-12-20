@@ -9,6 +9,7 @@ Salida: JSON con, por fichero, los pares en desacuerdo (con testname) y el
 resumen de acuerdo. Uso:
   python3 scripts/wpt_fase2.py --repo /ruta/wpt [--salida /tmp/fase2.json]"""
 import argparse, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def norm(s):
     return ' '.join((s or '').replace('\xa0', ' ').split())
@@ -41,7 +42,8 @@ def main():
     resumen = {'nombre': {'ok': 0, 'ko': 0}, 'rol': {'ok': 0, 'ko': 0}}
     desacuerdos = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        from a11y_toolkit.a11ydom import _guarded_launch
+        browser = _guarded_launch(pw.chromium)
         page = browser.new_page()
         for ruta in ficheros:
             rel = os.path.relpath(ruta, raiz)

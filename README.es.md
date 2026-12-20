@@ -135,6 +135,9 @@ decodificar imágenes al medir el contraste por píxeles.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
+# Comprueba los permisos sin abrir un navegador. La instalación y el renderizado se verifican aparte.
+python -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_launch()"
+# A11Y_BROWSER_LAUNCH=0 bloquea nuevos arranques locales. Si macOS deniega el registro Mach, usa CI para las pruebas de navegador.
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
 # review_prompts lista los ciclos detectados que no son trampa confirmada (2.1.1: ¿está documentada la salida?)
@@ -149,6 +152,13 @@ achander dom https://example.com/reserva > reserva.json  # nombres de campos y g
 achander dom https://example.com/medios > medios.json  # revisar indicios de idioma, marcos y medios
 achander dom https://example.com --browser webkit > wk.json  # el motor de Safari, de primera clase: el informe sella motor, version y el navegador que corrio de verdad
 achander dom https://example.com --browser chrome-beta > deriva.json  # vigilancia de deriva: el Blink de manana, hoy; auto jamas elige un canal, el sello dice que corrio
+# Una comprobación de nombres incompleta detiene el guardado. Consulta strict_identity en docs/AUDIT-2026-12.md.
+achander guard --file pagina.html
+# Resuelve conflictos de alcance con motivo y revisor antes de exportar VPAT u OpenACR.
+# Revisa role_changes por separado del árbol de accesibilidad calculado.
+# Compara los canales exactos. Si falta uno, la ejecución queda incompleta (salida 1).
+achander engines https://example.com --engines chromium,chrome-beta,webkit -o matriz.json
+# Revisa complete, engines_failed y browser_version. Un bloqueo de inicio devuelve browser_launch_blocked.
 # Matriz de motores: chromium (mas chrome/msedge y seis canales de deriva), firefox, webkit: los tres motores con usuarios reales.
 # Dos candidatos declarados con su condicion de entrada: Ladybird (cuarto motor independiente, WebDriver en alfa desde nov-2026) entra cuando su arbol de accesibilidad y su cobertura de automatizacion maduren; safaridriver entra como adaptador del Safari real cuando un cliente exija Safari verificado fisicamente.
 # Revisa requires_media_review y el reproductor. Una pista necesita un src no vacío.
@@ -545,6 +555,9 @@ hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
 
 ```sh
 achander audit --url https://example.com --lang es > audit.json
+# count incluye coincidencias más allá de las rutas de muestra. Consulta los avisos marcados.
+python3 -c 'import json; print([(f["signal"], f.get("count")) for f in json.load(open("audit.json"))["findings"] if f.get("requires_review")])'
+# Comprueba coverage_truncated antes de interpretar una ausencia. Véase docs/ENGINE_PRECISION.md.
 # Evidencia local opcional. Consulta primero los identificadores de las preguntas.
 python3 -m a11y_toolkit.a11ysemantic pagina.html --rule c4a8a4
 python3 -m a11y_toolkit.a11ysemantic pagina.html --rule 0va7u6 --image "$QID=figura.png" --ocr-lang glg+spa --compare-ocr

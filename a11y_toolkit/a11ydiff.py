@@ -22,6 +22,8 @@ import json
 import sys
 from datetime import datetime, timezone
 
+from .a11ydom import _CHAIN, check_browser_launch
+
 _SIGNATURE = r'''
   const sig = el => {
     const link = el.closest ? el.closest('a[href]') : null;
@@ -67,6 +69,7 @@ COLLECTOR = r'''() => {
                    (link ? ':' + link.getAttribute('href') : '')),
       tag: el.tagName.toLowerCase(),
       id: el.id || null,
+      declared_role: el.getAttribute('role'),
       role: el.getAttribute('role') || el.tagName.toLowerCase(),
       name: name.trim().slice(0, 90),
       href: link ? link.getAttribute('href') : null,
@@ -76,13 +79,9 @@ COLLECTOR = r'''() => {
 }'''.replace('/*__SIGNATURE__*/', _SIGNATURE)
 
 
-_LAUNCHERS = {
-    'chromium': lambda p: p.chromium.launch(),
-    'firefox': lambda p: p.firefox.launch(),
-    'webkit': lambda p: p.webkit.launch(),
-    'chrome': lambda p: p.chromium.launch(channel='chrome'),
-    'msedge': lambda p: p.chromium.launch(channel='msedge'),
-}
+# Exact channel selection is essential here. Falling back would compare
+# Chromium against itself under different names.
+_LAUNCHERS = dict(_CHAIN)
 
 
 # firma estable del elemento enfocado — la MISMA doctrina de claves que el
@@ -158,15 +157,18 @@ def snapshot(url, output=None, auth_state=None, engine='chromium'):
     """Captura una URL. Con salida=None devuelve los datos sin escribir fichero.
     engine: chromium (default), firefox, webkit, chrome, msedge — la misma
     captura en otro motor es la materia prima de la matriz cross-engine."""
+    if engine not in _LAUNCHERS:
+        raise ValueError(f'unknown engine: {engine}')
     from playwright.sync_api import sync_playwright
+    check_browser_launch()
     # The browser pool leaves its own loop as this thread's «running loop»
     # after a11y_audit_dom and friends; opened on top of it, this second sync
     # session died with «Playwright Sync API inside the asyncio loop».
     # Detach the pool loop first, re-attach it when this session is over.
     from .a11ydom import _OwnSyncSession
     with _OwnSyncSession(), sync_playwright() as p:
-        launch = _LAUNCHERS.get(engine or 'chromium', _LAUNCHERS['chromium'])
-        nav = launch(p)
+        nav = _LAUNCHERS[engine](p)
+        version = nav.version
         ctx = nav.new_context(storage_state=auth_state) if auth_state else nav
         page = ctx.new_page() if auth_state else nav.new_page()
         from .a11ydom import _NavigationHTTPError, _load_page
@@ -191,6 +193,7 @@ def snapshot(url, output=None, auth_state=None, engine='chromium'):
         nav.close()
 
     data = {'url': url, 'ts': datetime.now(timezone.utc).isoformat(),
+             'browser': engine, 'browser_version': version,
              'elements': elements, 'focus_order': order,
              'focus_coverage': coverage}
     if tree is not None:
@@ -228,6 +231,19 @@ def diff(a, b, lang='en'):
         if ea[k]['name'] != eb[k]['name']:
             renamed.append({'key': k, 'before': ea[k]['name'], 'after': eb[k]['name']})
 
+    # Compare observed role strings as multisets. These are not computed AX roles.
+    def roles(items):
+        groups = {}
+        for item in items:
+            role = item.get('role')
+            if isinstance(role, str):
+                groups.setdefault(item['key'], []).append(role.strip().lower())
+        return groups
+
+    left, right = roles(a['elements']), roles(b['elements'])
+    role_changes = [{'key': key, 'before': sorted(left[key]), 'after': sorted(right[key])}
+                    for key in sorted(left.keys() & right.keys())
+                    if ca[key] == cb[key] and sorted(left[key]) != sorted(right[key])]
     oa, ob = a['focus_order'], b['focus_order']
     # conjuntos UNA vez (revisión externa 2026-11-22): rebuilds por parada
     # eran O(a·b) — 646 ms con 4.800 stops; ahora O(a+b) y el orden de las
@@ -258,7 +274,7 @@ def diff(a, b, lang='en'):
     # perder un elemento del orden de foco ES la regresión que este diff
     # existe para cazar (p. ej. tabindex="-1" añadido al botón de pago):
     # el elemento sigue existiendo, pero ya no es alcanzable por teclado.
-    ok = not (aniadidos or removed or renamed or focus_changed
+    ok = not (aniadidos or removed or renamed or role_changes or focus_changed
               or focus_removed or tree_changed)
     # captura con identidad de foco incompleta (controles generados por CSS
     # que comparten el elemento origen): las diferencias que SE ven siguen
@@ -274,7 +290,7 @@ def diff(a, b, lang='en'):
             'renamed': len(renamed),
             'focus_order_changed': focus_changed or bool(focus_removed),
         },
-        'added': aniadidos, 'removed': removed, 'renamed': renamed,
+        'added': aniadidos, 'removed': removed, 'renamed': renamed, 'role_changes': role_changes,
         'focus': {'before': oa, 'after': ob, 'first_divergence': first_divergence,
                   'removed': focus_removed, 'added': focus_added,
                   'reordered': bool(focus_changed and not focus_removed and not focus_added)},

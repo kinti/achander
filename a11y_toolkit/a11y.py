@@ -46,6 +46,7 @@
   achander guard --file page.html                       # write-time gate: NEW high/medium refuse the save
 """
 
+import json
 import os
 import shutil
 import sys
@@ -193,10 +194,14 @@ def main(argv=None):
         print(f'Unknown subcommand: {argv[0]}. Available:', ', '.join(sorted(SUBCOMMANDS)))
         return 2
     modulo, sub = SUBCOMMANDS[argv[0]]
-    if sub and sub.endswith('_main'):
-        return getattr(modulo, sub)(argv[1:])   # función propia (reflow_main, kbd_main)
-    args = ([sub] + argv[1:]) if sub else argv[1:]
-    return modulo.main(args)
+    try:
+        if sub and sub.endswith('_main'):
+            return getattr(modulo, sub)(argv[1:])   # función propia (reflow_main, kbd_main)
+        args = ([sub] + argv[1:]) if sub else argv[1:]
+        return modulo.main(args)
+    except a11ydom.BrowserLaunchBlocked as exc:
+        print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
 
 
 if __name__ == '__main__':

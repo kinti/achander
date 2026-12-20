@@ -118,6 +118,47 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         targets = [x for x in targets if x in ('web', 'documents', 'software')] or [target]
     else:
         targets = [target]
+    from .a11yaudit import incomplete_measurement
+    reports = list(reports)
+    gaps = {'failed': 0, 'partial': 0, 'expected': 0, 'measured': 0}
+
+    def inventory(rep):
+        if not isinstance(rep, dict) or rep.get('error'):
+            gaps['expected'] += 1
+            gaps['failed'] += 1
+            return
+        subs = rep.get('reports')
+        errors = rep.get('page_errors')
+        if isinstance(errors, list):
+            gaps['failed'] += len(errors)
+            gaps['expected'] += len(errors)
+        # Name-only omissions do not truncate the inventory of HTML elements.
+        check = dict(rep)
+        if isinstance(errors, list):
+            check.pop('page_errors', None)
+        omitted = rep.get('omitted_candidates')
+        if isinstance(omitted, dict) and omitted and set(omitted) <= {'label_in_name', 'aria_name_prohibited'}:
+            check.pop('coverage_truncated', None)
+        partial = incomplete_measurement(check) or bool(rep.get('failed_pages_capped'))
+        if 'reports' in rep and not isinstance(subs, list):
+            partial = True
+        if isinstance(subs, list) and subs:
+            if partial:
+                gaps['partial'] += 1
+            for sub in subs:
+                inventory(sub)
+            return
+        gaps['expected'] += 1
+        status = rep.get('http_status')
+        if status is not None and (type(status) is not int or not 200 <= status < 400):
+            gaps['failed'] += 1
+        elif partial or subs == []:
+            gaps['partial'] += 1
+        elif isinstance(rep.get('features'), dict):
+            gaps['measured'] += 1
+
+    for item in reports:
+        inventory(item)
     reports = [r for r in reports if isinstance(r, dict)]
     # aplanar crawls (audit_site anida las páginas bajo 'reports'): sin esto,
     # los features de las páginas DENTRO del crawl no se contaban y el scope
@@ -156,7 +197,9 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     # la AUSENCIA estructural exige la muestra entera: con informes callados
     # la ausencia no está probada (sí lo está la presencia, por features o
     # por hallazgo). Las filas quedan en alcance con la nota honesta.
-    whole_sample = features_seen and features_missing == 0
+    missing_inventory = max(features_missing, gaps['expected'] - gaps['measured'], gaps['partial'])
+    whole_sample = (features_seen and features_missing == 0 and not gaps['partial']
+                    and gaps['expected'] == gaps['measured'])
     if not whole_sample:
         if media == 'absent':
             media = 'unknown'
@@ -183,6 +226,8 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         if isinstance(ans, dict) and ans.get('status') in STATUS_ORDER:
             row['status'] = ans['status']
             row['evidence_source'] = 'human'
+            if isinstance(ans.get('reviewer'), str) and ans['reviewer'].strip():
+                row['reviewer'] = ans['reviewer'].strip()[:100]
             if ans.get('reason'):
                 row['reason'] = str(ans['reason'])[:500]
         elif code in _MEDIA_CRITERIA and media == 'absent':
@@ -210,13 +255,13 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
                 else:
                     # muestra con informes callados: la ausencia no está probada
                     row['evidence'] = tx.get('evidence_sample_incomplete', '').format(
-                        missing=features_missing)
+                        missing=missing_inventory)
             elif code in _FORM_CRITERIA:
                 if forms:
                     row['evidence'] = tx.get('evidence_forms_present')
                 else:
                     row['evidence'] = tx.get('evidence_sample_incomplete', '').format(
-                        missing=features_missing)
+                        missing=missing_inventory)
         criteria.append(row)
 
     if standard == 'rgaa':
@@ -270,7 +315,7 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         'features_observed': feats if features_seen else None,
         'features_evidence': bool(features_seen),
         'features_coverage': {
-            'with_block': len(reports) - features_missing,
+            **gaps, 'with_block': len(reports) - features_missing,
             'without_block': features_missing,
         },
         'criteria': criteria,
@@ -282,7 +327,7 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     if standard == 'en301549':
         fam_rows = []
         for fam in enstd.family_rows(lang):
-            def _status_for(tg):
+            def _status_for(tg, fam=fam):
                 if fam['family'] == '12':
                     return 'in-scope'
                 if fam['family'] in ('6', '7', '8') and tg == 'web':
