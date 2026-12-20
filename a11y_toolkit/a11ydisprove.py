@@ -146,8 +146,8 @@ def disprove(url, report=None, timeout=30, lang='en', auth_state=None):
         return dict(report, error=message, disprover={'executed': False, 'reason': message})
 
     if incomplete_measurement(report):
-        return _unverified(report, 'La medición de origen está incompleta.' if lang == 'es'
-                           else 'The original measurement is incomplete.')
+        return _unverified(report, 'La auditoría original no se completó.' if lang == 'es'
+                           else 'The original audit did not complete.')
 
     if mode_name == 'site':
         # site reports nest findings INSIDE each page: re-checking them against

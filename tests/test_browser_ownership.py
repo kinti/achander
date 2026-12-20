@@ -145,6 +145,17 @@ class BrowserOwnership(unittest.TestCase):
             self.assertEqual(dom._detect_browser(driver, 'firefox'), (driver, 'webkit'))
         self.assertEqual(calls, ['firefox', 'chromium', 'webkit'])
 
+    def test_required_browser_never_falls_back(self):
+        driver = Mock()
+        driver.firefox.launch.side_effect = RuntimeError('missing firefox')
+        with patch.object(dom, 'check_browser_launch'):
+            with self.assertRaisesRegex(RuntimeError, 'missing firefox'):
+                dom._detect_browser(driver, required='firefox')
+            driver.chromium.launch.assert_not_called()
+            driver.webkit.launch.assert_not_called()
+            with self.assertRaises(ValueError):
+                dom._detect_browser(driver, required='auto')
+
     def test_auto_replaces_explicit_browser_in_strict_lane(self):
         driver, browser, other_driver, other = Mock(), Mock(), Mock(), Mock()
         pool = dict.fromkeys(dom._POOL)

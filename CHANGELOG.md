@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+- Run the [three-engine Playwright matrix](docs/PLAYWRIGHT-CI.md), isolate required browser sessions, resolve generated CSS attribute values in names and check screenshot provenance.
+
 - Stop automatic browser retries on a second macOS Mach denial message. Add [existing-tab checks](docs/BROWSER-SMOKE.md) and distinguish glyph-diff from region sampling in selector reports.
 
 - Resolve referenced input button captions, report incompatible explicit children of simple lists and tablists, sample translucent text per background pixel, and require consistent keyboard traversal order. Add an optional local audio evidence script. See [measurements and scoring limits](docs/FIVE-FRONTS.md).

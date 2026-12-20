@@ -1,5 +1,7 @@
 # Comparing accessibility engines
 
+See the [three-engine Playwright matrix](PLAYWRIGHT-CI.md) for reproduction and coverage limits.
+
 ## Evidence register
 
 The maintainer reports that an ACT implementation listing has been requested.

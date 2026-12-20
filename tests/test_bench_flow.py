@@ -63,7 +63,7 @@ assert os.path.dirname(compara.browser.__file__) == os.path.join(ROOT, 'bench')
 _D = tempfile.mkdtemp()
 _PAGE = ('<!doctype html><html lang="en"><head><title>Bench</title></head><body>'
          '<header><a href="/">Home</a></header><main id="c"><h1>One</h1>'
-         '<img src="a.png"><p>hello</p></main></body></html>')
+         '<img width="24" height="24" src="a.png"><p>hello</p></main></body></html>')
 with open(os.path.join(_D, 'index.html'), 'w', encoding='utf-8') as _f:
     _f.write(_PAGE)
 
@@ -80,8 +80,8 @@ class _H(BaseHTTPRequestHandler):
         with open(os.path.join(_D, 'index.html'), 'rb') as f:
             body = f.read()
         status, location = 200, None
-        es_chromium = 'Chrome' in self.headers.get('User-Agent', '')
-        if self.path == '/split.html' and not es_chromium:
+        is_browser = any(token in self.headers.get('User-Agent', '') for token in ('Chrome/', 'Firefox/', 'AppleWebKit/'))
+        if self.path == '/split.html' and not is_browser:
             status, location = 302, '/index.html'
         if self.path == '/crawl.html':
             body = (b'<!doctype html><html lang="en"><head><title>Fixture</title></head>'
@@ -90,18 +90,18 @@ class _H(BaseHTTPRequestHandler):
             status = 503
         if self.path == '/asset.html':
             body = (b'<!doctype html><html lang="en"><head><title>Fixture</title></head>'
-                    b'<body><main><img src="/outage.html" alt="Fixture"></main></body></html>')
+                    b'<body><main><img width="24" height="24" src="/outage.html" alt="Fixture"></main></body></html>')
         if self.path == '/paired.html':
             body = (b'<!doctype html><html lang="en"><title>Paired</title>'
                     b'<style>nav{display:flex}nav a{width:20px;height:20px}</style>'
                     b'<main><h1>Paired</h1><nav><a href="#x">One</a><a href="#y">Two</a></nav>'
                     b'<button id="mislabel" aria-label="Manage your account">Close my account</button></main>')
         if self.path == '/account.html':
-            account = b'<img src="/picture.png">' if 'qa_session=fixture' in self.headers.get('Cookie', '') \
+            account = b'<img width="24" height="24" src="/picture.png">' if 'qa_session=fixture' in self.headers.get('Cookie', '') \
                 else b'<p>Sign in to continue</p>'
             body = (b'<!doctype html><html lang="en"><head><title>Fixture</title></head>'
                     b'<body><main><h1>Account</h1>' + account + b'</main></body></html>')
-        if es_chromium and self.path in self._navegaciones:
+        if is_browser and self.path in self._navegaciones:
             self._navegaciones[self.path] += 1
             if self._navegaciones[self.path] >= 2:       # la 2ª navegación ya es la de axe
                 if self.path == '/flip.html':
@@ -362,7 +362,7 @@ _ALT = ' alt="pic"'      # fuera de la f-string: una barra dentro de sus llaves
 
 def _page(imgs, broken):
     return ('<!doctype html><html lang="en"><head><title>t</title></head><body><main><h1>x</h1>'
-            + ''.join(f'<img src="p{i}.png"{"" if i in broken else _ALT}>'
+            + ''.join(f'<img width="24" height="24" src="p{i}.png"{"" if i in broken else _ALT}>'
                       for i in range(imgs)) + '</main></body></html>')
 
 

@@ -97,7 +97,7 @@ print('2. 650 enlaces: el último sin nombre se detecta; coverage declara found>
       'sin truncar (el tope de 600 ya no oculta) ✓')
 
 # ── 3. 40 imágenes sin alt: count real, ejemplos recortados ─────────────────
-_rep = audit_dom_url(_write(_tmp, 'imgs40', ''.join('<img src="x%d.png">' % i
+_rep = audit_dom_url(_write(_tmp, 'imgs40', ''.join('<img width="24" height="24" src="x%d.png">' % i
                                                    for i in range(40))), lang='en')
 _f = _finding(_rep, 'img_no_alt')
 assert _f and _f.get('count') == 40, _f
@@ -220,10 +220,10 @@ print('8b. objetivos 2.5.8: tabindex=-1 y mismo destino cuentan ✓')
 # alt o title (el pase renderizado solo leía alt y acusaba 3 conformes ACT);
 # placeholder nombra el campo como último recurso (4º conforme ACT) sin que
 # el pase renderizado lo marque como campo sin nombre.
-_nombres = ('<a href="#x"><img src="i.png" aria-label="Buscar productos"></a>'
-            '<a href="#y"><img src="j.png" title="Ver carro"></a>'
+_nombres = ('<a href="#x"><img width="24" height="24" src="i.png" aria-label="Buscar productos"></a>'
+            '<a href="#y"><img width="24" height="24" src="j.png" title="Ver carro"></a>'
             '<div id="lbl-img">Enviar formulario</div>'
-            '<a href="#z"><img src="k.png" aria-labelledby="lbl-img"></a>'
+            '<a href="#z"><img width="24" height="24" src="k.png" aria-labelledby="lbl-img"></a>'
             '<input type="text" name="q" placeholder="Filter results">')
 _rep = audit_dom_url(_write(_tmp, 'nombres_imagen', _nombres), lang='en')
 assert _finding(_rep, 'ctrl_name') is None, _rep.get('summary')

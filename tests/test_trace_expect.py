@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+from unittest.mock import patch
 import sys
 import tempfile
 
@@ -177,7 +178,9 @@ else:
         with open(p, 'w', encoding='utf-8') as f:
             f.write(PAGINA.format(conf=conf, fondo=fondo, accion=accion))
         salida = os.path.join(fx, nombre + '.json')
-        with contextlib.redirect_stdout(io.StringIO()):
+        # ariaNotify is a Chromium-specific API in the pinned Playwright builds.
+        lane = {'A11Y_REQUIRED_BROWSER': 'chromium'} if nombre.startswith('notify-') else {}
+        with patch.dict(os.environ, lane), contextlib.redirect_stdout(io.StringIO()):
             codigo = T.main(['trace', 'file://' + p, '--script', guion, '-o', salida, '--lang', 'en'])
         t = json.load(open(salida, encoding='utf-8'))
         assert not t.get('error'), t.get('error')

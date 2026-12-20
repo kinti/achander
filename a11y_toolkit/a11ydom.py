@@ -215,8 +215,12 @@ _CHAIN = [
     ('chromium-tip-of-tree', lambda pw: _guarded_launch(pw.chromium, channel='chromium-tip-of-tree', headless=True)),
 ]
 
-def _detect_browser(pw, preferred=None):
+def _detect_browser(pw, preferred=None, *, required=None):
     """Try the requested engine first and launch each channel at most once."""
+    if required:
+        if required not in ('chromium', 'firefox', 'webkit'):
+            raise ValueError('Invalid A11Y_REQUIRED_BROWSER')
+        return _guarded_launch(getattr(pw, required), headless=True), required
     for name, fn in sorted(_CHAIN, key=lambda item: item[0] != preferred):
         if name != preferred and name.endswith(('-beta', '-dev', '-canary', '-tip-of-tree')):
             continue
@@ -256,13 +260,8 @@ def _start_browser(preferred):
     pw = sync_playwright().start()
     try:
         import os
-        required = os.environ.get('A11Y_REQUIRED_BROWSER')
-        if required and preferred in (None, 'auto'):
-            if required not in ('chromium', 'firefox', 'webkit'):
-                raise ValueError('Invalid A11Y_REQUIRED_BROWSER')
-            browser, kind = _guarded_launch(getattr(pw, required), headless=True), required
-        else:
-            browser, kind = _detect_browser(pw, preferred)
+        required = os.environ.get('A11Y_REQUIRED_BROWSER') if preferred in (None, 'auto') else None
+        browser, kind = _detect_browser(pw, preferred, required=required)
     except BaseException:
         _stop_driver(pw)
         raise
@@ -4758,6 +4757,7 @@ def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto'):
 _JS_STOP = r"""(i) => {
   let a = document.activeElement;
   while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+  if (a && a === window.__achanderTabBoundary) return 'boundary';
   if (!a || a === document.body || a === document.documentElement) return null;
   if (a.tagName === 'IFRAME') return 'iframe:' + ((a.src || '').slice(0, 50));
   if (!a.hasAttribute('data-a11ystop')) {
@@ -4840,6 +4840,8 @@ def _keyboard_exit(page, cycle, offset, key, limit):
         page.keyboard.press(key)
         page.wait_for_timeout(75)
         stop = page.evaluate(_JS_STOP, offset + step)
+        if stop == 'boundary':
+            return True
         if stop is None:
             return True if not page.evaluate('document.hasFocus()') else None
         if type(stop) is not int:
@@ -4863,7 +4865,8 @@ def _programmatic_targets(page, limit):
     # An empty trace cannot prove inapplicability when such controls exist.
     if page.locator(
             'a[href],area[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]'
-    ).evaluate_all("""elements => elements.some(el => (el.tabIndex >= 0 || el.isContentEditable)
+    ).evaluate_all("""elements => elements.some(el => el !== window.__achanderTabBoundary
+            && (el.tabIndex >= 0 || el.isContentEditable)
             && !el.matches(':disabled') && !el.closest('[inert]')
             && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')"""):
         return 0, False
@@ -4881,7 +4884,7 @@ def _programmatic_targets(page, limit):
         tested += 1
         page.keyboard.press('Tab')
         page.wait_for_timeout(75)
-        if page.evaluate('document.hasFocus()'):
+        if page.evaluate('document.hasFocus() && document.activeElement !== window.__achanderTabBoundary'):
             return tested, False
     return tested, True
 
@@ -4900,6 +4903,17 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         page.evaluate("document.querySelectorAll('[data-a11ystop]').forEach(e => {"
                       " e.removeAttribute('data-a11ystop'); e.removeAttribute('data-a11yruta'); })")
         page.evaluate("window.__a11yHiddenStops = []")
+        # Headless Firefox can wrap Tab directly from last to first. A
+        # temporary end stop distinguishes native wrap from redirected focus.
+        firefox = (nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']) == 'firefox'
+        if firefox:
+            page.evaluate("""() => {
+                const end = document.createElement('span');
+                end.tabIndex = 0;
+                end.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none';
+                document.body.append(end);
+                window.__achanderTabBoundary = end;
+            }""")
         url_before = page.url
         seq = []
         reached_boundary = False
@@ -4912,6 +4926,9 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                 stop = page.evaluate(_JS_STOP, i)
             except Exception:  # noqa: BLE001
                 # execution context destroyed = LA NAVEGACIÓN OCURRIÓ al enfocar (3.2.1)
+                break
+            if stop == 'boundary':
+                reached_boundary = True
                 break
             if stop is None:
                 try:
@@ -4985,6 +5002,8 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                 targets, resolved = _programmatic_targets(page, max_steps)
             except Exception:
                 resolved = False
+        if firefox and not page.is_closed() and page.url == url_before:
+            page.evaluate("window.__achanderTabBoundary?.remove(); delete window.__achanderTabBoundary")
         if not page.is_closed() and page.url != url_before:
             focus_navigated = page.url
             resolved = False

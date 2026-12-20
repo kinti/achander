@@ -1,5 +1,7 @@
 # Browser checks on a restricted Mac
 
+For the complete automated runs see [Playwright CI](PLAYWRIGHT-CI.md).
+
 ## Diagnosis and prevention
 
 On 2026-12-20 the macOS policy probe in the local execution environment

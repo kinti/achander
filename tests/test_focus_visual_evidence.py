@@ -87,12 +87,12 @@ with tempfile.TemporaryDirectory(prefix='a11y-t4-') as work:
           json.dumps([f['signal'] for f in r.get('findings', [])]))
 
     # 2. foco solo-box-shadow: forced-colors lo tira (medido)
-    r = audit_forced_colors('file://' + aud(FORCED_SHADOW, 'fshadow'), lang='en')
+    r = audit_forced_colors('file://' + aud(FORCED_SHADOW, 'fshadow'), lang='en', browser='chromium')
     sig = [f for f in r.get('findings', []) if f['signal'] == 'forced_colors_focus_shadow']
     check('forced-colors: indicador solo-sombra acusado (medium)',
           sig and sig[0]['severity'] == 'medium' and '#f' in str(sig[0].get('examples')),
           json.dumps([f['signal'] for f in r.get('findings', [])]))
-    r = audit_forced_colors('file://' + aud(FORCED_OUTLINE, 'foutline'), lang='en')
+    r = audit_forced_colors('file://' + aud(FORCED_OUTLINE, 'foutline'), lang='en', browser='chromium')
     check('forced-colors: foco con outline sobrevive, sin acusación',
           not [f for f in r.get('findings', []) if f['signal'] == 'forced_colors_focus_shadow'])
 
@@ -165,12 +165,12 @@ with tempfile.TemporaryDirectory(prefix='a11y-t4-') as work:
 
 
     # 3. reading-flow declarado: revisión 1.3.2
-    r = audit_dom_url('file://' + aud(FLOW, 'flow'), timeout=25, lang='en')
+    r = audit_dom_url('file://' + aud(FLOW, 'flow'), timeout=25, lang='en', browser='chromium')
     sig = [f for f in r.get('findings', []) if f['signal'] == 'reading_flow_reorder']
     check('reading-flow: revisión 1.3.2 con el contenedor citado',
           sig and sig[0]['severity'] == 'low' and 'div' in str(sig[0].get('examples')),
           json.dumps([f['signal'] for f in r.get('findings', [])]))
-    r = audit_dom_url('file://' + aud(NO_FLOW, 'noflow'), timeout=25, lang='en')
+    r = audit_dom_url('file://' + aud(NO_FLOW, 'noflow'), timeout=25, lang='en', browser='chromium')
     check('rejilla sin reading-flow: sin acusación',
           not [f for f in r.get('findings', []) if f['signal'] == 'reading_flow_reorder'])
 
