@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.80.0 — 2026-12-21
+
 - Close the December audit cases A01–A08. Guard checks both sides for incomplete coverage and reads repository-relative HEAD paths. Budgets compare stable identities beyond displayed samples and expose partial identity. Coverage gaps prevent scope proposals based on absence. Exporting an exclusion that contradicts automatic evidence requires a reason and reviewer. Compare captured roles, report malformed channels and require separate adjudication files and pseudonyms.
 - A09–A14 document session handling, narrow release permissions, verify the release SHA against CI and precision, and smoke-test the built wheel outside the checkout. See [contracts and remaining limitations](docs/AUDIT-2026-12.md).
 
