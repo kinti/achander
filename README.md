@@ -38,7 +38,6 @@ On white, **#999999** gives **2.85:1**. Achander suggests **#767676**. The secon
 <img src="docs/contrast-example.svg" width="600" alt="">
 
 <details>
-<details>
 <summary>Watch it work: audit, fix and regression guard (GIFs)</summary>
 
 ![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
