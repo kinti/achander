@@ -43,6 +43,17 @@ class ReportBoundaries(unittest.TestCase):
                     self.assertNotEqual(artifact['report_status'], 'complete')
                     self.assertIsNone(artifact['score'])
 
+    def test_incomplete_original_preserves_evidence(self):
+        original = dict(PAGE, mode='rendered', frame_coverage={'found': 5, 'scanned': 4},
+                        findings=[{'signal': 'img_no_alt', 'count': 2}])
+        with patch('a11y_toolkit.a11ydom.audit_dom_url') as fetch:
+            result = disprove(URL, original)
+            fetch.assert_not_called()
+        self.assertFalse(result['disprover']['executed'])
+        self.assertIn('did not complete', result['disprover']['reason'])
+        self.assertEqual(result['findings'], [{'signal': 'img_no_alt', 'count': 2}])
+        self.assertNotIn('disprover', original)
+
     def test_inconsistent_page_count(self):
         for declared in (True, 0, 2, '1'):
             report = dict(pages=declared, reports=[PAGE])

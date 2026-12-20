@@ -4980,12 +4980,18 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             resolved = False
         elif cycle:
             try:
+                if firefox:
+                    page.evaluate("document.body.prepend(window.__achanderTabBoundary)")
                 reverse_releases = _keyboard_exit(page, cycle, len(seq), 'Shift+Tab', max_steps)
                 if reverse_releases is False:
                     page.keyboard.press('Escape')
                     page.wait_for_timeout(150)
+                    if firefox:
+                        page.evaluate("document.body.append(window.__achanderTabBoundary)")
                     esc_releases = _keyboard_exit(page, cycle, len(seq), 'Tab', max_steps)
                     if esc_releases is False:
+                        if firefox:
+                            page.evaluate("document.body.prepend(window.__achanderTabBoundary)")
                         reverse_after_escape = _keyboard_exit(page, cycle, len(seq), 'Shift+Tab', max_steps)
                 resolved = (reverse_releases is True or esc_releases is True
                             or reverse_after_escape is not None)

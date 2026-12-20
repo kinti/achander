@@ -87,3 +87,17 @@ continued past failing scripts to identify cross-engine differences.
 - An incomplete source audit retains findings and refuses remeasurement.
   The English reason again contains the established “did not complete”
   wording. No score threshold or case lock changed.
+
+The [third run](https://github.com/kinti/achander/actions/runs/50642749290)
+verified the real screenshot checks in all three engines. Chromium sampled
+756 half-alpha glyph pixels. Firefox and WebKit sampled 956 each. All
+measured 3.95 to 1, opaque text at 21 to 1 and 600 region samples for
+the empty control. Rasterization counts are observations, not assertions.
+
+Three additional changes followed this run. The temporary Firefox boundary
+moves to the beginning for reverse probes and back to the end for forward
+probes. The HTTP comparison fixture serves concurrent connections so a
+speculative socket cannot block a navigation. A rejected incomplete source
+report keeps every finding intact, including its original fields. The
+refusal belongs to the report-level disprover object. An offline regression
+also checks that this case performs no new fetch.

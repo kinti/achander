@@ -29,7 +29,7 @@ import os
 import sys
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -120,7 +120,8 @@ class _H(BaseHTTPRequestHandler):
         pass
 
 
-_srv = HTTPServer(('127.0.0.1', 0), _H)
+# Concurrent connections prevent a speculative WebKit socket blocking navigation.
+_srv = ThreadingHTTPServer(('127.0.0.1', 0), _H)
 threading.Thread(target=_srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{_srv.server_port}/index.html'
 _HAS_AXE = compara.browser.axe_file() is not None
