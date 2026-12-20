@@ -2,28 +2,26 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.80.2 — 2026-12-20
+
 - Run the [three-engine Playwright matrix](docs/PLAYWRIGHT-CI.md), isolate required browser sessions, resolve generated CSS attribute values in names and check screenshot provenance.
-
 - Stop automatic browser retries on a second macOS Mach denial message. Add [existing-tab checks](docs/BROWSER-SMOKE.md) and distinguish glyph-diff from region sampling in selector reports.
-
 - Resolve referenced input button captions, report incompatible explicit children of simple lists and tablists, sample translucent text per background pixel, and require consistent keyboard traversal order. Add an optional local audio evidence script. See [measurements and scoring limits](docs/FIVE-FRONTS.md).
-
 - Detect trailing unassigned headers in simple static HTML and ARIA tables (medium, 1.3.1, six points per affected page). See [the static panel review](docs/STATIC-PANEL-REVIEW.md) for all 59 baseline cases and measurement limits.
-
 - The READMEs drop the seven-engine league table on founder review: one row summed the static and rendered passes against single-pass engines, which invited an unfair reading. The pinned panel counts with versions, exclusions and caveats stay in the validation register and PRECISION §23; the front page keeps the element-level axe re-measure (63.3%, self-published) inside the coverage table and the conformance disclaimer.
 - Prevent legacy challenge reports, unmeasured pages, inconsistent site and frame counts, and incomplete candidate lists from clearing prior findings. Preserve the raw evidence body but omit incomplete artifact scores. Invalid feature counts prevent absence-based scope proposals.
 - Reject ambiguous duplicate active signals in instance budgets and the write guard. Validate policy types, calendar dates and structural snapshot fields. Use integer limits, list-valued severity policies and one active finding per normalized signal per page.
 - Preserve the number of omitted repeated-entry questions in newly sealed oracle records. A challenge page cannot provide answers.
-
 - Correct the 5.80.1 release note. That version marked suspected anti-bot pages but still scored them. The static audit now requires corroborating evidence and returns an unmeasured error without a score. Consumers must handle the error before reading findings. Site averages exclude failed pages.
 - Add an offline static-only panel replay with HTML digest checks and per-example results. Historical combined results are kept separate.
-
 - Resolve repeated autocomplete values by form owner after parsing. Expose omitted review questions and identify the form in each question. No score change from these questions.
 - Match CSS animation lists by name position, including repeated durations and play states. Count running loops beyond the former 30/40 limits. This can add or remove a low motion signal or change the reduced-motion result. Pause controls still require review.
 - Check browser launch policy before importing Playwright in the pool and visual generator.
 - Remove the seven-engine table from all three READMEs. The historical data and methodology remain in docs/VALIDATION.md and docs/PRECISION.md.
 
-## 5.80.1 — 2026-12-20
+5.80.1 — 2026-12-20
 
 - Refresh all three README translations with a reproducible contrast example, opt-in demos, ACT review limitations and a dated historical comparison. The three GIF openings now use achander.com and the #EDC8DA brand accent. Regenerate with docs/gen-visuals.py. Only the opening changes, preserving the recorded checks and CLI behavior.
 
