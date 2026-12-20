@@ -2,18 +2,15 @@
 
 ## main — pendiente
 
-- Count interactive SVGs once in static keyboard evidence. Review missing or
-  unparseable tabindex on custom button/link roles. Keep HTML integer prefixes
-  and negative values distinct from missing values. This does not test activation.
-- Avoid high-severity click findings for hidden or inert content, explicit
-  editing hosts and wrappers delegating to an anchor with an empty href.
-  ARIA hiding alone does not disable pointer interaction. See
-  [keyboard regression pairs](tests/test_keyboard_static.py).
-- Distinguish blocked browser launches from missing Playwright in the CLI tests.
-  Four DOM fixtures now report optional browser skips explicitly and fail
-  when a required CI browser cannot run.
+(nada pendiente)
 
-## 5.80.2 — 2026-12-20
+## 5.80.3 — 2026-12-21
+
+- Count interactive SVGs once in static keyboard evidence. Review missing or
+- Avoid high-severity click findings for hidden or inert content, explicit
+- Distinguish blocked browser launches from missing Playwright in the CLI tests.
+
+5.80.2 — 2026-12-20
 
 - Run the [three-engine Playwright matrix](docs/PLAYWRIGHT-CI.md), isolate required browser sessions, resolve generated CSS attribute values in names and check screenshot provenance.
 - Stop automatic browser retries on a second macOS Mach denial message. Add [existing-tab checks](docs/BROWSER-SMOKE.md) and distinguish glyph-diff from region sampling in selector reports.
