@@ -203,7 +203,7 @@ for flag in ('0', '1'):
         api, browser, context = Mock(), Mock(), Mock()
         driver = api.sync_playwright.return_value.start.return_value
         browser.new_context.return_value = context
-        with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag}), \
+        with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag, 'A11Y_REQUIRED_BROWSER': ''}), \
                 patch.dict(sys.modules, {'playwright.sync_api': api}), \
                 patch.object(dom, 'check_browser_launch'), \
                 patch.object(dom, '_detect_browser', return_value=(browser, 'chromium')):

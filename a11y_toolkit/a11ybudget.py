@@ -44,7 +44,7 @@ import datetime
 import json
 from collections import Counter
 
-from .a11yaudit import _anchor_id, audit_conditions, audit_conditions_match, completed_report_pages, normalize_signal
+from .a11yaudit import _anchor_id, audit_conditions, audit_conditions_match, completed_report_pages, incomplete_measurement, normalize_signal
 import sys
 
 # mensajes CLI bilingües (patrón _labels): el stdin de --init espera el JSON
@@ -77,11 +77,19 @@ _CLI_MSG = {
 BUDGET_FORMAT = 'a11y-budget/2'
 
 
+_SEVERITIES = ('high', 'medium', 'low')
+
+
 def _active_findings(page):
     for finding in page['findings']:
         if not isinstance(finding, dict):
             raise ValueError('invalid finding')
         if finding.get('status') != 'rejected' and finding.get('disprover_status') != 'rejected':
+            signal = finding.get('signal')
+            if not isinstance(signal, str) or not signal.strip() or signal != signal.strip():
+                raise ValueError('invalid finding signal')
+            if finding.get('severity') not in _SEVERITIES:
+                raise ValueError('invalid finding severity')
             yield finding
 
 
@@ -94,6 +102,10 @@ def _page_index(pages):
         findings, sampled = {}, set()
         for finding in _active_findings(page):
             signal = normalize_signal(finding['signal'])
+            # Rows may overlap. Neither adding counts nor last-write-wins
+            # preserves the evidence without knowing the instance identities.
+            if signal in findings:
+                raise ValueError(f'duplicate active signal on one page: {signal}')
             stored = finding.get('paths') if isinstance(finding.get('paths'), list) else []
             stable = finding.get('stable_paths') if isinstance(finding.get('stable_paths'), list) else []
             # `stable_paths` viaja alineada con `paths` (null sin atributo
@@ -260,6 +272,26 @@ def _compare_signals(budget, pages, blocking):
             'new_blocking_count': len(new_blocking)}
 
 
+def _valid_keys(values):
+    return isinstance(values, list) and all(isinstance(k, str) and k.strip() for k in values)
+
+
+def _policy(budget, today):
+    limit = budget.get('max_new', 0)
+    if type(limit) is not int or limit < 0:
+        raise ValueError('max_new must be a non-negative integer')
+    if 'review_date' not in budget:
+        return limit, False
+    date = budget['review_date']
+    if not isinstance(date, str) or len(date) != 10:
+        raise ValueError('review_date must be YYYY-MM-DD')
+    deadline = datetime.date.fromisoformat(date)
+    if deadline.isoformat() != date:
+        raise ValueError('review_date must be YYYY-MM-DD')
+    current = datetime.date.today() if today is None else datetime.date.fromisoformat(today)
+    return limit, current > deadline
+
+
 def compare(budget, audit, today=None):
     """Compare a complete run against the active baseline."""
     pages, error = completed_report_pages(audit)
@@ -268,12 +300,19 @@ def compare(budget, audit, today=None):
     if not isinstance(budget, dict) or budget.get('format') not in (None, BUDGET_FORMAT):
         return {'error': 'not a compatible findings budget'}
     try:
-        blocking = set(budget.get('blocking', ['high', 'medium']))
-        max_new = int(budget.get('max_new', 0))
+        levels = budget.get('blocking', ['high', 'medium'])
+        if not isinstance(levels, list) or any(level not in _SEVERITIES for level in levels):
+            raise ValueError('blocking must be a list of severity levels')
+        blocking = set(levels)
+        max_new, expired = _policy(budget, today)
+        if not _valid_keys(budget.get('signals')):
+            raise ValueError('signals must be a list of nonempty strings')
         signals = {normalize_signal(h['signal']) for pg in pages for h in _active_findings(pg)}
         sampled = set()
         partial_ids = set()
         if budget.get('format') == BUDGET_FORMAT:
+            if not isinstance(budget.get('pages'), dict) or not budget['pages']:
+                raise ValueError('instance baseline requires measured pages')
             index = _page_index(pages)
             # señales cuyas instancias solo se conocen por una MUESTRA de
             # ejemplos (informe sin `count` ni rutas): no se puede demostrar
@@ -299,10 +338,6 @@ def compare(budget, audit, today=None):
     if 'error' in verdict:
         return verdict
     ok = verdict['new_blocking_count'] <= max_new
-    expired = False
-    date = budget.get('review_date')
-    if date:
-        expired = (today or datetime.date.today().isoformat()) > date
     return {
         'ok': ok and not expired,
         'url': audit.get('url', budget.get('url', '')),
@@ -328,12 +363,25 @@ def compare(budget, audit, today=None):
 STRUCTURAL_FORMAT = 'a11y-budget-structural/1'
 
 
+def _snapshot_error(snapshot):
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get('elements'), list):
+        return {'error': 'not a snapshot (use a11ytoolkit snapshot / a11y_snapshot)'}
+    if incomplete_measurement(snapshot):
+        return {'error': 'incomplete structural snapshot'}
+    if not _valid_keys([e.get('key') if isinstance(e, dict) else None for e in snapshot['elements']]):
+        return {'error': 'invalid snapshot element key'}
+    if not _valid_keys(snapshot.get('focus_order', [])):
+        return {'error': 'invalid snapshot focus order'}
+    return None
+
+
 def init_structural(snapshot, days=90):
     """Snapshot (a11y snapshot) → structural budget: the structure of TODAY is
     accepted. Keys are the snapshot's stable signatures (tag+name+href, or
     #id when the control has one)."""
-    if not isinstance(snapshot, dict) or not isinstance(snapshot.get('elements'), list):
-        return {'error': 'not a snapshot (use a11ytoolkit snapshot / a11y_snapshot)'}
+    error = _snapshot_error(snapshot)
+    if error:
+        return error
     if snapshot.get('focus_coverage', 'complete') != 'complete':
         return {'error': _CLI_MSG['en']['partial_focus'], 'focus_inconclusive': True}
     return {
@@ -355,15 +403,23 @@ def compare_structural(budget, snapshot, today=None):
     contradict the approved baseline), reordered focus chain, expired baseline."""
     if not isinstance(budget, dict) or budget.get('format') != STRUCTURAL_FORMAT:
         return {'error': f'not a structural budget (format {STRUCTURAL_FORMAT})'}
-    if not isinstance(snapshot, dict) or not isinstance(snapshot.get('elements'), list):
-        return {'error': 'not a snapshot (use a11ytoolkit snapshot / a11y_snapshot)'}
+    error = _snapshot_error(snapshot)
+    if error:
+        return error
 
-    base = set(budget.get('elements', []))
+    if (not _valid_keys(budget.get('elements'))
+            or budget.get('focus_order') is not None and not _valid_keys(budget['focus_order'])
+            or type(budget.get('removed_block', True)) is not bool):
+        return {'error': 'invalid structural budget fields'}
+    try:
+        max_new, expired = _policy(budget, today)
+    except (ValueError, TypeError) as err:
+        return {'error': f'invalid budget input: {err}'}
+    base = set(budget['elements'])
     current = {e['key'] for e in snapshot['elements'] if isinstance(e, dict) and e.get('key')}
     added = sorted(current - base)
     removed = sorted(base - current)
     removed_block = bool(budget.get('removed_block', True))
-    max_new = int(budget.get('max_new', 0))
 
     # focus chain: the RELATIVE order of the surviving common keys is the
     # invariant (same doctrine as the diff) — an appended new element is
@@ -386,10 +442,6 @@ def compare_structural(budget, snapshot, today=None):
     ok = (len(added) <= max_new
           and (not removed_block or not removed)
           and not focus_changed)
-    expired = False
-    date = budget.get('review_date')
-    if date:
-        expired = (today or datetime.date.today().isoformat()) > date
 
     return {
         'ok': ok and not expired,

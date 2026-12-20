@@ -29,7 +29,7 @@ import hashlib
 import json
 import re
 
-from .a11yaudit import incomplete_measurement, normalize_report
+from .a11yaudit import incomplete_measurement, normalize_report, unmeasured_report
 import sys
 from datetime import datetime, timezone
 
@@ -57,7 +57,7 @@ _MODE_TOOL = {
 
 
 def _is_page_report(report):
-    if not isinstance(report, dict) or report.get('error'):
+    if unmeasured_report(report):
         return False
     identity = report.get('url') or report.get('file')
     findings = report.get('findings')
@@ -187,7 +187,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
     pages, modes_included, report_artifacts = [], set(), []
     for inf in reports:
         state = 'invalid'
-        if isinstance(inf, dict) and inf.get('error'):
+        if isinstance(inf, dict) and unmeasured_report(inf):
             state = 'failed'
         elif isinstance(inf, dict) and isinstance(inf.get('reports'), list):
             usable = [normalize_report(p) for p in inf['reports'] if _complete_page(p)]
@@ -204,7 +204,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
                     pages.extend(usable)
             elif any(_is_page_report(p) for p in inf['reports']):
                 state = 'partial'
-            elif inf.get('page_errors') or any(isinstance(p, dict) and p.get('error')
+            elif inf.get('page_errors') or any(isinstance(p, dict) and unmeasured_report(p)
                                                for p in inf['reports']):
                 state = 'failed'
         elif _is_page_report(inf):
@@ -218,7 +218,8 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
         mode = metadata.get('mode')
         report_artifacts.append({'type': f"report:{mode if isinstance(mode, str) else 'static'}",
                                  'url': metadata.get('url'), 'sha256': _sha256(inf),
-                                 'score': metadata.get('score'), 'report_status': state,
+                                 'score': metadata.get('score') if state == 'complete' else None,
+                                 'report_status': state,
                                  'body': inf})
 
     # matriz de criterios: los que tocamos (estado según hallazgos) + manuales

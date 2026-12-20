@@ -33,6 +33,7 @@ CSS = '''
 <style>
 .fb::before { content: " before "; content: " before " / " alt-before "; }
 .fa::after { content: " after "; content: " after " / " alt-after "; }
+.quoted::before { content: "a / attr(data-alt) "; }
 .mx::before { content: " b "; content: " b " / " start " attr(data-alt) " end "; }
 .mx::after { content: " a "; content: " a " / " start " attr(data-alt2) " end "; }
 .no-space::before, .no-space::after { content: "nospace"; }
@@ -66,6 +67,7 @@ BODY = '''
 <span id="other-owner" aria-owns="car-x">owns elsewhere</span>
 <button id="btn-nospace" class="no-space">label</button>
 <button id="btn-fb" class="fb fa">label</button>
+<button id="btn-quoted" class="quoted" data-alt="ignored">label</button>
 <button id="btn-mix" class="mx" data-alt="alt-before" data-alt2="alt-after">label</button>
 <a href="#" id="a-empty" title="title"></a>
 <button aria-labelledby="sh-ref" id="s-btn" class="ex">s</button>
@@ -163,6 +165,7 @@ print('8. aria-owns concatena, excluye lo reubicado e ignora propietario/poseíd
 # (comp_name_from_content: no-space joiner y alternative text con attr())
 assert _name('btn-nospace') == 'nospacelabelnospace', ('btn-nospace', _name('btn-nospace'))
 assert _name('btn-fb') == 'alt-before label alt-after', ('btn-fb', _name('btn-fb'))
+assert _name('btn-quoted') == 'a / attr(data-alt) label', _name('btn-quoted')
 assert _name('btn-mix') == 'start alt-before end label start alt-after end', \
     ('btn-mix', _name('btn-mix'))
 print('9. pseudo-elementos: pegado literal y texto alternativo content/alt con attr() ✓')

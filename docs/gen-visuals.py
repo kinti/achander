@@ -519,6 +519,8 @@ b{{font-size:21px}}
 
 
 def main():
+    from a11y_toolkit.a11ydom import check_browser_launch
+    check_browser_launch()
     from playwright.sync_api import sync_playwright
 
     # --------- 1. social preview 1280×640 ---------

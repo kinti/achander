@@ -205,6 +205,58 @@ class _ElementPaths:
         return index
 
 
+class _SimpleColumns:
+    """Track only flat, fully closed rows. Retain at most the first row."""
+    ambiguous = frozenset('headers rowspan colspan aria-rowspan aria-colspan aria-owns '
+                          'aria-rowindex aria-colindex aria-rowcount aria-colcount aria-busy'.split())
+
+    def __init__(self, owner, native):
+        self.owner = owner
+        self.native = native
+        self.valid = not self.ambiguous.intersection(owner)
+        self.group = self.row = self.cell = None
+        self.headers = []
+        self.rows = self.width = self.widest = 0
+
+    def start(self, tag, attrs, parent, hidden):
+        if hidden or self.ambiguous.intersection(attrs):
+            self.valid = False
+            return
+        role = (attrs.get('role') or '').strip().lower()
+        if self.native:
+            kind = tag if 'role' not in attrs else None
+        else:
+            kind = {'rowgroup': 'tbody', 'row': 'tr', 'columnheader': 'th',
+                    'gridcell' if self.owner['role'].strip().lower() == 'grid' else 'cell': 'td'}.get(role)
+        if parent is self.owner and kind in ('thead', 'tbody', 'tfoot'):
+            self.group = attrs
+        elif parent is (self.group if self.group is not None else self.owner) and kind == 'tr':
+            self.row = attrs
+            self.width = 0
+        elif parent is self.row and kind == ('td' if self.rows else 'th'):
+            if (attrs.get('scope') or 'col').strip().lower() != 'col':
+                self.valid = False
+            self.cell = attrs
+            self.width += 1
+        else:
+            self.valid = False
+
+    def close(self, attrs, buf):
+        if attrs is self.cell:
+            if not self.rows:
+                self.headers.append(attrs if any(s.strip() for s in buf) else None)
+            self.cell = None
+        elif attrs is self.row:
+            if not self.width:
+                self.valid = False
+            if self.rows:
+                self.widest = max(self.widest, self.width)
+            self.rows += 1
+            self.row = None
+        elif attrs is self.group:
+            self.group = None
+
+
 class _Table:
     def __init__(self, attrs, counted, hidden=False):
         self.attrs = attrs
@@ -2349,6 +2401,8 @@ class _Auditor(HTMLParser):
         self.root_tag = None
         self._in_template = 0
         self._title_buf = []
+        self._challenge_component = None
+        self._challenge_text = None
         self._titles_in_order = []
         # svg: <title> DENTRO de <svg> es el nombre del svg (accname), no el
         # título del documento — se rastrea por profundidad de svg abiertos
@@ -2380,7 +2434,10 @@ class _Auditor(HTMLParser):
         self._icon_links = []
         self._ahf_deferred = []    # (tag, id) off-screen: decidir post-parse con los scripts completos
         self._language_owners = []
+        self._columns = None
+        self.unassigned_headers = []
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
+        self._unexpected_children = {}
         self._role_field_text = {}  # parser element identity -> visible content
         self._role_text_stack = []
         self._nav_ids = set()      # ids de <nav>: bloque repetido abatible por botón (3e12e1)
@@ -2526,7 +2583,7 @@ class _Auditor(HTMLParser):
         self.down_events = []       # onmousedown/ontouchstart/onpointerdown
         self.captchas = []          # detección 3.3.8 — SOLO en contexto de autenticación
         self.redundant_fields = []  # 3.3.7: token autocomplete repetido en un mismo form
-        self._form_auto_tokens = {}       # token autocomplete -> nº de campos en el form abierto
+        self._pending_autocomplete = []
         self._form_captchas = []    # candidatos del <form> abierto (3.3.8 aplica a auth)
         self._form_auth = False     # form actual: acción de login o input password
         self._required_pend = []    # (tag, attrs) required: decide post-parse con el label
@@ -2764,6 +2821,9 @@ class _Auditor(HTMLParser):
             if author and (tag in ('button', 'img', 'input', 'select', 'textarea')
                            or _explicit_role(attrs) in ('img', 'button', 'link')):
                 self._id_texts[key] = author
+            elif tag == 'input' and (attrs.get('type') or '').lower() in ('button', 'submit', 'reset'):
+                # Only button captions, never user-entered values or implicit defaults.
+                self._id_texts[key] = (attrs.get('value') or '').strip()
 
         # Resolve forward references once. Explicit and wrapping labels
         # contribute in document order, including multiple labels per field.
@@ -2925,6 +2985,11 @@ class _Auditor(HTMLParser):
         for _k, _v in attrs:
             if _k not in a:
                 a[_k] = _v
+        if not self._in_template and not self._challenge_component:
+            if tag in ('script', 'iframe') and a.get('src'):
+                self._challenge_component = _CHALLENGE_COMPONENT.search(a['src'])
+            if not self._challenge_component and a.get('id'):
+                self._challenge_component = _CHALLENGE_ID.match(a['id'])
         if not self._in_template and (tag in ('dl', 'dt', 'dd') or self._dl_stack):
             self._dl_start(tag, a)
         self.elements += 1
@@ -2999,6 +3064,16 @@ class _Auditor(HTMLParser):
         role = _explicit_role(a) or ''
         context = parent_context
         if not _hidden and tag != 'template':
+            # An explicit link/button directly under a list or tablist cannot
+            # supply its required item role. Leave reparenting to the DOM pass.
+            if role in ('link', 'button') and tag in ('span', 'div', 'a', 'button') and 0 < len(self._el_stack) <= 64:
+                parent_tag, parent, _, _ = self._el_stack[-1]
+                if (parent_tag in ('div', 'ul', 'ol') and _explicit_role(parent) in ('list', 'tablist')
+                        and not a.get('id') and 'aria-owns' not in parent
+                        and not any('aria-busy' in frame[1] or 'aria-owns' in frame[1]
+                                    or 'class' in frame[1] or 'slot' in frame[1] for frame in self._el_stack)
+                        and 'class' not in a and 'slot' not in a and 'aria-busy' not in a):
+                    self._unexpected_children.setdefault(id(parent), parent)
             if role in _ROLE_PARENTS:
                 self._role_ctx_pending.append((a, role, parent_context))
             effective_role = role or _implicit_context(tag, a)
@@ -3033,6 +3108,12 @@ class _Auditor(HTMLParser):
                 self._language_owners.append((tag, a))
             if first_id:
                 self._open_ids.append((a['id'], self._depth, _hidden))
+            if self._columns is not None:
+                if self._columns.valid:
+                    self._columns.start(tag, a, self._el_stack[-1][1], _hidden)
+            elif not _hidden and ((tag == 'table' and 'role' not in a) or
+                                  (tag == 'div' and (a.get('role') or '').strip().lower() in ('grid', 'table'))):
+                self._columns = _SimpleColumns(a, tag == 'table')
             self._el_stack.append((tag, a, [], context))
             if _hidden:
                 # marcos ocultos: su texto no sube a ningún candidato de
@@ -3261,9 +3342,6 @@ class _Auditor(HTMLParser):
             kind = (a.get('type') or 'text').lower()
             if kind == 'password':
                 self._form_auth = True   # 3.3.8: form con password = autenticación
-            token = (a.get('autocomplete') or '').strip().lower()
-            if token and token not in ('off', 'on') and kind not in ('hidden', 'submit', 'button', 'reset', 'image'):
-                self._form_auto_tokens[token] = self._form_auto_tokens.get(token, 0) + 1  # 3.3.7
             if kind == 'image':
                 self.inputs_image.append((a, _hidden))
             elif kind in ('submit', 'button', 'reset'):
@@ -3534,6 +3612,15 @@ class _Auditor(HTMLParser):
                     and _kind_f not in ('submit', 'button', 'reset', 'hidden',
                                         'image'):
                 self._required_pend.append((tag, a))
+            if (tag in ('input', 'textarea', 'select') and not _hidden
+                    and 'disabled' not in a and 'readonly' not in a
+                    and _kind_f not in ('hidden', 'submit', 'button', 'reset', 'image',
+                                        'radio', 'checkbox', 'file')):
+                tokens = (a.get('autocomplete') or '').lower().split()
+                if tokens and tokens[-1] in _REDUNDANT_TOKENS:
+                    owner = self._form_owners[-1] if self._form_owners else None
+                    if owner is not None or 'form' in a:
+                        self._pending_autocomplete.append((a, owner, ' '.join(tokens)))
             # 1.3.1: grupo de radios (mismo name, ≥2). El cierre es POST-parse:
             # hace falta fieldset O un grupo ARIA con nombre (H71 / ARIA17)
             if _kind_f == 'radio' and (a.get('name') or '').strip():
@@ -4018,6 +4105,17 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                columns = self._columns
+                if columns is not None:
+                    if _nframes != 1:
+                        columns.valid = False
+                    if _eattrs is columns.owner:
+                        if columns.valid and columns.widest:
+                            self.unassigned_headers.extend(
+                                h for h in columns.headers[columns.widest:] if h is not None)
+                        self._columns = None
+                    elif columns.valid:
+                        columns.close(_eattrs, _ebuf)
                 if _etag == 'picture':
                     self._picture_sources.pop(id(_eattrs), None)
                 if self._language_owners and self._language_owners[-1][1] is _eattrs:
@@ -4149,13 +4247,6 @@ class _Auditor(HTMLParser):
                 self.captchas.extend(self._form_captchas)
             self._form_captchas = []
             self._form_auth = False
-            # 3.3.7 entrada redundante: el mismo dato pedido dos veces en un
-            # mismo formulario sugiere re-petición en el proceso. Pregunta de
-            # revisión, jamás hallazgo: automation no conoce los pasos.
-            for token, num in self._form_auto_tokens.items():
-                if num >= 2 and token.split()[-1] in _REDUNDANT_TOKENS:
-                    self.redundant_fields.append(f'autocomplete="{token}" ×{num}')
-            self._form_auto_tokens = {}
         elif tag == 'nav':
             self._in_nav = max(0, self._in_nav - 1)
         elif tag == 'p':
@@ -4427,6 +4518,8 @@ class _Auditor(HTMLParser):
                 excerpt = ' '.join(data.split())[:self._review_remaining]
                 self._review_excerpt.append(excerpt)
                 self._review_remaining = max(0, self._review_remaining - len(excerpt) - 1)
+            if not self._challenge_text and not self._hidden_stack[-1][0] and not self._in_svg_title:
+                self._challenge_text = _CHALLENGE_TEXT.search(data)
             self._visible_text.append(data)  # prosa visible: ni JS, ni CSS, ni título
         if self._in_title:
             self._title_buf.append(data)
@@ -4563,20 +4656,48 @@ def audit_conditions_match(mode, previous, current):
     return previous == current and (mode != 'rendered' or rendered_conditions_recorded(current))
 
 
-def incomplete_measurement(report):
-    """Coverage gaps invalidate negative evidence, even in a child report.
+def unmeasured_report(report):
+    """Older challenge reports may carry a score without an error field."""
+    return (not isinstance(report, dict) or bool(report.get('error'))
+            or ('waf_blocked' in report and report['waf_blocked'] is not False)
+            or report.get('error_code') in ('browser_launch_blocked', 'waf_blocked')
+            or report.get('measurement_status') in ('unmeasured', 'untested', 'failed'))
 
-    Example limits alone are harmless when the full population was checked.
-    Accept older producers that only record the individual coverage rows.
-    """
-    frames = report.get('frame_coverage')
-    coverage = report.get('coverage')
+
+def _coverage_gap(row, examined):
+    """Allow flag-only legacy rows but reject invalid or inconsistent counters."""
+    if not isinstance(row, dict) or row.get('truncated'):
+        return True
+    for key in ('skipped', 'unavailable'):
+        count = row.get(key, 0)
+        if type(count) is not int or count != 0:
+            return True
+    if 'found' not in row and examined not in row:
+        return False
+    found = row.get('found')
+    checked = row.get(examined)
+    return type(found) is not int or type(checked) is not int or found < 0 or checked != found
+
+
+def incomplete_measurement(report):
+    """Coverage gaps invalidate negative evidence. Sampled examples do not."""
+    if unmeasured_report(report):
+        return True
+    children = report.get('reports')
+    if 'reports' in report and (not isinstance(children, list) or not children):
+        return True
+    if children and 'pages' in report:
+        if type(report['pages']) is not int or report['pages'] != len(children):
+            return True
+    coverage = report.get('coverage', [])
     errors = report.get('page_errors', [])
     return bool(report.get('truncated') or report.get('coverage_truncated')
+                or report.get('measurement_status', 'measured') not in ('measured', 'complete')
+                or report.get('measurement_gaps') or report.get('failed_pages_capped')
                 or report.get('budget_exhausted') or not isinstance(errors, list) or errors
-                or (isinstance(frames, dict) and (frames.get('skipped') or frames.get('unavailable')))
-                or (isinstance(coverage, list) and any(
-                    isinstance(row, dict) and row.get('truncated') for row in coverage)))
+                or ('frame_coverage' in report and _coverage_gap(report['frame_coverage'], 'scanned'))
+                or not isinstance(coverage, list)
+                or any(_coverage_gap(row, 'examined') for row in coverage))
 
 
 def completed_report_pages(report):
@@ -4727,6 +4848,7 @@ QUESTION_RULES = {
     'title_descriptive': ('2.4.2', 'c4a8a4'),  # HTML page title is descriptive
     'image_no_text': ('1.4.5', '0va7u6'),      # HTML images contain no text
 }
+MAX_REDUNDANT_QUESTIONS = 5
 MAX_HEADING_QUESTIONS = 50
 MAX_IMAGE_QUESTIONS = 50   # 0va7u6: una pregunta por imagen, con tope
 
@@ -4887,8 +5009,8 @@ def _oracle_questions(p, lang, name_sources):
                  {'accessible_name': name, 'level': level})
     # 3.3.7 entrada redundante: los datos medibles van en la pregunta; la
     # máquina no conoce los pasos del proceso, lo juzga quien revisa.
-    for rf in p.redundant_fields[:5]:
-        _ask(out, 'redundant_entry', 'form', rf, {'fields': rf})
+    for owner, rf in p.redundant_fields[:MAX_REDUNDANT_QUESTIONS]:
+        _ask(out, 'redundant_entry', p.element_path(owner) or 'form', rf, {'fields': rf})
     return out, omitted, max(0, heading_count - MAX_HEADING_QUESTIONS)
 
 
@@ -4933,7 +5055,7 @@ def _zoom_restrictions(viewport):
     return disabled, maximum
 
 
-def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *, review_context=False):
+def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *, review_context=False, _http_status=None):
     """Analiza una cadena HTML y devuelve el informe de hallazgos (es/en)."""
     if isinstance(html_text, str) and len(html_text) > MAX_HTML:
         return {'url': url, 'error': _t(lang, 'err_too_big').format(mb=MAX_HTML // 1000000)}
@@ -4951,12 +5073,30 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         # válida: el mensaje viaja por el catálogo (es/en), como todo lo visible
         return {'error': _t(lang, 'err_unparseable').format(e=str(e)[:120])}
 
-    # 1.3.1: grupos de radio (name compartido, ≥2) sin fieldset NI grupo ARIA
-    # con nombre (role=group/radiogroup + aria-label: la otra técnica de H71)
-    for radio, owner, fieldset, group in p._pending_choices:
-        if 'form' in radio:
-            target = p._first_targets.get(radio['form'])
-            owner = target[1] if target and target[0] == 'form' else None
+    blocked = _blocked_page(html_text, p, _http_status, url, lang)
+    if blocked:
+        return blocked
+
+    def form_owner(attrs, ancestor):
+        if 'form' not in attrs:
+            return ancestor
+        target = p._first_targets.get(attrs['form'])
+        return target[1] if target and target[0] == 'form' else None
+
+    # Resolve explicit associations after parsing, including forward references.
+    repeated = {}
+    for attrs, ancestor, token in p._pending_autocomplete:
+        owner = form_owner(attrs, ancestor)
+        if owner is not None:
+            key = (id(owner), token)
+            repeated[key] = (owner, repeated.get(key, (None, 0))[1] + 1)
+    for (_, token), (owner, count) in repeated.items():
+        if count > 1:
+            p.redundant_fields.append((owner, f'autocomplete="{token}" ×{count}'))
+
+    # 1.3.1: radio groups use the same owner resolution.
+    for radio, ancestor, fieldset, group in p._pending_choices:
+        owner = form_owner(radio, ancestor)
         key = (id(owner), radio['name'])
         p._radio_group[key] = p._radio_group.get(key, 0) + 1
         if fieldset:
@@ -5514,6 +5654,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                paths=p._finding_paths(p.select_auto_focus_input_elems))
     # contexto requerido por rol: se resuelve aquí porque el dueño por
     # aria-owns puede declararse después que el elemento que salva
+    if p._unexpected_children:
+        paths = p._finding_paths(p._unexpected_children.values())
+        add('medium', '1.3.1', 'aria_owned_invalid', n=len(p._unexpected_children),
+            paths=paths, det=', '.join(paths[:3]))
     role_contexts = {}
     orphans = 0
     for _a, _rv, context in p._role_ctx_pending:
@@ -5591,6 +5735,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     if p.tables and p.tables_with_th < p.tables:
         add('medium', '1.3.1', 'table_no_th', n=p.tables - p.tables_with_th,
             paths=p._finding_paths(p.tables_no_th_elems))
+    if p.unassigned_headers:
+        paths = p._finding_paths(p.unassigned_headers)
+        add('medium', '1.3.1', 'table_header_unassigned', n=len(p.unassigned_headers),
+            paths=paths, det=', '.join(paths[:3]))
     if p.tables_complex_unassoc_elems:
         _p_tcx = p._finding_paths(p.tables_complex_unassoc_elems)
         add_ej('low', '1.3.1', 'table_complex_no_assoc', _p_tcx,
@@ -5934,6 +6082,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     if review_context:
         res['review_excerpt'] = ' '.join(p._review_excerpt)
         res['review_context'] = {'language': p.lang or '', 'images': p._review_details}
+    if len(p.redundant_fields) > MAX_REDUNDANT_QUESTIONS:
+        res['redundant_questions_truncated'] = len(p.redundant_fields) - MAX_REDUNDANT_QUESTIONS
     if headings_cut:
         res['heading_questions_truncated'] = headings_cut
     if questions_cut:
@@ -6005,10 +6155,6 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                                       'links': _stmt_links}
     if not _stmt_links:
         res['accessibility_statement_note'] = _t(lang, 'statement_note')
-    _waf = _waf_check(html_text, None, lang)
-    if _waf:
-        res['waf_blocked'] = {'markers': _waf['markers'], 'http_status': None}
-        res['waf_blocked_note'] = _waf['note']
     return res
 
 
@@ -6189,7 +6335,7 @@ def audit_url(url, timeout=30, lang='en', standard=None, target=None):
     # verdad de navegación (4ª pasada): el informe lleva la URL FINAL (la
     # página que de verdad se miró), la PEDIDA y el estado HTTP
     final_url = _meta.get('final_url') or url
-    res = audit_html(html_text, final_url.split('#')[0], lang=lang,
+    res = audit_html(html_text, final_url.split('#')[0], lang=lang, _http_status=_meta.get('status'),
                      standard=standard, target=target)
     if final_url.split('#')[0] != url.split('#')[0]:
         res['requested_url'] = url
@@ -6199,43 +6345,42 @@ def audit_url(url, timeout=30, lang='en', standard=None, target=None):
             'the requested URL redirected: this report is for the FINAL page')
     if _meta.get('status'):
         res['http_status'] = _meta['status']
-    # página de bloqueo (WAF/anti-bot): si lo que se descargó no es la página
-    # real, la auditoría es de la pantalla del bloqueo. Declaración honesta,
-    # no hallazgo del sitio: el pase renderizado (sesión de navegador real)
-    # es la vía que sortea estos muros.
-    _waf = _waf_check(html_text, _meta.get('status'), lang)
-    if _waf:
-        res['waf_blocked'] = {'markers': _waf['markers'],
-                              'http_status': _waf['http_status']}
-        res['waf_blocked_note'] = _waf['note']
     return res
 
 
-def _waf_check(html_text, status, lang):
-    """Declaración honesta de pantalla de bloqueo, o None. No es un hallazgo
-    del sitio: si lo descargado es el muro del anti-bot, la auditoría puntúa
-    la pantalla del muro y hay que decirlo."""
-    markers = sorted({m.group(0).lower() for m in _WAF_RX.finditer(html_text)})
-    occurrences = len(_WAF_RX.findall(html_text))
-    page_title = html_text[:2000].lower()
-    title_challenge = ('just a moment' in page_title
-                       or 'attention required' in page_title
-                       or 'are you a robot' in page_title
-                       or "making sure you're not a bot" in page_title)
-    # block pages REPEAT their markers; an article mentioning «access denied»
-    # once is not a wall
-    if ((status in (403, 406, 429, 503) and markers)
-            or occurrences >= 3
-            or (title_challenge and markers)):
-        return {'markers': markers[:5], 'http_status': status,
-                'note': _t(lang, 'waf_blocked_note')}
-    return None
+_CHALLENGE_TITLE = re.compile(
+    r"^(just a moment|attention required|are you a robot|making sure you're not a bot|access denied)"
+    r"(?:[.?!… ]*|[ ]*[|–-].*)$", re.I)
+_CHALLENGE_TEXT = re.compile(
+    r'verifying you are human|checking your browser|enable javascript and cookies', re.I)
+_CHALLENGE_COMPONENT = re.compile(
+    r'/cdn-cgi/challenge-platform/|errors\.edgesuite\.net', re.I)
+_CHALLENGE_ID = re.compile(r'cf-chl-|px-captcha$', re.I)
 
-_WAF_RX = re.compile(
-    r'errors\.edgesuite\.net|just a moment|attention required|access denied'
-    r'|verifying you are human|checking your browser|anubis|cf-chl'
-    r'|challenge-platform|px-captcha|are you a robot|ddos protection'
-    r'|enable javascript and cookies', re.I)
+
+def _blocked_page(html_text, parser, status, url, lang):
+    """Require corroboration. A title, repeated words or an HTTP code alone are insufficient."""
+    component = parser._challenge_component
+    challenge = parser._challenge_text
+    if not (component or challenge):
+        return None
+    title = parser._titles_in_order[0] if parser._titles_in_order else ''
+    heading = _CHALLENGE_TITLE.fullmatch(' '.join(title.split()))
+    denied = status in (403, 406, 429, 503)
+    if not ((heading and (component or challenge)) or
+            (component and (denied or challenge)) or (denied and challenge)):
+        return None
+    import hashlib
+    markers = [m.group(0).lower() for m in (component, challenge) if m]
+    if heading:
+        markers.append(heading.group(1).lower())
+    markers.sort()
+    note = _t(lang, 'waf_blocked_note')
+    return {'mode': 'static', 'url': url, 'engine': 'achander', 'engine_version': _ENGINE_VERSION,
+            'source_sha256': hashlib.sha256(html_text.encode('utf-8', 'replace')).hexdigest(),
+            'measurement_status': 'unmeasured', 'error_code': 'waf_blocked', 'error': note,
+            'waf_blocked': {'markers': markers, 'http_status': status}, 'waf_blocked_note': note}
+
 
 _LOC = re.compile(r'<loc>\s*([^<\s]+)\s*</loc>', re.I)
 _SITEMAP_MAX = 200
@@ -6457,7 +6602,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
     p0, p0_err = _parse_page(html_text, entry_final)
     if p0_err:
         return p0_err
-    initial = audit_html(html_text, entry_final, lang=lang)
+    initial = audit_html(html_text, entry_final, lang=lang, _http_status=_m0.get('status'))
     if initial.get('error'):
         return dict(initial, url=entry_final)
     reports = [initial]
@@ -6507,7 +6652,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
         if pg_err is not None:
             page_errors.append(pg_err)
             continue
-        report = audit_html(html_pg, next_final, lang=lang)
+        report = audit_html(html_pg, next_final, lang=lang, _http_status=_m.get('status'))
         if report.get('error'):
             page_errors.append(dict(report, url=next_final))
             continue

@@ -76,7 +76,7 @@ r = audit_dom_url(_fx(BASE % (
         '<label>Idioma <select name="lang">'
         '<option value="es"><img src="es.png" alt="Español"> Español</option>'
         '<option value="en"><img src="en.png"></option>'
-        '</select></label>')), timeout=30)
+        '</select></label>')), timeout=30, browser='chromium')
 hits = [h for h in r['findings'] if h['signal'] == 'base_select_unnamed']
 assert hits, [h['signal'] for h in r['findings']]
 assert hits[0]['criterion'].startswith('4.1.2'), hits[0]['criterion']
@@ -84,7 +84,7 @@ assert hits[0]['criterion'].startswith('4.1.2'), hits[0]['criterion']
 # select clásico: la señal no aplica (appearance normal)
 r = audit_dom_url(_fx(BASE % ('',
         '<label>Idioma <select name="lang"><option value="en">'
-        '<img src="en.png"></option></select></label>')), timeout=30)
+        '<img src="en.png"></option></select></label>')), timeout=30, browser='chromium')
 assert not [h for h in r['findings'] if h['signal'] == 'base_select_unnamed'], 'FP select'
 
 # ── hidden_tab_stop (pase de teclado real) ─────────────────────────────────
@@ -138,7 +138,7 @@ from a11y_toolkit.a11ytrace import trace  # noqa: E402
 t = trace(_fx(BASE % ('', '''
 <button id="save" onclick="document.getElementById('host').ariaNotify(
     'Guardado con ariaNotify')">Guardar</button>
-<div id="host"></div>''')), script=[{'kind': 'click', 'selector': '#save'}])
+<div id="host"></div>''')), browser='chromium', script=[{'kind': 'click', 'selector': '#save'}])
 assert 'error' not in t, t.get('error')
 anns = [a for s in t['steps'] for a in s['announcements'] if a.get('role') == 'ariaNotify']
 assert anns and 'Guardado con ariaNotify' in anns[0]['text'], t['steps'][-1]['announcements']

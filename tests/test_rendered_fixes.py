@@ -136,8 +136,10 @@ class _Handler(BaseHTTPRequestHandler):
             body, kind = FRAMES_SUB[int(self.path[2:-5])].encode('utf-8'), 'text/html; charset=utf-8'
         else:
             self.send_response(404)
-            self.send_header('Content-Length', '0')
+            self.send_header('Content-Type', 'text/html')
+            self.send_header('Content-Length', '7')
             self.end_headers()
+            self.wfile.write(b'Missing')
             return
         self.send_response(200)
         self.send_header('Content-Type', kind)

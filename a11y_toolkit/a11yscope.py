@@ -74,7 +74,7 @@ def collect_features(reports):
         seen = True
         for k in feats:
             v = block.get(k)
-            if isinstance(v, int) and v > 0:
+            if type(v) is int and v > 0:
                 feats[k] += v
     return feats, seen, missing
 
@@ -118,12 +118,12 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         targets = [x for x in targets if x in ('web', 'documents', 'software')] or [target]
     else:
         targets = [target]
-    from .a11yaudit import incomplete_measurement
+    from .a11yaudit import incomplete_measurement, unmeasured_report
     reports = list(reports)
     gaps = {'failed': 0, 'partial': 0, 'expected': 0, 'measured': 0}
 
     def inventory(rep):
-        if not isinstance(rep, dict) or rep.get('error'):
+        if unmeasured_report(rep):
             gaps['expected'] += 1
             gaps['failed'] += 1
             return
@@ -139,7 +139,10 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         omitted = rep.get('omitted_candidates')
         if isinstance(omitted, dict) and omitted and set(omitted) <= {'label_in_name', 'aria_name_prohibited'}:
             check.pop('coverage_truncated', None)
-        partial = incomplete_measurement(check) or bool(rep.get('failed_pages_capped'))
+        partial = incomplete_measurement(check)
+        features = rep.get('features')
+        if isinstance(features, dict) and any(type(v) is not int or v < 0 for v in features.values()):
+            partial = True
         if 'reports' in rep and not isinstance(subs, list):
             partial = True
         if isinstance(subs, list) and subs:
@@ -168,14 +171,14 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     # error jamás aportan evidencia
     flat = []
     for rep in reports:
-        if rep.get('error'):
+        if unmeasured_report(rep):
             continue
         subs = rep.get('reports')
         if isinstance(rep.get('findings'), list) and rep['findings']:
             flat.append(rep)
         elif isinstance(subs, list) and subs:
             flat.extend(s for s in subs
-                        if isinstance(s, dict) and not s.get('error'))
+                        if not unmeasured_report(s))
         else:
             flat.append(rep)
     reports = flat

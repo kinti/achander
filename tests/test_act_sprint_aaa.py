@@ -203,14 +203,14 @@ rep = audit('aaa_mezcla',
             '<p id="tres" style="color:#aaa">tres</p><p id="cuatro" style="color:#333">cuatro</p>'
             '<p id="alfa" style="color:rgba(0,0,0,.6)">alfa</p>'
             '<div style="background:#fff"><p id="opacidad" style="color:#000;opacity:.6">opacidad</p></div>'
-            '<button type="button" id="activo" style="color:#6a6a6a">activo</button>'
-            '<button type="button" id="apagado" disabled style="color:#6a6a6a">apagado</button>'
+            '<button type="button" id="activo" style="appearance:none;background:#efefef;color:#6a6a6a">activo</button>'
+            '<button type="button" id="apagado" disabled style="appearance:none;background:#efefef;color:#6a6a6a">apagado</button>'
             '<p id="oculto" style="color:#666;display:none">oculto</p>'
             '<p id="ninguno" style="color:#666" aria-hidden="true">para nadie</p>')
 assert len(aaa(rep)) == 1 and contrastes(rep) == ['contrast_fail'], (rep['aaa'], rep['findings'])
 _h = aaa(rep)[0]
 # grupos: uno (5,41), dos (5,74), alfa y opacidad (negro al 60 %: mismo par, un grupo),
-# y el botón activo (4,7 sobre el gris del navegador); tres (2,32) queda en contrast_fail
+# y el botón activo (4,7 sobre un gris explícito común a los tres navegadores); tres (2,32) queda en contrast_fail
 assert _h['count'] == 4, _h
 assert [e.split(' (e.g. ')[1][:-1] for e in _h['examples']] == ['#uno', '#dos', '#alfa', '#activo'], _h
 assert [e.split(' → ')[1].split(' (e.g.')[0] for e in _h['examples']] == ['5.41:1', '5.74:1', '5.74:1', '4.7:1'], _h

@@ -150,13 +150,18 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
                 'failed': side, 'error': failed['error'],
                 'note': _ERROR_MSG[lang]['note'], 'lang': lang}
 
+    by_side = {}
+    for side, report in (('old', old), ('new', new)):
+        try:
+            name = path or '(file)'
+            by_side[side] = _page_index([dict(report, url=name)])[name]['findings']
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            return {'decision': 'error', 'path': path, 'blocked': [], 'warnings': [],
+                    'failed': side, 'error': str(exc), 'note': _ERROR_MSG[lang]['note'], 'lang': lang}
+
     before = _counts(old.get('findings', []))
     after = _counts(new.get('findings', []))
-
-    def entries(report):
-        return _page_index([dict(report, url=path or '(file)')])[path or '(file)']['findings']
-
-    prior, current = entries(old), entries(new)
+    prior, current = by_side['old'], by_side['new']
     blocked, warnings = [], []
     for h in new.get('findings', []):
         key = (normalize_signal(h.get('signal', '')),

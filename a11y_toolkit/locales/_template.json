@@ -6,6 +6,8 @@
   "plural": "CLDR rule over n; True → 'one', False → 'other'; English/Spanish: 'n == 1'"
  },
  "audit": {
+  "aria_owned_invalid": "",
+  "aria_owned_invalid_rem": "",
   "accesskey_dup": "",
   "accesskey_dup_rem": "",
   "aria_hidden_focusable": "",
@@ -134,6 +136,8 @@
   "sensory_text_rem": "",
   "tabindex_pos": "",
   "tabindex_pos_rem": "",
+  "table_header_unassigned": "",
+  "table_header_unassigned_rem": "",
   "table_no_th": "",
   "table_no_th_rem": "",
   "text_spacing_clip": "",

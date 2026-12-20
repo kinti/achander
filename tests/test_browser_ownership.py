@@ -24,6 +24,13 @@ class BrowserOwnership(unittest.TestCase):
                     launch(driver)
         self.assertEqual(driver.mock_calls, [])
 
+    def test_host_denial_precedes_optional_driver_import(self):
+        with patch.dict(sys.modules, {'playwright.sync_api': None}), \
+                patch.dict(os.environ, A11Y_BROWSER_LAUNCH='1'), \
+                patch.object(dom, '_mac_registration_denied', return_value=True):
+            with self.assertRaisesRegex(dom.BrowserLaunchBlocked, 'mach-register'):
+                dom._start_browser(None)
+
     def test_operator_can_disable_launch(self):
         driver = Mock()
         with patch.dict(os.environ, A11Y_BROWSER_LAUNCH='0'):
@@ -33,12 +40,25 @@ class BrowserOwnership(unittest.TestCase):
         self.assertEqual(driver.mock_calls, [])
 
     def test_fatal_denial_stops_fallback(self):
-        blocked = Mock(side_effect=RuntimeError('MachPortRendezvousServer: Permission denied'))
-        other = Mock()
-        with patch.object(dom, '_CHAIN', [('chromium', blocked), ('firefox', other)]):
-            with self.assertRaises(dom.BrowserLaunchBlocked):
-                dom._detect_browser(object())
-        other.assert_not_called()
+        for reason in ('Permission denied', 'Operation not permitted'):
+            blocked = Mock(side_effect=RuntimeError('MachPortRendezvousServer: ' + reason))
+            other = Mock()
+            with patch.object(dom, '_CHAIN', [('chromium', blocked), ('firefox', other)]):
+                with self.assertRaises(dom.BrowserLaunchBlocked):
+                    dom._detect_browser(object())
+            other.assert_not_called()
+
+    def test_live_tab_regression(self):
+        # Observed in the browser fixture. Two reverse stops before Escape,
+        # then a new stop outside the cycle. No proof of a persistent trap.
+        page = Mock()
+        page.evaluate.side_effect = [1, 1, 6]
+        self.assertIs(dom._keyboard_exit(page, [1], 2, 'Shift+Tab', 2), False)
+        self.assertIsNone(dom._keyboard_exit(page, [1], 5, 'Tab', 1))
+        white = (240, 40, bytes([255]) * 240 * 40 * 3)
+        sample = dom._sample_clips(white, white, dom.parse_color('rgba(0,0,0,.5)'))
+        self.assertEqual(sample['method'], 'region')
+        self.assertEqual(sample['sampled_pixels'], 600)
 
     def test_drift_channels_require_explicit_request(self):
         stable = Mock(side_effect=RuntimeError('missing'))
@@ -125,6 +145,30 @@ class BrowserOwnership(unittest.TestCase):
             self.assertEqual(dom._detect_browser(driver, 'firefox'), (driver, 'webkit'))
         self.assertEqual(calls, ['firefox', 'chromium', 'webkit'])
 
+    def test_required_browser_never_falls_back(self):
+        driver = Mock()
+        driver.firefox.launch.side_effect = RuntimeError('missing firefox')
+        with patch.object(dom, 'check_browser_launch'):
+            with self.assertRaisesRegex(RuntimeError, 'missing firefox'):
+                dom._detect_browser(driver, required='firefox')
+            driver.chromium.launch.assert_not_called()
+            driver.webkit.launch.assert_not_called()
+            with self.assertRaises(ValueError):
+                dom._detect_browser(driver, required='auto')
+
+    def test_auto_replaces_explicit_browser_in_strict_lane(self):
+        driver, browser, other_driver, other = Mock(), Mock(), Mock(), Mock()
+        pool = dict.fromkeys(dom._POOL)
+        with patch.object(dom, '_POOL', pool), patch.dict(os.environ, A11Y_BROWSER_POOL='1',
+                A11Y_REQUIRED_BROWSER='webkit'), patch.object(dom, '_start_browser', side_effect=[
+                    (driver, browser, 'chromium'), (other_driver, other, 'webkit')]):
+            self.assertIs(dom._get_browser(preferred='chromium'), browser)
+            self.assertIs(dom._get_browser(preferred='auto'), other)
+            self.assertIs(dom._get_browser(), other)
+            browser.close.assert_called_once_with()
+            dom._close_pool()
+
+    @patch.dict(os.environ, A11Y_REQUIRED_BROWSER='')
     def test_fallback_lives_until_switch_or_shutdown(self):
         driver, browser, other_driver, other = Mock(), Mock(), Mock(), Mock()
         pool = dict.fromkeys(dom._POOL)

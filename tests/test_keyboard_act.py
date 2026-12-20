@@ -16,11 +16,15 @@ except ImportError:
     sys.exit(0)
 
 with sync_playwright() as pw:
-    if not Path(pw.chromium.executable_path).exists():
+    import os
+    engine = os.environ.get('A11Y_REQUIRED_BROWSER', 'chromium')
+    if not Path(getattr(pw, engine).executable_path).exists():
+        if 'A11Y_REQUIRED_BROWSER' in os.environ:
+            raise RuntimeError(f'Missing required browser: {engine}')
         print('Keyboard tests skipped without Chromium')
         sys.exit(0)
     from a11y_toolkit.a11ydom import _guarded_launch
-    browser = _guarded_launch(pw.chromium)
+    browser = _guarded_launch(getattr(pw, engine))
     try:
         page = browser.new_page()
         page.set_content('<button>Available but skipped by the browser</button>')
@@ -45,8 +49,8 @@ def walk(html, steps=8, lang='en'):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'page.html'
             path.write_text('<!doctype html><title>Booking</title><body>' + html, encoding='utf-8')
-            ultimo = audit_keyboard(path.as_uri(), max_steps=steps, lang=lang, browser='chromium')
-        assert ultimo['browser'] == 'chromium', ultimo
+            ultimo = audit_keyboard(path.as_uri(), max_steps=steps, lang=lang, browser=engine)
+        assert ultimo['browser'] == engine, ultimo
         if ultimo['findings'] or not ultimo.get('act_skipped'):
             return ultimo
     return ultimo

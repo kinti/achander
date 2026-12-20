@@ -205,7 +205,7 @@ r = senales(audit('foco_neg',
                   # el careto de un campo sin anillo
                   '<input id="campo" aria-label="nombre">',
                   '<style>.sin:focus{outline:none}#fondo:focus{background:#ffd700}'
-                  '#sombra:focus{outline:none;box-shadow:0 0 0 3px teal}'
+                  '#sombra{appearance:none}#sombra:focus{outline:none;box-shadow:0 0 0 3px teal}'
                   '#subrayado:focus{text-decoration:underline wavy}'
                   '#visible:focus-visible{outline:3px solid fuchsia}</style>'))
 assert not r, r

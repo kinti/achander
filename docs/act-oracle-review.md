@@ -1,4 +1,15 @@
-# Assisted ACT review of 35 cases
+# ACT assisted review — 37/37 approved rules complete
+
+On the pinned W3C ACT corpus, the [automatic run](act-report-summary.md)
+classified **34 of 37 approved rules** as complete. With assisted review,
+all **37 of 37 approved rules** were complete under the W3C consistency
+algorithm for the cases tested.
+
+The agent reviewed **35 test cases**. Of these, 25 belonged to the three
+remaining approved rules and 10 to one proposed rule. The proposed rule
+does not count toward the 37 approved rules. The review was not blind.
+
+## How the review was conducted
 
 An agent with vision reviewed the 23 cases recorded as `cantTell` in the
 v5.38.0 automatic run on the W3C corpus at

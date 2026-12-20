@@ -6,6 +6,8 @@
   "plural": "n == 1"
  },
  "audit": {
+  "aria_owned_invalid": "Contenedores con roles de hijos inesperados ({n}). Revisa la estructura expuesta. {det}",
+  "aria_owned_invalid_rem": "Usa los roles de hijos que requiere el contenedor. Revisa los envoltorios, los grupos anidados y las referencias de aria-owns.",
   "accesskey_dup": "{n} teclas accesskey duplicadas: {example}.",
   "accesskey_dup_rem": "Accesskey repetidas disparan el control equivocado y chocan con atajos del navegador; elimínalas o hazlas únicas.",
   "aria_hidden_focusable": {
@@ -86,7 +88,7 @@
   },
   "empty_heading_rem": "Elimina los encabezados vacíos o dales texto: aparecen como huecos en el índice del lector.",
   "fetch_error": "no se pudo descargar: {e}",
-  "waf_blocked_note": "Lo descargado parece una pantalla de bloqueo (anti-bot/WAF), no la página real: la auditoría puntúa la pantalla del muro. Vuelve a medir con el pase renderizado (sesión de navegador real) o desde un navegador humano.",
+  "waf_blocked_note": "Posible bloqueo antibots o WAF. La página solicitada quedó sin medir. Comprueba la respuesta antes de repetir la auditoría.",
   "field_label": {
    "one": "1 campo de formulario sin <label> asociado ni nombre accesible.",
    "other": "{n} campos de formulario sin <label> asociado ni nombre accesible."
@@ -173,7 +175,7 @@
   "meta_refresh_long_rem": "Recarga solo cuando lo pida la persona usuaria. Si la espera tiene que ser tan larga, avisa de cuándo se refrescará la página y ofrece una forma de aplazarlo.",
   "motion_actuation": "{n} manejadores de deviceorientation/devicemotion sin alternativa de UI: {example}. Revisar (2.5.4).",
   "motion_actuation_rem": "Lo que se activa moviendo el dispositivo debe poder activarse también con UI (botón) y desactivarse (2.5.4).",
-  "motion_moving": "{n} contenidos en movimiento/bucle sin control de pausa visible: {example}. Revisar (2.2.2).",
+  "motion_moving": "{n} elementos en movimiento o en bucle: {example}. Comprueba la duración y si se pueden pausar, detener u ocultar (2.2.2).",
   "motion_moving_rem": "Contenido que se mueve/parpadea >5 s necesita un mecanismo de pausa/parada (2.2.2): <marquee> no tiene ninguno; las animaciones en bucle, tampoco por defecto.",
   "multi_h1": {
    "one": "1 <h1> en la página es lo correcto; más de uno no se recomienda.",
@@ -247,6 +249,8 @@
   "sensory_text_rem": "No instruyas por posición/forma/color solos («el botón de la derecha»): nombra las cosas (1.3.3).",
   "tabindex_pos": "{n} elementos con tabindex positivo (modifica el orden natural).",
   "tabindex_pos_rem": "Usa tabindex=\"0\" o elimina el atributo: el orden de tabulación debe seguir al DOM.",
+  "table_header_unassigned": "Cabeceras de columna que exceden la fila de datos más ancha del HTML ({n}). {det}",
+  "table_header_unassigned_rem": "Comprueba que cada cabecera se corresponda con sus datos. Añade las celdas que falten o elimina las cabeceras sobrantes.",
   "table_no_th": {
    "one": "1 <table> sin celdas <th>.",
    "other": "{n} <table> sin celdas <th>."
@@ -1011,6 +1015,7 @@
   "expect_reason_no_data": "este paso no tiene datos de anuncios"
  },
  "oraclerec": {
+  "unmeasured_report": "No se pueden sellar respuestas de una página sin medir. Audita primero la página solicitada.",
   "bad_format": "No es un registro a11y-oracle/1: la verificación se niega a juzgarlo.",
   "no_questions": "El informe no trae preguntas. Repite la auditoría estática (a11y_audit_url) para obtenerlas; la auditoría renderizada todavía no pregunta.",
   "note": "Evidencia semiautomática, nunca un veredicto: el motor preguntó y alguien respondió con una observación. passed y failed solo existen para respuestas que citan un question_id del informe y traen una observación propia; todo lo demás es cantTell. El registro nunca entra en la nota y con él nadie firma la conformidad.",

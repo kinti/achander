@@ -206,7 +206,7 @@ t = trace(_fx(RBASE % ('', '''
   document.getElementById('sr').textContent = 'Guardado';
 ">Guardar</button>
 <div id="host"></div><div role="status" aria-live="polite" id="sr"></div>''')),
-    script=[{'kind': 'click', 'selector': '#save'}])
+    browser='chromium', script=[{'kind': 'click', 'selector': '#save'}])
 assert 'error' not in t, t.get('error')
 assert t.get('duplicate_announcements'), 'esperaba el dato de duplicados'
 assert t['duplicate_announcements'][0]['step'] == 1
@@ -217,7 +217,7 @@ t2 = trace(_fx(RBASE % ('', '''
   document.getElementById('sr2').textContent = 'Otra cosa distinta';
 ">Guardar</button>
 <div id="host2"></div><div role="status" aria-live="polite" id="sr2"></div>''')),
-    script=[{'kind': 'click', 'selector': '#save2'}])
+    browser='chromium', script=[{'kind': 'click', 'selector': '#save2'}])
 assert not t2.get('duplicate_announcements'), 'FP duplicados'
 print('7. duplicate_announcements ✓')
 

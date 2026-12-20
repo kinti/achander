@@ -54,7 +54,7 @@ a:focus{outline:none}.chico{padding:1px 2px}</style></head>
 <p style="color:#333;background:#fff">Este está bien 12.6</p>
 <button class="mini">X</button>
 <a href="#s" class="chico" style="display:inline-block">ir</a>
-<img src="x.png"><input type="text" name="sinlabel">
+<img width="24" height="24" src="x.png"><input type="text" name="sinlabel">
 <button aria-hidden="true" tabindex="-1">honeypot-btn</button>
 <div aria-hidden="true" class="robots"><label>robots only <input type="text" tabindex="-1"></label></div>
 <a href="#s" style="position:absolute;width:1px;height:1px;overflow:hidden">skip oculto</a>
@@ -64,14 +64,14 @@ a:focus{outline:none}.chico{padding:1px 2px}</style></head>
 </main></body></html>'''
 
 HIJO = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Hijo</title></head>
-<body><img src="y.png"></body></html>'''
+<body><img width="24" height="24" src="y.png"></body></html>'''
 with open(os.path.join('/tmp', 'dom_fixture_hijo.html'), 'w', encoding='utf-8') as f:
     f.write(HIJO)
 SHADOW_JS = '''<script>
 customElements.define('mi-tarjeta', class extends HTMLElement {
   connectedCallback() {
     const r = this.attachShadow({mode: 'open'});
-    r.innerHTML = '<img src="dentro.png"><button></button>' +
+    r.innerHTML = '<img width="24" height="24" src="dentro.png"><button></button>' +
       '<p style="color:#999;background:#fff">Contraste del shadow DOM</p>';
   }
 });
@@ -386,9 +386,9 @@ print('5ª RM: parcial declarado, mixta infinita+finita cuenta, still_running no
 
 _FRASE = 'texto justo que desborda espaciado'
 FIX_SP = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>sp</title>
-<style>.caja{{height:2.6em;overflow:hidden;width:260px}}
-.cclip{{height:2.6em;overflow:clip;width:260px}}
-.ya{{height:0.7em;overflow:hidden;width:260px}}</style></head><body><main><h1>sp</h1>
+<style>p{{margin:0;font:16px/20px monospace}}.caja{{height:2.6em;overflow:hidden;width:355px}}
+.cclip{{height:2.6em;overflow:clip;width:355px}}
+.ya{{height:0.7em;overflow:hidden;width:355px}}</style></head><body><main><h1>sp</h1>
 <div class="caja"><p id="nuevo">{_FRASE}</p></div>
 <div class="ya"><p id="viejo">{_FRASE}</p></div>
 <div class="cclip"><p id="clip">{_FRASE}</p></div>
@@ -454,7 +454,7 @@ with tempfile.TemporaryDirectory() as _d2:
     _img = _P(_d2) / 'prov.html'
     _img.write_text('''<!doctype html><html lang="en"><title>P</title>
 <body><main><h1>P</h1>
-<img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">
+<img width="24" height="24" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">
 </main></body></html>''', encoding='utf-8')
     _rc = audit_dom_url(_img.as_uri(), lang='en', browser='chromium')
     assert _rc['engine'] == 'achander' and _rc['engine_version'] == _pkg.__version__, (
