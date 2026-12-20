@@ -91,7 +91,6 @@ un archivo HTML local. Usa `--lang es` para recibir el informe en español.
 achander audit --url https://example.com
 ```
 
-En 5.80.1, busca en el informe un encabezado principal tardío (`h1_not_first`), contenido en movimiento (`motion_moving`, gravedad media) y una pregunta de revisión si un formulario repite un valor de autocompletado (3.3.7). Si detecta una barrera antibots, el motor devuelve `waf_blocked` sin puntuarla.
 
 Si Python devuelve un error de verificación del certificado TLS, revisa la
 cadena de certificados del sitio y el almacén que usa ese intérprete. Con
@@ -142,8 +141,6 @@ La publicación en npm usa OIDC de GitHub. La ficha oficial de MCP se
 registra cuando PyPI y npm sirven esa versión. [Publicación de versiones](docs/ARCHITECTURE.md#release-workflow)
 
 
-Una vez conectado, pide al agente que llame a `a11y_contrast_pair` con
-`#767676` sobre `#ffffff`. La relación de contraste esperada es **4,54:1**.
 
 ### Activa las comprobaciones con navegador
 
@@ -376,6 +373,8 @@ como referencia.
 achander budget --init --audit audit.json > budget.json
 ```
 
+En desarrollo, CI rechaza páginas sin medir, recuentos de cobertura incoherentes e informes antiguos de bloqueo antibots. Los presupuestos por instancia exigen una fila por señal activa y página, con su número de apariciones. Un error de entrada devuelve el código 1 y no confirma una corrección.
+
 Después de un cambio, audita de nuevo el **mismo** archivo y compara el
 resultado con el presupuesto guardado.
 
@@ -571,7 +570,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Sync con las specs ARIA](corpus/aria/README.md) | Las tablas ARIA del motor van pineadas contra el `roleInfo.js` y `html-aria` oficiales a commits exactos; un workflow semanal se pone rojo cuando las fuentes del W3C se mueven. Las divergencias medidas son excepciones documentadas (2 roles del borrador 1.3 aceptados, 3 atributos exigidos a propósito). |
 | [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta exige un único resultado automático para cada uno de los 781 pares regla-caso. Rechaza falsos positivos en 779 pares (dos excepciones documentadas dependen de la maquetación) y protege 237 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
 | [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
-| [Siete perfiles de motor en local](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 ejemplos conocidos con evidencia por regla. Los pases estático y renderizado combinados señalaron el criterio en 62 de 105 fallos esperados y en 4 de 104 controles. |
+| [Siete perfiles de motor en local](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 ejemplos conocidos con evidencia por regla. El análisis en navegador señaló el criterio en 44 de 105 fallos esperados y en 1 de 104 controles. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
 La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
@@ -644,49 +643,6 @@ La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.
 [Comprobación con lectores de pantalla](docs/sr-crosscheck.md)
 
-
-</details>
-
-## Achander frente a otros motores de auditoría de accesibilidad
-
-<details>
-<summary>Comparativa histórica · Achander 5.64.0+dev · 12 dic 2026</summary>
-
-Siete motores contados sobre el mismo panel fijado: 105 fallos esperados y
-104 controles (53 conformes, 51 no aplicables) del corpus ACT del W3C, un
-par regla/ejemplo por fila. Datos conocidos, contados el 12-12-2026 con
-cada motor en la versión indicada; la metodología completa, las exclusiones
-y los perfiles están en el [registro de validación](docs/VALIDATION.md) y
-en [PRECISION §23](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions).
-
-| Motor | Hallazgos explícitos sobre 105 fallos | Hallazgos explícitos sobre 104 controles |
-|---|---:|---:|
-| **Achander 5.64.0+dev** (unión de estático y renderizado) | **62** | **4** |
-| AccessLint core 0.21.0 | 56 | 7 |
-| QualWeb ACT rules 0.8.6 | 56 | 2 |
-| Alfa rules 0.121.0 | 54 | 2 |
-| axe-core 4.14.1 | 51 | 2 |
-| IBM accessibility-checker-engine 4.0.35 | 44 | 8 |
-| HTML_CodeSniffer 2.5.1 | 17 | 9 |
-
-Léelo con honestidad, en ambos sentidos:
-
-- Una coincidencia es **a nivel de criterio**: una señal del motor sobre el
-  criterio seleccionado, que puede apuntar a otro elemento u otro problema.
-  No es acuerdo a nivel de elemento. Sobre las 93 suites públicas de
-  axe-core, re-medidas con un evaluador de elemento exacto, Achander coloca
-  un hallazgo en el mismo elemento en 463 de 731 fallos esperados (63,3 %). Cambian tanto la muestra como la unidad de medida (JSON en
-  [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
-- Las categorías de revisión y las comprobaciones activas varían por perfil;
-  Achander cuenta alto y medio como explícito, bajo como solo revisión.
-- **37 de los 105 fallos no tienen coincidencia explícita en ninguno de los
-  siete motores.** La automatización deja huecos reales; el panel existe
-  para estudiarlos.
-- En el subconjunto aprobado (50 fallos, 44 controles): Achander señala 42
-  fallos y 1 control, Alfa 42 y 1, AccessLint 43 y 2.
-Achander no certifica la conformidad. El
-[protocolo de evaluación reservada](docs/VALIDATION.md) existe para que una
-adjudicación ciega independiente nos mida a todos en los mismos términos.
 
 </details>
 

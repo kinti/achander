@@ -38,18 +38,17 @@ On white, **#999999** gives **2.85:1**. Achander suggests **#767676**. The secon
 <img src="docs/contrast-example.svg" width="600" alt="">
 
 <details>
-<summary>Watch the audit and recheck (GIF)</summary>
+<details>
+<summary>Watch it work: audit, fix and regression guard (GIFs)</summary>
 
 ![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
 
-</details>
-
-<details>
-<summary>Watch the regression check (GIF)</summary>
 
 ![Two new findings block a save. After both fixes, the file can be saved.](docs/gate-demo.gif)
 
+
 </details>
+
 
 The same engine ships **38 MCP tools, 5 prompts and a skill** for coding
 agents, and runs anywhere MCP runs: Claude Code, Cursor, Codex CLI,
@@ -90,7 +89,9 @@ Then audit a public page or pass `--file page.html` to audit local HTML.
 achander audit --url https://example.com
 ```
 
-In 5.80.1, check the report for a late first-level heading (`h1_not_first`), moving content (`motion_moving`, medium) and a review question when a form repeats an autocomplete token (3.3.7). A detected anti-bot page returns `waf_blocked` instead of a score.
+
+<details>
+<summary>TLS troubleshooting, standards profiles and migration notes</summary>
 
 If Python reports a TLS certificate verification error, check the site's
 certificate chain and the trust store used by that interpreter. With `uvx`,
@@ -113,6 +114,9 @@ achander audit --url https://example.com --standard rgaa
 Already using a11y-toolkit? Your installations, MCP configurations and
 `a11ytoolkit` scripts keep working. `achander` is included when you upgrade.
 [Migration and compatibility](docs/migration-achander.md)
+
+</details>
+
 
 Each finding includes a WCAG criterion, severity and remediation. Check
 `not_measured` for the criteria that this audit did not measure. Run
@@ -138,8 +142,6 @@ It bundles the engine and uses a local Python 3.9+ interpreter. [Install options
 npm releases use GitHub OIDC. The official MCP registry entry is published
 once PyPI and npm serve the version. [Release workflow](docs/ARCHITECTURE.md#release-workflow)
 
-Once connected, ask your agent to call `a11y_contrast_pair` for `#767676` on
-`#ffffff`. The expected contrast ratio is **4.54:1**.
 
 
 ### Enable browser checks
@@ -366,6 +368,8 @@ baseline.
 achander budget --init --audit audit.json > budget.json
 ```
 
+In development, CI rejects unmeasured pages, inconsistent coverage counts and legacy anti-bot reports. Instance budgets reject duplicate active signals on a page. Use one row per signal with an occurrence count. An input error exits with code 1 and cannot confirm a fix.
+
 After the next change, audit the **same** file again and compare it with the saved budget.
 
 ```sh
@@ -547,7 +551,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | [ARIA spec sync](corpus/aria/README.md) | The engine's ARIA tables are pinned against the official `roleInfo.js` and `html-aria` at exact commits; a weekly workflow fails when the W3C sources move. Measured divergences are documented exceptions (2 draft-1.3 roles accepted, 3 deliberately stricter required attributes). |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 781 rule-case pairs. It rejects false positives on 779 pairs (two documented exceptions depend on layout) and enforces 237 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
-| [Seven local engine profiles](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 known examples with per-rule evidence. The combined source and browser passes flagged the target criterion on 62 of 105 expected failures and 4 of 104 controls. |
+| [Seven local engine profiles](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 known examples with per-rule evidence. The browser pass alone flagged the target criterion on 44 of 105 expected failures and 1 of 104 controls. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
@@ -559,6 +563,9 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 <details>
 <summary>Reproduce the ACT and Web Platform Tests checks</summary>
+
+<details>
+<summary>Advanced: reviewing ACT questions and checking role mappings (WPT)</summary>
 
 ### Review ACT questions
 
@@ -619,45 +626,6 @@ source. Use a real screen reader for spoken-output verification. [Screen-reader 
 
 </details>
 
-## Achander vs other accessibility testing engines
-
-<details>
-<summary>Historical comparison · Achander 5.64.0+dev · 12 Dec 2026</summary>
-
-Seven engines counted on the same pinned panel: 105 expected failures and
-104 controls (53 passed, 51 inapplicable) from the W3C ACT corpus, one
-rule/example pair per row. Known data, counted on 2026-12-12 with each
-engine at the listed version; full methodology, exclusions and profiles in
-[the validation register](docs/VALIDATION.md) and
-[PRECISION §23](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions).
-
-| Engine | Explicit findings on 105 failures | Explicit findings on 104 controls |
-|---|---:|---:|
-| **Achander 5.64.0+dev** (source and rendered union) | **62** | **4** |
-| AccessLint core 0.21.0 | 56 | 7 |
-| QualWeb ACT rules 0.8.6 | 56 | 2 |
-| Alfa rules 0.121.0 | 54 | 2 |
-| axe-core 4.14.1 | 51 | 2 |
-| IBM accessibility-checker-engine 4.0.35 | 44 | 8 |
-| HTML_CodeSniffer 2.5.1 | 17 | 9 |
-
-Read this honestly, both ways:
-
-- A match is **criterion-level**: an engine signal on the selected criterion,
-  which may point at another element or another problem. It is not
-  element-level agreement. On axe-core's own 93 public fixtures, re-measured
-  with an exact-element scorer, Achander places a finding on the same
-  element for 463 of 731 expected failures (63.3%). The corpus and unit of measurement differ from the panel above (raw JSON in
-  [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
-- Review categories and enabled checks vary by profile; Achander counts
-  high and medium as explicit, low as review-only.
-- **37 of the 105 failures have no explicit match on any of the seven
-  engines.** Automation leaves real gaps; the panel exists to study them.
-- On the approved subset (50 failures, 44 controls): Achander flags 42
-  failures and 1 control, Alfa 42 and 1, AccessLint 43 and 2.
-Achander cannot certify conformance. The
-[reserved evaluation protocol](docs/VALIDATION.md) exists so that
-independent blind adjudication can measure all of us on the same terms.
 
 </details>
 

@@ -91,7 +91,9 @@ auditar un ficheiro HTML local. Os informes están dispoñibles en español e in
 achander audit --url https://example.com
 ```
 
-Na 5.80.1, busca no informe un encabezado principal tardío (`h1_not_first`), contido en movemento (`motion_moving`, gravidade media) e unha pregunta de revisión se un formulario repite un valor de autocompletado (3.3.7). Se detecta unha barreira antibots, o motor devolve `waf_blocked` sen puntuala.
+Na 5.80.1, busca no informe un encabezado principal tardío (`h1_not_first`), contido en movemento (`motion_moving`, gravidade media) e unha pregunta de revisión se un formulario repite un valor de autocompletado (3.3.7). A versión 5.80.1 aínda pode puntuar unha barreira antibots. Na versión en desenvolvemento, un posible bloqueo devolve `error_code: waf_blocked` e `measurement_status: unmeasured`, sen nota. Trátao como unha medición fallida.
+
+Na versión en desenvolvemento, as preguntas sobre datos repetidos agrupan os campos por formulario, incluídos os externos. Consulta `redundant_questions_truncated` para saber cantas preguntas superan as cinco amosadas. A análise no navegador distingue as animacións CSS en pausa das activas.
 
 Cada achado inclúe o criterio WCAG, a gravidade e como corrixilo. Consulta
 `not_measured` para ver que criterios quedan pendentes nesta auditoría.
@@ -121,8 +123,6 @@ Para usar o lanzador de npm, executa
 `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`. Inclúe o motor e
 utiliza un intérprete local de Python 3.9+. [Opcións de instalación](llms-install.md)
 
-Unha vez conectado, pídelle ao axente que chame a `a11y_contrast_pair` con
-`#767676` sobre `#ffffff`. A relación de contraste esperada é **4,54:1**.
 
 ### Activa as comprobacións con navegador
 
@@ -247,6 +247,8 @@ aceptaches. Gárdao en Git para que CI poida usalo como referencia.
 achander budget --init --audit audit.json > budget.json
 ```
 
+Na versión en desenvolvemento, CI rexeita páxinas sen medir, recontos de cobertura incoherentes e informes antigos de bloqueo antibots. Os orzamentos por instancia esixen unha fila por sinal activo e páxina, co seu número de aparicións. Un erro de entrada devolve o código 1 e non confirma unha corrección.
+
 Despois dun cambio, audita de novo o **mesmo** ficheiro e compara o
 resultado co orzamento gardado. O guard de escritura valida cada gardado
 contra o HEAD de Git: os achados novos de gravidade alta ou media refusan
@@ -333,49 +335,6 @@ A nota é 100 menos 12, 6 ou 2 puntos por cada achado alto, medio ou baixo.
 Reflexiona o que viran as comprobacións automáticas; non é unha
 porcentaxe de WCAG. O que esixe xulgar o contido sae como pregunta;
 `a11y_oracle` rexistra a resposta coa súa evidencia.
-
-## Achander fronte a outros motores de auditoría de accesibilidade
-
-<details>
-<summary>Comparativa histórica · Achander 5.64.0+dev · 12 dec 2026</summary>
-
-Sete motores contados sobre o mesmo panel fixado: 105 fallos esperados e
-104 controis (53 conformes, 51 non aplicables) do corpus ACT do W3C, un
-par regra/exemplo por fila. Datos coñecidos, contados o 12-12-2026 con
-cada motor na versión indicada; a metodoloxía completa, as exclusións e os
-perfiles están no [rexistro de validación](docs/VALIDATION.md) e en
-[PRECISION §23](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions).
-
-| Motor | Achados explícitos sobre 105 fallos | Achados explícitos sobre 104 controis |
-|---|---:|---:|
-| **Achander 5.64.0+dev** (unión de estático e renderizado) | **62** | **4** |
-| AccessLint core 0.21.0 | 56 | 7 |
-| QualWeb ACT rules 0.8.6 | 56 | 2 |
-| Alfa rules 0.121.0 | 54 | 2 |
-| axe-core 4.14.1 | 51 | 2 |
-| IBM accessibility-checker-engine 4.0.35 | 44 | 8 |
-| HTML_CodeSniffer 2.5.1 | 17 | 9 |
-
-Léo con honestidade, nos dous sentidos:
-
-- Unha coincidencia é **a nivel de criterio**: un sinal do motor sobre o
-  criterio seleccionado, que pode apuntar a outro elemento ou outro
-  problema. Non é acordo a nivel de elemento. Sobre as 93 suites públicas
-  de axe-core, re-medidas cun avaliador de elemento exacto, Achander coloca
-  un achado no mesmo elemento en 463 de 731 fallos esperados (63,3 %). Cambian tanto a mostra como a unidade de medida (JSON en
-  [bench/results](bench/results/axe-fixtures-remedida-2026-12-18.json)).
-- As categorías de revisión e as comprobacións activas varían por perfil;
-  Achander conta alto e medio como explícito, baixo como só revisión.
-- **37 dos 105 fallos non teñen coincidencia explícita en ningún dos sete
-  motores.** A automatización deixa ocos reais; o panel existe para
-  estudialos.
-- No subconxunto aprobado (50 fallos, 44 controis): Achander sinala 42
-  fallos e 1 control, Alfa 42 e 1, AccessLint 43 e 2.
-Achander non certifica a conformidade. O
-[protocolo de avaliación reservada](docs/VALIDATION.md) existe para que unha
-adxudicación cega independente nos mida a todos nos mesmos termos.
-
-</details>
 
 ## 🧰 Ferramentas MCP e prompts
 
