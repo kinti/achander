@@ -13,7 +13,7 @@ terminal, o teu axente de programación ou o teu pipeline de CI.
 
 Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en español e inglés
 
-[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [English](README.md) · [Español](README.es.md)
+[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [Libre e de pago](#que-é-libre-e-que-é-de-pago) · [English](README.md) · [Español](README.es.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -56,6 +56,12 @@ O mesmo motor incorpora **38 ferramentas MCP, 5 prompts e unha skill** para
 axentes de programación, e funciona onde MCP funcione: Claude Code,
 Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 [Guía de instalación por cliente](docs/clients.md) · [Opcións de instalación](llms-install.md)
+
+## Que é libre e que é de pago
+
+O motor completo deste repositorio é **Achander Open**, gratis para sempre baixo licenza MIT: todas as ferramentas MCP, o CLI, os informes en español e inglés, o cribado de PDF, DOCX e subtítulos WebVTT, a evidencia local e os borradores de VPAT e declaración de accesibilidade. Sen límites de ficheiros, sen telemetría, uso comercial permitido. **Pódelo montar ti**: cron máis `achander audit`, con `budget` e `diff` para as regresións, é unha vía lexítima e deliberada: é o que promete a licenza MIT.
+
+Se prefires non operar o motor, [achander.com](https://achander.com) faino por ti: supervisión programada de webs con navegador real, evidencia verificable para o teu cliente e revisión humana cando tes que demostralo. A fronteira entre o libre e o de pago nunca é canto podes computar: é quen responde do computado.
 
 ## Por que Achander?
 

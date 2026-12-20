@@ -2,7 +2,12 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- The three READMEs gain a "What is free and what is paid" section linked from
+  the header nav, placed before the "Why Achander" section. It states the full
+  engine stays MIT and complete (self-hosting with cron plus `budget` and `diff`
+  is legitimate and deliberate), and that achander.com offers the hosted
+  operation. It follows the 2026-11-09 founder decision: it carries no price or
+  plan-condition promises; those live on the commercial site.
 
 ## 5.80.3 — 2026-12-21
 

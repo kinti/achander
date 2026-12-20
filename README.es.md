@@ -13,7 +13,7 @@ tu agente de programación o tu pipeline de CI.
 
 Python 3.9+ · MIT · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
 
-[Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentación](docs/) · [English](README.md) · [Galego](README.gl.md)
+[Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentación](docs/) · [Libre y de pago](#qué-es-libre-y-qué-es-de-pago) · [English](README.md) · [Galego](README.gl.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -56,6 +56,12 @@ El mismo motor incorpora **38 herramientas MCP, 5 prompts y una skill** para
 agentes de programación, y funciona donde MCP funcione: Claude Code,
 Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode y Zed.
 [Guía de instalación por cliente](docs/clients.md) · [Opciones de instalación](llms-install.md)
+
+## Qué es libre y qué es de pago
+
+El motor completo de este repositorio es **Achander Open**, gratis para siempre bajo licencia MIT: todas las herramientas MCP, el CLI, los informes en español e inglés, el cribado de PDF, DOCX y subtítulos WebVTT, la evidencia local y los borradores de VPAT y declaración de accesibilidad. Sin límites de ficheros, sin telemetría, uso comercial permitido. **Te lo puedes montar tú**: cron más `achander audit`, con `budget` y `diff` para las regresiones, es una vía legítima y deliberada: es lo que promete la licencia MIT.
+
+Si prefieres no operar el motor, [achander.com](https://achander.com) lo hace por ti: monitorización programada de webs con navegador real, evidencia verificable para tu cliente y revisión humana cuando tienes que demostrarlo. La frontera entre lo libre y lo de pago nunca es cuánto puedes computar: es quién responde de lo computado.
 
 ## ¿Por qué Achander?
 

@@ -13,7 +13,7 @@ terminal, coding agent or CI pipeline.
 
 Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English and Spanish output
 
-[Quickstart](#-quickstart) · [MCP setup](docs/clients.md) · [Choose a check](#-choose-the-right-check) · [Validation](#-coverage-and-validation) · [Documentation](docs/) · [Español](README.es.md) · [Galego](README.gl.md)
+[Quickstart](#-quickstart) · [MCP setup](docs/clients.md) · [Choose a check](#-choose-the-right-check) · [Validation](#-coverage-and-validation) · [Documentation](docs/) · [Free and paid](#what-is-free-and-what-is-paid) · [Español](README.es.md) · [Galego](README.gl.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -54,6 +54,12 @@ The same engine ships **38 MCP tools, 5 prompts and a skill** for coding
 agents, and runs anywhere MCP runs: Claude Code, Cursor, Codex CLI,
 GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 [Client setup guide](docs/clients.md) · [Install options](llms-install.md)
+
+## What is free and what is paid
+
+The complete engine in this repository is **Achander Open**, free forever under the MIT license: every MCP tool, the CLI, English and Spanish reports, PDF, DOCX and WebVTT caption screening, local evidence, and the VPAT and accessibility statement drafts. No file limits, no telemetry, commercial use allowed. **You can run it yourself**: cron plus `achander audit`, with `budget` and `diff` for regressions, is a legitimate and deliberate path: that is what the MIT license promises.
+
+If you would rather not operate the engine, [achander.com](https://achander.com) does it for you: scheduled website monitoring with a real browser, verifiable evidence for your client, and human review when you have to prove it. The border between free and paid is never how much you can compute: it is who answers for what was computed.
 
 ## Why Achander?
 
