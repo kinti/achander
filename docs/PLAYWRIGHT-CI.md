@@ -101,3 +101,25 @@ speculative socket cannot block a navigation. A rejected incomplete source
 report keeps every finding intact, including its original fields. The
 refusal belongs to the report-level disprover object. An offline regression
 also checks that this case performs no new fetch.
+
+## First green revision and follow-up checks
+
+[CI on 62b517d](https://github.com/kinti/achander/actions/runs/50644713054)
+passed all eight jobs. The three Playwright jobs each discovered 103 scripts.
+All 16 known-good TetraLogical pages per engine scored 100 on keyboard
+navigation with no horizontal scrolling at 320 pixels. The three keyboard
+jobs passed the reverse, Escape and unresolved-cycle assertions.
+
+| Engine | Version reported | Half-alpha glyph samples | Opaque glyph samples | Blank region samples |
+| --- | --- | ---: | ---: | ---: |
+| Chromium | 147.0.7727.15 | 756 | 844 | 600 |
+| Firefox | 148.0.2 | 956 | 1009 | 600 |
+| WebKit | 26.4 | 956 | 1009 | 600 |
+
+The first green run did not load a real axe bundle. The matrix now installs
+the version declared in bench/browser.py into runner temporary storage with
+npm lifecycle scripts disabled and requires a nonempty bundle before testing.
+The separate precision workflow explicitly runs the ACT review and oracle
+suites with A11Y_ACT_REPO set alongside the semantic replay and precision gate.
+The [precision run for 62b517d](https://github.com/kinti/achander/actions/runs/50675666522)
+is separate from these follow-up changes. Use the job logs for each revision.

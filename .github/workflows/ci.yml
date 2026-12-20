@@ -49,6 +49,13 @@ jobs:
           python-version: '3.12'
       - run: pip install pillow playwright==1.59.0
       - run: bash scripts/install_ci_browsers.sh chromium firefox webkit
+      - name: Require the pinned axe-core bundle for the integration tests
+        run: |
+          version=$(python -c 'from bench.browser import AXE_VERSION; print(AXE_VERSION)')
+          npm install --prefix "$RUNNER_TEMP/axe" --ignore-scripts --no-audit --no-fund "axe-core@$version"
+          bundle="$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js"
+          test -s "$bundle"
+          echo "A11Y_AXE_JS=$bundle" >> "$GITHUB_ENV"
       - name: Verify the selected browser and run every suite
         run: |
           python - <<'PY'

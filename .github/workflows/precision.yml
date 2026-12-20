@@ -65,6 +65,8 @@ jobs:
         env:
           A11Y_ACT_REPO: ${{ github.workspace }}/act-pin
         run: |
+          python tests/test_act_review.py
+          python tests/test_oracle.py
           python tests/test_semantic.py
           python tests/test_precision_gate.py
       - name: WebKit lane (report provenance + rendered core on WebKit)
