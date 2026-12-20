@@ -152,6 +152,9 @@ def oracle(report, answers, lang='en', answered_by='human', resource_digests=Non
     lang = 'es' if lang == 'es' else 'en'
     if not isinstance(report, dict) or not isinstance(report.get('questions'), list):
         return {'error': _note(lang, 'no_questions')}
+    from .a11yaudit import unmeasured_report
+    if unmeasured_report(report):
+        return {'error': _note(lang, 'unmeasured_report')}
     questions = report['questions']
     problem = _evidence_error(report, questions)
     if problem:
@@ -195,7 +198,7 @@ def oracle(report, answers, lang='en', answered_by='human', resource_digests=Non
         'unmatched_answers': unmatched,
         'note': _note(lang, 'note'),
     }
-    for key in ('questions_truncated', 'heading_questions_truncated'):
+    for key in ('questions_truncated', 'heading_questions_truncated', 'redundant_questions_truncated'):
         omitted = report.get(key)
         if type(omitted) is int and omitted > 0:
             record[key] = omitted

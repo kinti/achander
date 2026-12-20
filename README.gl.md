@@ -313,6 +313,12 @@ sitios reais.
 
 ## 📊 Cobertura e validación
 
+O contraste sobre imaxes admite texto semitransparente. [Consulta os límites da medición e as probas](docs/FIVE-FRONTS.md).
+
+En contornas restrinxidas, `make browser-smoke` permite [probar o motor nunha lapela aberta](docs/BROWSER-SMOKE.md).
+
+A análise estática detecta cabeceiras finais de columna sen celas de datos en táboas HTML e cuadrículas ARIA sinxelas.
+
 **50 dos 55 criterios A/AA de WCAG 2.2 contan con polo menos un sinal
 automatizada (91 %)** nos modos de comprobación dispoñibles. Un sinal
 cobre unha condición concreta dentro dun criterio. Conta calquera sinal,

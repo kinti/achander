@@ -438,7 +438,7 @@ _LINEAR_BYTES = tuple(_lin(channel) for channel in range(256))
 
 
 def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
-    """Núcleo de muestreo compartido: bytes RGB + color de texto opaco → métricas.
+    """Núcleo de muestreo compartido: bytes RGB + color de texto sRGB → métricas.
 
     excluir_texto=True salta los píxeles próximos al color del texto (distancia
     RGB < 40): así, al capturar un elemento ENTERO (captura de navegador), se
@@ -447,6 +447,11 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     Incluye la rejilla 3×3 de zona hostil cuando la región es ≥99×99."""
     linear = _LINEAR_BYTES
     l_text = luminance(text_color)
+    alpha = text_color.get('a', 1)
+    if alpha < 1:
+        # Composite once per possible background channel, outside the pixel loop.
+        tables = [[linear[round(text_color[k] * alpha + v * (1 - alpha))]
+                   for v in range(256)] for k in ('r', 'g', 'b')]
     tr, tg, tb = text_color['r'], text_color['g'], text_color['b']
     ratios = []
     excluded = 0
@@ -463,6 +468,9 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
                 continue
             lpix = (0.2126 * linear[rgb[o]] + 0.7152 * linear[rgb[o + 1]]
                     + 0.0722 * linear[rgb[o + 2]])
+            if alpha < 1:
+                l_text = (0.2126 * tables[0][rgb[o]] + 0.7152 * tables[1][rgb[o + 1]]
+                          + 0.0722 * tables[2][rgb[o + 2]])
             l1, l2 = (l_text, lpix) if l_text > lpix else (lpix, l_text)
             r = (l1 + 0.05) / (l2 + 0.05)
             ratios.append(r)
@@ -504,8 +512,6 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
     c = parse_color(text_color)
     if not c:
         return {'error': t9['invalid_color']}
-    if c.get('a', 1) < 1:
-        return {'error': t9['opaque_text']}
     if region:
         try:
             x, y, rw, rh = (int(v) for v in region.split(','))
@@ -549,6 +555,8 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
         'area_passes_aa_min_3_0': m['area_passes_aa_min_3_0'],
         'interpretation': t9['interp'],
     }
+    if c.get('a', 1) < 1:
+        out['text_alpha'] = c['a']
     if 'worst_zone' in m:
         out['worst_zone'] = m['worst_zone']
     return out

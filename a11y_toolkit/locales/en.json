@@ -6,6 +6,8 @@
   "plural": "n == 1"
  },
  "audit": {
+  "aria_owned_invalid": "Containers with unexpected child roles ({n}). Check the exposed structure. {det}",
+  "aria_owned_invalid_rem": "Use the child roles required by the container. Check wrappers, nested groups and any elements referenced by aria-owns.",
   "accesskey_dup": "{n} duplicated accesskey values: {example}.",
   "accesskey_dup_rem": "Duplicated accesskeys trigger the wrong control and clash with browser shortcuts; remove or make unique.",
   "aria_hidden_focusable": {
@@ -86,7 +88,7 @@
   },
   "empty_heading_rem": "Remove empty headings or give them text: they show up as gaps in the reader's index.",
   "fetch_error": "could not download: {e}",
-  "waf_blocked_note": "What was downloaded looks like an anti-bot/WAF block page, not the real page: the audit scores the wall. Re-measure with the rendered pass (a real browser session) or from a human browser.",
+  "waf_blocked_note": "Possible anti-bot or WAF challenge. The requested page was not measured. Check the response before retrying.",
   "field_label": {
    "one": "1 form field with no associated <label> and no accessible name.",
    "other": "{n} form fields with no associated <label> and no accessible name."
@@ -173,7 +175,7 @@
   "meta_refresh_long_rem": "Reload only when the user asks. If the delay has to stay that long, say when the page will refresh and offer a way to postpone it.",
   "motion_actuation": "{n} deviceorientation/devicemotion handlers with no UI alternative: {example}. Review (2.5.4).",
   "motion_actuation_rem": "What motion activates must also be activatable via UI (button) and disablable (2.5.4).",
-  "motion_moving": "{n} moving/looping contents with no visible pause control: {example}. Review (2.2.2).",
+  "motion_moving": "{n} moving or looping elements: {example}. Check duration and whether users can pause, stop or hide the motion (2.2.2).",
   "motion_moving_rem": "Content moving/blinking >5s needs a pause/stop mechanism (2.2.2): <marquee> has none; looping animations do not either by default.",
   "multi_h1": {
    "one": "1 <h1> on the page is fine; more than one is not recommended.",
@@ -247,6 +249,8 @@
   "sensory_text_rem": "Do not instruct by position/shape/color alone (\"the button on the right\"): name things (1.3.3).",
   "tabindex_pos": "{n} elements with a positive tabindex (overrides natural order).",
   "tabindex_pos_rem": "Use tabindex=\"0\" or drop the attribute: tab order must follow the DOM.",
+  "table_header_unassigned": "Column headers beyond the widest data row in the HTML ({n}). {det}",
+  "table_header_unassigned_rem": "Check that each header aligns with the data it describes. Correct missing cells or remove unused headers.",
   "table_no_th": {
    "one": "1 <table> with no <th> cells.",
    "other": "{n} <table> with no <th> cells."
@@ -1011,6 +1015,7 @@
   "expect_reason_no_data": "no announcement data in this step"
  },
  "oraclerec": {
+  "unmeasured_report": "Cannot seal answers for an unmeasured page. Audit the requested page first.",
   "bad_format": "Not an a11y-oracle/1 record: verification refuses to judge it.",
   "no_questions": "The report carries no questions. Re-run the static audit (a11y_audit_url) to get them; the rendered audit does not ask yet.",
   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",

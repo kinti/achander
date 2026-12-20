@@ -370,3 +370,77 @@ supported formats, malformed descriptors, currentSrc, network availability
 and image meaning require separate inspection. Existing src takes precedence
 to preserve existing question identifiers. These are review questions for
 qt1vmo and 0va7u6. A question alone cannot establish a failure or a pass.
+
+## Form ownership and CSS loop regression checks
+
+Run `python3 tests/test_form_motion_precision.py` with Node available for
+the JavaScript checks. The Node fixtures simulate computed styles. They
+cannot verify actual rendering, browser timing or media preferences.
+
+- Group eligible input, select and textarea autocomplete values after parsing.
+  An explicit form reference overrides containment, including forward references.
+  Keep section and address prefixes separate. Ignore unowned fields. Repeated
+  values prompt review of the process, never an automatic failure. The selector
+  participates in question identity, so regenerate old repeated-entry answers
+  before reuse. The report shows five questions and counts any excess in
+  `redundant_questions_truncated`.
+- Both DOM and reduced-motion probes align CSS lists with animation names.
+  A non-paused infinite iteration with duration above 150 ms qualifies for
+  inspection. The threshold is a screening heuristic. It does not measure
+  five seconds of actual movement, essentiality or pause controls. The DOM
+  review costs two points once per report. The reduced-motion comparison
+  uses tag, id and occurrence order, so reordered or replaced elements may
+  change the correspondence between snapshots.
+- Keep browser tests separate. Check a running and paused pair with different
+  list lengths, more than 40 repeated elements, and a reduced-motion media
+  query. Record a blocked browser as unmeasured.
+
+## Suspected challenge pages
+
+The 5.80.1 implementation reported a suspected challenge and still returned
+a score for it. In development the static HTML path checks for corroborating
+evidence before scoring. A matching title alone, a single HTTP status, or a
+repeated word in prose is insufficient. The heuristic combines a challenge
+title, a recognized component, visible challenge wording or an available
+denial status. Script text, comments and template content do not supply
+challenge wording. This is a heuristic, not proof of the server's intent.
+It can miss translated or script-only pages. HTTP errors raised before
+HTML is available remain fetch errors.
+
+A suspected block has `error_code=waf_blocked`, `measurement_status=unmeasured`,
+the source digest, and no score, findings or feature inventory. CLI consumers
+must handle a nonzero exit. MCP reports an error. A blocked site entry fails
+the measurement. A blocked secondary page appears in `page_errors` and is
+excluded from the mean. Do not treat its absence as successful coverage.
+The guard rejects either unmeasured side and the fixer leaves the HTML intact.
+
+Run `python3 tests/test_blocked_measurement.py` offline. The redirect case uses
+a synthetic fetch response. No network request or real anti-bot service is
+needed. This change is limited to the static path.
+
+## Report integrity across consumers
+
+Run `A11Y_BROWSER_LAUNCH=0 python3 tests/test_report_boundaries.py` and
+`python3 tests/test_measurement_integrity.py`. Inputs are synthetic reports
+or local HTML. No live browser is needed.
+
+- Older reports may contain both a score and a WAF marker. Re-audit those
+  pages before using them as evidence. The marker is not a verdict on the
+  site. Keep the original body for inspection. Only complete artifacts
+  expose a top-level score.
+- When supplied, site page counts must match the measured child list.
+  Coverage counts must be nonnegative integers. Found and examined counts
+  (scanned for frames) must agree. Legacy flag-only rows remain supported.
+  A partial capture cannot clear earlier findings in the budget or ledger.
+- A malformed feature count cannot establish absence. Valid observations
+  still provide positive inventory evidence. Missing review questions are
+  separate from missed automated candidates. New oracle seals preserve
+  `redundant_questions_truncated` without changing the audit score.
+- Instance budgets and the write guard require one active row per normalized
+  signal and page. Multiple rows may describe overlapping elements. Reject
+  ambiguous input instead of adding counts or keeping the last row. Retain
+  rejected findings as history. Signal-only legacy budgets compare presence.
+- A policy error is distinct from a regression. The budget CLI returns 1
+  for unusable input, 2 for a failed comparison and 0 for an accepted one.
+  `max_new` is a nonnegative JSON integer. If present, `review_date` must be
+  a valid YYYY-MM-DD date. `blocking` is a list of severity levels.

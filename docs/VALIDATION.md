@@ -16,7 +16,22 @@ work does not enter any score.
 | [axe fixture history](PRECISION.md#12-detection-against-the-axe-core-rule-fixtures-11-december-2026) | Related nodes under the old method | Historical leads only |
 | Reserved evaluation | Snapshot, target and criterion | Proposed protocol below. No independent results yet |
 
-### Historical recount
+### Historical browser-only results
+
+The 12 December 2026 browser totals for Achander 5.64.0+dev are 44/105
+explicit failure matches and 1/104 control alerts (PRECISION §23).
+The CSV preserves only its union. Do not infer browser-only reviews,
+overlaps or approved-subset counts by subtraction. AccessLint exported
+violations only. Unavailable outcomes must stay distinct from zero.
+
+For a matched rerun, use the same HTML hashes, isolated fresh contexts,
+browser build, viewport sequence, resource policy and loading conditions
+for all engines. Pin versions and document enabled checks. Record each
+engine's browser output separately per pair, including unavailable results,
+capture errors and exclusions. Report static checks in a separate table.
+If a profile requires extra conditions, report those separately.
+
+### Historical recount of the combined profile
 
 Run `python3 bench/panel.py > panel.json`. The script reads only the pinned
 file, checks its byte digest and reports all examples and the subset whose
@@ -230,3 +245,29 @@ contains only IDs and labels. Files and hashes cannot prove independence.
 The two-case synthetic round trip covered one disagreement, documented
 resolution, refusal to overwrite and subsequent holdout scoring. No
 independent human results have been collected through this workflow yet.
+
+### Reproduce a static-only run
+
+See the [59 baseline examples and follow-up decisions](STATIC-PANEL-REVIEW.md).
+
+Use an existing local checkout of w3c/wcag-act-rules at
+`1255390731136befaf5935642af5e53d778739df`. From this repository's root,
+set `A11Y_ACT_REPO` to that checkout and run the following commands.
+
+```sh
+python3 tests/test_static_panel.py
+python3 bench/static_panel.py "$A11Y_ACT_REPO" > static-panel.json
+```
+
+Check the exit status before consuming the JSON. The script verifies the
+archived CSV digest and each HTML hash, reads only local files and stops on
+missing or changed examples and incomplete audits. It uses no browser and
+does not reuse archived engine results. The source digests distinguish
+local development changes from the package version printed in the output.
+
+Each pair contributes once at the selected WCAG criterion. High or medium
+takes precedence over low. Questions are excluded. Controls combine passed
+and inapplicable cases. A different element can trigger the criterion.
+The overall and approved-example counts use separate denominators. Page
+scores belong to the examples and do not measure engine accuracy. This
+known panel is for regression analysis, not independent evaluation.

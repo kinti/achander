@@ -873,7 +873,7 @@ _PARAM_DOCS = {
  ('a11y_contrast_pair', 'fg'): 'Foreground/text color: #hex, rgb(), hsl() or a CSS color name; alpha composites over bg',
  ('a11y_contrast_pair', 'bg'): 'Background color: same formats; alpha composites over white',
  ('a11y_contrast_image', 'path'): 'Local path to the screenshot/image the text sits on (PNG/JPG/PPM)',
- ('a11y_contrast_image', 'text_color'): 'The text color as rendered over the image (must be opaque)',
+ ('a11y_contrast_image', 'text_color'): 'CSS text color, including alpha composited over each sampled background pixel',
  ('a11y_contrast_image', 'region'): 'Text bounding box as "x,y,width,height" in pixels (strongly recommended: defines what to sample)',
  ('a11y_contrast_image', 'sample'): 'Pixel step: 4 samples every 4px (auto-raised for huge regions)',
  ('a11y_contrast_image', 'lang'): 'Output language (default en)',

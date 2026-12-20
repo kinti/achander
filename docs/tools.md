@@ -192,7 +192,7 @@ TEXT OVER IMAGE contrast: pixel-level sampling of the real background behind the
 
 - `path` *(required)*: Local path to the screenshot/image the text sits on (PNG/JPG/PPM).
 
-- `text_color` *(required)*: The text color as rendered over the image (must be opaque).
+- `text_color` *(required)*: CSS text color, including alpha composited over each sampled background pixel.
 
 - `region`: Text bounding box as "x,y,width,height" in pixels (strongly recommended: defines what to sample).
 

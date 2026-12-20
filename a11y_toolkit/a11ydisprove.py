@@ -27,7 +27,7 @@ import json
 import sys
 
 from .a11yaudit import (audit_conditions, audit_conditions_match, audit_url,
-                        completed_report_pages, normalize_signal,
+                        completed_report_pages, incomplete_measurement, normalize_signal,
                         page_identity, rendered_conditions_recorded)
 
 
@@ -144,6 +144,10 @@ def disprove(url, report=None, timeout=30, lang='en', auth_state=None):
                    if lang == 'es' else
                    'The report carries an invalid findings list: a list of objects was expected.')
         return dict(report, error=message, disprover={'executed': False, 'reason': message})
+
+    if incomplete_measurement(report):
+        return _unverified(report, 'La medición de origen está incompleta.' if lang == 'es'
+                           else 'The original measurement is incomplete.')
 
     if mode_name == 'site':
         # site reports nest findings INSIDE each page: re-checking them against

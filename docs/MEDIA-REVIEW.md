@@ -1,5 +1,7 @@
 # Reviewing rendered media, graphics and tables
 
+For local MP4/WebM files, see the [audio evidence workflow](FIVE-FRONTS.md#media).
+
 Use `achander dom https://example.com/media` on a page you can test. Compare
 it with the source audit. Open dialogs and expand panels before retesting
 states that were initially hidden. Findings and scores can change when a

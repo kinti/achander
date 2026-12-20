@@ -533,6 +533,12 @@ fixture and on two live sites.
 
 ## 📊 Coverage and validation
 
+Image contrast now supports translucent text. [Review the measurement limits and regression tests](docs/FIVE-FRONTS.md).
+
+Run [existing-tab checks](docs/BROWSER-SMOKE.md) with `make browser-smoke` on a restricted host.
+
+Static checks now flag trailing column headers with no data cells in simple HTML tables and ARIA grids.
+
 **50 of 55 A/AA criteria carry at least one automated signal (91%)** in
 the supported WCAG 2.2 check modes. A signal covers a specific condition
 within a criterion. Any signal counts, even a partial one: a criterion

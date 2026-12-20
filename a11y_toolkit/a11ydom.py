@@ -27,7 +27,7 @@ from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBI
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
-from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio
+from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio, composite
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
 # carga y limits): bilingües aquí, igual que el catálogo (invariante es/en)
@@ -227,7 +227,8 @@ def _detect_browser(pw, preferred=None):
             raise
         except Exception as exc:
             # Even if the policy query was unavailable, never repeat a host denial.
-            if 'MachPortRendezvousServer' in str(exc) and 'Permission denied' in str(exc):
+            if ('MachPortRendezvousServer' in str(exc)
+                    and any(reason in str(exc).lower() for reason in ('permission denied', 'operation not permitted'))):
                 raise BrowserLaunchBlocked('macOS: mach-register denied / registro Mach denegado') from exc
             continue
     raise RuntimeError(
@@ -250,11 +251,18 @@ def _stop_driver(pw):
 
 
 def _start_browser(preferred):
-    from playwright.sync_api import sync_playwright
     check_browser_launch()
+    from playwright.sync_api import sync_playwright
     pw = sync_playwright().start()
     try:
-        browser, kind = _detect_browser(pw, preferred)
+        import os
+        required = os.environ.get('A11Y_REQUIRED_BROWSER')
+        if required and preferred in (None, 'auto'):
+            if required not in ('chromium', 'firefox', 'webkit'):
+                raise ValueError('Invalid A11Y_REQUIRED_BROWSER')
+            browser, kind = _guarded_launch(getattr(pw, required), headless=True), required
+        else:
+            browser, kind = _detect_browser(pw, preferred)
     except BaseException:
         _stop_driver(pw)
         raise
@@ -1224,6 +1232,28 @@ _JS_ACT_STRUCTURE = r'''
 '''.replace('__PROHIBITED_ROLES__', json.dumps(sorted(_NAME_PROHIBITED_ROLES)))
 
 _MASK_LIMIT = 8
+_JS_LOOP_STATE = r'''
+  // One animation per name. Shorter duration/count/state lists repeat.
+  const loopState = cs => {
+    const count = cs.animationIterationCount || '';
+    if (!count.includes('infinite') || !cs.animationName || cs.animationName === 'none') return null;
+    // Keep commas inside quoted names and escaped identifiers.
+    const names = cs.animationName.match(/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\.|[^,"'\\])+/g) || [];
+    const counts = count.split(',');
+    const durations = (cs.animationDuration || '0s').split(',');
+    const states = (cs.animationPlayState || 'running').split(',');
+    let result = null;
+    for (let i = 0; i < names.length; i++) {
+      if (names[i].trim() === 'none' || counts[i % counts.length].trim() !== 'infinite') continue;
+      const time = durations[i % durations.length].trim();
+      if (!(parseFloat(time) > (time.endsWith('ms') ? 150 : 0.15))) continue;
+      if (states[i % states.length].trim() !== 'paused') return 'running';
+      result = 'paused';
+    }
+    return result;
+  };
+'''
+
 _JS = r'''(maxEj, maskNodes = []) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
   const POINTER_TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, area[href], '
@@ -1753,16 +1783,11 @@ _JS = r'''(maxEj, maskNodes = []) => {
 
   // ---- 2.2.2 computed looping animations (review-only count) ----
   {
+    /*__LOOP_STATE__*/
     let n = 0;
     for (const r of roots) {
       for (const el of r.querySelectorAll('*')) {
-        if (n >= 30) break;
-        const cs = getComputedStyle(el);
-        if (cs.animationIterationCount === 'infinite' && cs.animationName !== 'none') {
-          const durs = (cs.animationDuration || '0s').split(',').map(x => {
-            const v = parseFloat(x) || 0; return x.includes('ms') ? v / 1000 : v; });
-          if (Math.max(...durs, 0) > 0.15) n++;
-        }
+        if (loopState(getComputedStyle(el)) === 'running') n++;
       }
     }
     out.loopingAnims = n;
@@ -2809,6 +2834,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
   out.coverageTruncated = out.coverage.some(c => c.truncated);
   return out;
 }'''  # /*__NAMEOF__*/ is spliced in below — keep nameOf in _JS_NAMEOF only
+_JS = _JS.replace('/*__LOOP_STATE__*/', _JS_LOOP_STATE)
 _JS = _JS.replace('/*__MASK_LIMIT__*/', str(_MASK_LIMIT))
 _JS = _JS.replace('/*__NAMEOF__*/', _JS_NAMEOF.strip('\n'))
 _JS = _JS.replace('/*__ROLEOF__*/', _JS_ROLEOF.strip('\n'))
@@ -2987,7 +3013,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
     if data.get('loopingAnims'):
         _add(findings, lang, 'low', '2.2.2', 'motion_moving',
                 examples=[], n=data['loopingAnims'],
-                example=f"{data['loopingAnims']} looping CSS animations")
+                example='CSS · animation-iteration-count: infinite')
     if data.get('spacingClipped'):
         _add(findings, lang, 'medium', '1.4.12', 'text_spacing_clip',
                 examples=data['spacingClipped'], n=len(data['spacingClipped']))
@@ -4815,11 +4841,18 @@ def _keyboard_exit(page, cycle, offset, key, limit):
         stop = page.evaluate(_JS_STOP, offset + step)
         if stop is None:
             return True if not page.evaluate('document.hasFocus()') else None
-        if not isinstance(stop, int):
+        if type(stop) is not int:
             return None
         trace.append(stop)
         if len(trace) == 2 * len(cycle) and set(trace) == stops:
-            return False if trace[:len(cycle)] == trace[len(cycle):] else None
+            # A different order over the same elements can indicate a state
+            # change. Require two complete laps in the tested direction.
+            lap = trace[:len(cycle)]
+            expected = list(reversed(cycle)) if key == 'Shift+Tab' else list(cycle)
+            if lap != trace[len(cycle):]:
+                return None
+            return False if any(lap == expected[i:] + expected[:i]
+                                for i in range(len(expected))) else None
     return None
 
 
@@ -4925,7 +4958,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         targets = len(set(seq))
         reverse_releases = esc_releases = reverse_after_escape = None
         resolved = reached_boundary and not budget_exhausted
-        if any(not isinstance(stop, int) for stop in seq) or focus_navigated or (not cycle and not resolved):
+        if any(type(stop) is not int for stop in seq) or focus_navigated or (not cycle and not resolved):
             resolved = False
         elif cycle:
             try:
@@ -5179,10 +5212,18 @@ def _samples_background(loc, rect, c):
     clip = _clip_rect(rgb, w, h, rect)
     if not clip:
         return None
-    rw, rh, rgb2 = clip
     try:
         wA, hA, rgbA = decode_png(shot_before)
         clipA = _clip_rect(rgbA, wA, hA, rect)
+    except Exception:  # noqa: BLE001
+        clipA = None
+    return _sample_clips(clipA, clip, c)
+
+
+def _sample_clips(clipA, clip, c):
+    """Compare the same rectangle with and without its text."""
+    rw, rh, rgb2 = clip
+    try:
         if clipA and (clipA[0], clipA[1]) == (rw, rh):
             glyphs = []
             for o in range(0, rw * rh):
@@ -5195,7 +5236,10 @@ def _samples_background(loc, rect, c):
                 lt = luminance(c)
                 ratios = []
                 for o in glyphs[::max(1, len(glyphs) // 600)]:
-                    lb = luminance({'r': rgb2[o * 3], 'g': rgb2[o * 3 + 1], 'b': rgb2[o * 3 + 2]})
+                    background_rgb = {'r': rgb2[o * 3], 'g': rgb2[o * 3 + 1], 'b': rgb2[o * 3 + 2]}
+                    lb = luminance(background_rgb)
+                    if c.get('a', 1) < 1:
+                        lt = luminance(composite(c, background_rgb))
                     l1, l2 = max(lt, lb), min(lt, lb)
                     ratios.append((l1 + 0.05) / (l2 + 0.05))
                 ratios.sort()
@@ -5211,7 +5255,10 @@ def _samples_background(loc, rect, c):
                         'method': 'glyph-diff'}
     except Exception:  # noqa: BLE001
         pass
-    return sample_rgb(rw, rh, rgb2, c)
+    region = sample_rgb(rw, rh, rgb2, c)
+    if region:
+        region['method'] = 'region'
+    return region
 
 
 def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='auto'):
@@ -5357,40 +5404,37 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
     }
 
 
-def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='auto'):
-    """2.2.2 (2.3.3) — ¿respeta el sitio prefers-reduced-motion?
-
-    Carga la página normal y cuenta animaciones CSS en bucle (>0.15s,
-    infinite). Recarga emulando prefers-reduced-motion: reduce y cuenta otra
-    vez. Si el número NO baja, el sitio ignora la preferencia del usuario
-    (2.2.2: pausa/parada/ocultar; 2.3.3 AAA). Nadie más lo automatiza:
-    axe lo deja en revisión manual."""
-    _JS_RM = r'''() => {
+_JS_RM = r'''() => {
       // (5a pasada) por ELEMENTO y con estado de reproduccion: una lista con
       // una animacion infinita y otra finita no contaba (iterationCount es
       // una LISTA 'infinite,1'), y pausar por CSS daba 'no respeta' aunque
       // el movimiento estuviera detenido
+      /*__LOOP_STATE__*/
       const out = {};
+      const occurrences = new Map();
       for (const el of document.querySelectorAll('*')) {
-        if (Object.keys(out).length >= 40) break;
+        const identity = el.tagName + ':' + el.id;
+        const ordinal = (occurrences.get(identity) || 0) + 1;
+        occurrences.set(identity, ordinal);
         const cs = getComputedStyle(el);
-        const counts = (cs.animationIterationCount || '').split(',');
-        const durs = (cs.animationDuration || '0s').split(',').map(
-          x => { const v = parseFloat(x) || 0; return x.includes('ms') ? v / 1000 : v; });
-        let loops = false;
-        for (let i = 0; i < counts.length; i++)
-          if (counts[i].trim() === 'infinite' && (durs[i] || 0) > 0.15) { loops = true; break; }
-        if (!loops) continue;
-        const paused = (cs.animationPlayState || '').split(',').every(p => p.trim() === 'paused');
-        const key = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')
-          + ':' + String(cs.animationName).slice(0, 40);
-        if (!(key in out)) out[key] = { paused: paused,
+        const state = loopState(cs);
+        if (!state) continue;
+        const key = ordinal + ':' + identity;
+        out[key] = { paused: state === 'paused',
           example: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')
           + ' (' + String(cs.animationName).slice(0, 30) + ')' };
       }
       const videos = document.querySelectorAll('video[autoplay]').length;
       return { anims: out, videos };
-    }'''
+    }'''.replace('/*__LOOP_STATE__*/', _JS_LOOP_STATE)
+
+
+def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='auto'):
+    """Compare running infinite CSS animations before and after reduced motion.
+
+    A running loop over 150 ms is a review signal. The probe does not establish
+    whether the animation is essential or whether a pause control is available.
+    """
     from .a11yaudit import _t as _t_audit, CRIT, compute_score
 
     nav = _get_browser(preferred=browser)
@@ -5726,8 +5770,6 @@ def contrast_dom(url, selector, text_color=None, sample=4, lang='en', timeout=45
             c = parse_color(comp)
             if not c:
                 return {'error': f"{t9['invalid_color']} (computed: {comp})"}
-        if c.get('a', 1) < 1:
-            return {'error': t9['opaque_text']}
         try:
             box = loc.bounding_box()
             if not box or box['width'] < 3 or box['height'] < 3:
@@ -5745,7 +5787,10 @@ def contrast_dom(url, selector, text_color=None, sample=4, lang='en', timeout=45
                'area_passes_aa_normal_text_4_5': m['area_passes_aa_normal_text_4_5'],
                'area_passes_aa_min_3_0': m['area_passes_aa_min_3_0'],
                'sampled_pixels': m['sampled_pixels'],
+               'method': m.get('method', 'region'),
                'interpretation': t9['interp']}
+        if c.get('a', 1) < 1:
+            out['text_alpha'] = c['a']
         if 'worst_zone' in m:
             out['worst_zone'] = m['worst_zone']
         return out
