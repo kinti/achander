@@ -1,4 +1,4 @@
-# ACT implementation — Achander 5.80.2
+# ACT implementation — Achander 5.80.3
 
 781 cases across 49 rules with 0 capture errors.
 
@@ -71,6 +71,6 @@ The content judgments for 0va7u6, b49b2e, c4a8a4, qt1vmo require evidence. 0 cas
 | [oj04fd](https://www.w3.org/WAI/standards-guidelines/act/rules/oj04fd/) | approved | complete | WCAG2:focus-visible | failed→failed (1), inapplicable→inapplicable (3), passed→passed (5) |
 | [qt1vmo](https://www.w3.org/WAI/standards-guidelines/act/rules/qt1vmo/) | approved | partial | WCAG2:non-text-content | failed→cantTell (3), inapplicable→inapplicable (10), passed→cantTell (3) |
 
-Generated on 2026-12-20 against w3c/wcag-act-rules 1255390.
+Generated on 2026-12-21 against w3c/wcag-act-rules 1255390.
 
 Achander supplied these results. W3C has neither verified nor endorsed them.
