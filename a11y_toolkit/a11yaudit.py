@@ -3006,16 +3006,16 @@ class _Auditor(HTMLParser):
         # sobre un <button> real). «Interactivo» exige OPERABILIDAD: un <a>
         # SIN href no recibe foco, un input hidden/disabled tampoco, y el
         # contenido de <template> es inerte — ninguno salva al wrapper
+        _ti_num = _tabindex_value(a)
         if self._stray_pend and not self._in_template:
-            _ti_mark = _tabindex_value(a)
             _rolemark = (a.get('role') or '').strip().lower() in ('button', 'link')
-            _nav = (tag == 'a' and bool((a.get('href') or '').strip()))
+            _nav = (tag == 'a' and 'href' in a)
             _native = (tag in ('button', 'summary', 'select', 'textarea')
                        or _nav
                        or (tag == 'input' and (a.get('type') or 'text').lower() != 'hidden'
                            and 'disabled' not in a))
             if _native or _rolemark \
-                    or (_ti_mark is not None and _ti_mark >= 0):
+                    or (_ti_num is not None and _ti_num >= 0):
                 for _sp in self._stray_pend:
                     _sp[3] = True
         self._elem_paths[id(a)] = self._paths.start(tag)
@@ -3178,21 +3178,8 @@ class _Auditor(HTMLParser):
                 self._ctrl[-1]['img_attrs'].append(a)
                 if self._ctrl[-1]['tag'] == 'a':
                     self._ctrl[-1].setdefault('link_parts', []).append(a)
-            # y los ROLES sobre el propio svg: svg[role=img] sin nombre ES un
-            # 1.1.1 (ACT 23a2a8); svg[role=button] exige nombre+tabindex.
-            # svg[role=img] entra en imgs_all UNA vez, por la rama genérica
-            # `_role_v == 'img'` (la segunda cadena de elifs sí llega al svg):
-            # NO añadirlo también aquí — se contaba dos veces en img_no_alt
-            _svg_role = (a.get('role') or '').strip().lower()
-            if not self._in_template:
-                if _svg_role in ('button', 'link'):
-                    self._ctrl.append({'tag': tag, 'attrs': a, 'text': [],
-                                       'text_visible': [], 'inner_img': False,
-                                       'img_attrs': [], 'hidden': _hidden,
-                                       'depth': self._depth, 'kind': 'role:' + _svg_role})
-                    if 'tabindex' not in a and not _hidden:
-                        self.role_no_tabindex.append(f'{tag}[role={_svg_role}]')
-                        self.role_no_tabindex_elems.append(a)
+            # The generic role branch below opens the control exactly once.
+            # A second push here would survive </svg> and swallow sibling text.
         elif tag == 'html':
             self.saw_html = True
             self.lang = (a.get('lang') or '').strip()
@@ -3500,6 +3487,14 @@ class _Auditor(HTMLParser):
         elif tag not in _CONTROLS + ('input', 'select', 'textarea', 'label', 'option',
                                       'video', 'audio', 'details', 'summary'):
             _role_v = (a.get('role') or '').strip().lower()
+            # aria-hidden alone does not prevent pointer interaction. Keep
+            # keyboard evidence separate from accessibility-tree visibility.
+            pointer_candidate = (_role_v in ('button', 'link') or a.get('onclick')) and not (
+                self._in_template or _own_hidden or self._css_hidden_stack[-1]
+                or 'inert' in a or self._inert_depth or _is_native_focusable(tag, a)
+                or self._focus_hidden_class()
+                or ('contenteditable' in a and (a.get('contenteditable') or '').lower()
+                    in ('', 'true', 'plaintext-only')))
             if _role_v in ('group', 'radiogroup') and not self._in_template:
                 # grupo con nombre accesible = alternativa legítima al fieldset
                 # (técnica ARIA de H71): se computa al abrir, se cierra en endtag
@@ -3527,7 +3522,8 @@ class _Auditor(HTMLParser):
                 # exige tabindex — sin él el control es inalcanzable por
                 # teclado (el JS podría añadirlo en runtime: señal de revisión,
                 # el pase rendered confirma). Los <template> son inertes.
-                if _role_v in ('button', 'link') and 'tabindex' not in a and not _hidden:
+                if (_role_v in ('button', 'link') and not _hidden and pointer_candidate
+                        and _ti_num is None):
                     self.role_no_tabindex.append(f'{tag}[role={_role_v}]')
                     self.role_no_tabindex_elems.append(a)
             elif _role_v == 'img' and tag != 'img':
@@ -3553,7 +3549,7 @@ class _Auditor(HTMLParser):
                 # sabe sin resolver el href, no se acusa
                 self.imgs_all.append((a, _hidden))
             if a.get('onclick') and _role_v not in ('button', 'link') \
-                    and 'tabindex' not in a and not self._in_template:
+                    and 'tabindex' not in a and pointer_candidate:
                 # candidato a «click no enfocable»: se CONFIRMA al cerrar salvo
                 # que el subárbol contenga un control nativo (delegación de
                 # eventos / wrappers de analytics sobre un <button> real)
@@ -3874,7 +3870,6 @@ class _Auditor(HTMLParser):
         # hidden por CSS/hidden (fuera de la navegación por tab — INCLUIDO el
         # display:none POR CLASE, el patrón hamburguesa .menu{display:none}),
         # tabindex negativo (cualquiera, no solo -1), o disabled.
-        _ti_num = _tabindex_value(a)
         _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
         _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')

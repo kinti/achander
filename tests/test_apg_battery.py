@@ -38,10 +38,12 @@ print('1. <a role="button" tabindex="0"> ya no se acusa de no ser enlace ✓')
 
 # 2. nombre accesible renderizado: un control HECHO con otra etiqueta toma el
 #    nombre de su contenido, como hacen los botones nativos
-try:
-    from a11y_toolkit.a11ydom import audit_dom_url
-    import pathlib
-    fx = tempfile.mkdtemp(prefix='a11y-apg-')
+from browser_preflight import require_or_skip
+from a11y_toolkit.a11ydom import audit_dom_url
+
+require_or_skip(__file__)
+
+with tempfile.TemporaryDirectory(prefix='a11y-apg-') as fx:
 
     def renderizado(body):
         p = os.path.join(fx, 'c.html')
@@ -63,7 +65,5 @@ try:
     dos = renderizado(icono + '<div role="button" tabindex="0">Con nombre</div>')
     assert len(dos) == 1 and 'Con nombre' not in str(dos[0].get('examples')), dos
     print('2. nombre de controles hechos con div o span (renderizado) ✓')
-except ImportError:
-    print('2. sin Chromium: nombre renderizado no probado (se omite)')
 
 print('OK test_apg_battery')

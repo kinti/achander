@@ -11,10 +11,10 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-try:
-    from a11y_toolkit.a11ydom import audit_dom_url
-except ImportError:
-    audit_dom_url = None
+from browser_preflight import require_or_skip
+from a11y_toolkit.a11ydom import audit_dom_url
+
+require_or_skip(__file__)
 
 PAGINA = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>S</title></head>'
           '<body><main><h1>S</h1>\n'
@@ -32,10 +32,7 @@ PAGINA = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>S</
           ' \'foo <slot></slot> bar\';\n'
           '</script></main></body></html>')
 
-if audit_dom_url is None:
-    print('sin Playwright: se omite (se omite)')
-else:
-    fx = tempfile.mkdtemp(prefix='a11y-shadow-')
+with tempfile.TemporaryDirectory(prefix='a11y-shadow-') as fx:
     p = os.path.join(fx, 'pagina.html')
     with open(p, 'w', encoding='utf-8') as f:
         f.write(PAGINA)

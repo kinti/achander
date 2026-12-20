@@ -287,10 +287,10 @@
   "err_tls_certificate": "Python no pudo verificar el certificado TLS del sitio. Revisa la cadena de certificados del sitio y el almacén de certificados del Python que usa Achander. Con uvx, usa --python para elegir un intérprete con los certificados de confianza adecuados. Error TLS: {detail}",
   "err_not_html": "la URL no devuelve HTML (Content-Type: {ct})",
   "role_no_tabindex": {
-   "one": "1 elemento con rol interactivo (button/link) sin tabindex: inalcanzable por teclado (el JS puede añadirlo en runtime — el pase rendered confirma).",
-   "other": "{n} elementos con rol interactivo (button/link) sin tabindex: inalcanzables por teclado (el JS puede añadirlo en runtime — el pase rendered confirma)."
+   "one": "1 elemento interactivo (button/link) sin tabindex utilizable. Comprueba el acceso por teclado tras ejecutar los scripts.",
+   "other": "{n} elementos interactivos (button/link) sin tabindex utilizable. Comprueba el acceso por teclado tras ejecutar los scripts."
   },
-  "role_no_tabindex_rem": "Añade tabindex=\"0\" a todo elemento con role=\"button\"/\"link\", más manejo de Enter/Espacio — o usa el elemento nativo <button>/<a href>.",
+  "role_no_tabindex_rem": "Usa un <button> o un <a href> nativo. Para un control personalizado independiente, usa tabindex=\"0\" y admite Intro en enlaces e Intro y Espacio en botones.",
   "err_redirect_blocked": "redirección a un destino no permitido (red privada): {url}",
   "alt_quality": "{n} imágenes con texto alt de baja calidad (nombres de fichero, palabras genéricas o marcadores).",
   "alt_quality_rem": "Un alt como «imagen», «foto», «img_123.jpg» o una raya no dice nada a quien usa lector de pantalla. Sustitúyelo por lo que la imagen transmite en su contexto; si es decorativa, usa alt=\"\" para que la tecnología asistiva la salte.",

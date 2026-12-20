@@ -144,13 +144,11 @@ r = run('budget', '--budget', os.path.join('/tmp', 'cli_budget.json'),
 assert r.returncode == 0 and json.loads(r.stdout)['ok'] is True
 
 # 2. subcomandos con Playwright (se omiten sin él)
-try:
-    import playwright  # noqa: F401
-    TIENE_PW = True
-except ImportError:
-    TIENE_PW = False
+from browser_preflight import browser_unavailable
+from a11y_toolkit.a11ydom import BrowserLaunchBlocked
 
-if TIENE_PW:
+browser_error = browser_unavailable()
+if browser_error is None:
     r = run('reflow', 'file://' + FIX)
     assert r.returncode == 0 and json.loads(r.stdout)['mode'] == 'reflow', r.stderr[-300:]
     r = run('kbd', 'file://' + FIX)
@@ -158,7 +156,7 @@ if TIENE_PW:
     r = run('scroll', 'file://' + FIX)
     assert r.returncode == 0 and 'mode' in json.loads(r.stdout), r.stderr[-300:]
 else:
-    print('SKIP reflow/kbd/scroll: Playwright no instalado')
+    print('SKIP reflow/kbd/scroll:', browser_error)
 
 r = run('evidence', '/tmp/cli_audit.json', '-o', os.path.join('/tmp', 'cli_pack.json'))
 assert r.returncode == 0, r.stderr[-300:]
@@ -276,15 +274,21 @@ assert r.returncode == 0 and os.path.exists(os.path.join(_wd, 'scope.json')), \
     (r.returncode, r.stdout[-300:], r.stderr[-300:])
 
 # dom: el score_note del estático lo anuncia; hover: el README lo anuncia
-if TIENE_PW:
+if browser_error is None:
     r = run('dom', 'file://' + FIX)
     assert r.returncode == 0 and json.loads(r.stdout)['mode'] == 'rendered', r.stderr[-300:]
 else:
-    r = run('dom', 'file://' + FIX)
-    assert r.returncode == 1 and 'Playwright not installed' in r.stdout, r.stdout[-200:]
-    r = run('hover', 'file://' + FIX)
-    assert r.returncode == 1 and 'Playwright not installed' in r.stdout, r.stdout[-200:]
-    print('SKIP dom/hover rendered: Playwright no instalado — camino limpio verificado')
+    for command in ('dom', 'hover'):
+        r = run(command, 'file://' + FIX)
+        assert r.returncode == 1, (command, r.stdout[-200:])
+        if isinstance(browser_error, BrowserLaunchBlocked):
+            report = json.loads(r.stdout)
+            assert report['error_code'] == 'browser_launch_blocked'
+            assert report['measurement_status'] == 'unmeasured'
+            assert 'score' not in report
+        else:
+            assert 'Playwright not installed' in r.stdout, r.stdout[-200:]
+    print('SKIP dom/hover rendered. Error responses verified:', browser_error)
 
 # init: BEGIN sin END ya no lanza ValueError (merge_block) — mensaje claro
 from a11y_toolkit import a11yinit  # noqa: E402

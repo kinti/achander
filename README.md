@@ -312,6 +312,8 @@ the elements the report can locate in the original source, and
 ```sh
 # Static audits keep scanning after oversized tabindex and ARIA integers.
 # Long decimal references are safe. Positive tabindex checks use HTML integer prefixes.
+# Check custom button/link roles for missing or unparseable tabindex.
+# Confirm keyboard access after scripts run. Each SVG control counts once.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```

@@ -10,10 +10,10 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-try:
-    from a11y_toolkit.a11ydom import audit_dom_url
-except ImportError:
-    audit_dom_url = None
+from browser_preflight import require_or_skip
+from a11y_toolkit.a11ydom import audit_dom_url
+
+require_or_skip(__file__)
 
 TEXTO = ('En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha '
          'mucho tiempo que vivía un hidalgo de los de lanza en astillero. '
@@ -32,10 +32,7 @@ CASOS = [
     ('display: none; overflow: hidden; height: 1em', False),       # no se ve: no aplica
 ]
 
-if audit_dom_url is None:
-    print('sin Playwright: se omite (se omite)')
-else:
-    fx = tempfile.mkdtemp(prefix='a11y-zoom-')
+with tempfile.TemporaryDirectory(prefix='a11y-zoom-') as fx:
     for i, (estilo, esperado) in enumerate(CASOS):
         p = os.path.join(fx, 'c%d.html' % i)
         with open(p, 'w', encoding='utf-8') as f:

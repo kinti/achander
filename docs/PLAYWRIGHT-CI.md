@@ -7,6 +7,16 @@ a particular engine, compare engines or switch between them. The job name
 identifies the required **automatic** browser. It does not imply that
 every line of every suite runs exclusively in that browser.
 
+## Local preflight
+
+The ACT zoom, APG, generated content and shadow name fixtures use
+`tests/browser_preflight.py`. Check host policy before importing Playwright.
+A local policy block or missing package skips the browser section only.
+A required browser, an incomplete dependency installation or a test failure
+must still fail the run. The CLI tests check the blocked response for both
+`dom` and `hover` (exit 1, `browser_launch_blocked`, `unmeasured`, no score).
+A successful local run with skips is not a three-engine validation.
+
 ## Reproduce
 
 Use a normal host where Playwright can register its browser processes.

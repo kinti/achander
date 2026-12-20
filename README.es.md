@@ -315,6 +315,8 @@ marca los elementos que el informe puede localizar en el código original, y
 ```sh
 # La auditoría estática continúa tras enteros muy largos en tabindex y ARIA.
 # Se admiten referencias decimales largas y se lee el prefijo entero HTML de tabindex.
+# Revisa los roles button/link sin tabindex o con un valor que no se puede interpretar.
+# Comprueba el teclado tras ejecutar los scripts. Cada control SVG cuenta una vez.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```

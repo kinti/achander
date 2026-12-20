@@ -2,7 +2,16 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Count interactive SVGs once in static keyboard evidence. Review missing or
+  unparseable tabindex on custom button/link roles. Keep HTML integer prefixes
+  and negative values distinct from missing values. This does not test activation.
+- Avoid high-severity click findings for hidden or inert content, explicit
+  editing hosts and wrappers delegating to an anchor with an empty href.
+  ARIA hiding alone does not disable pointer interaction. See
+  [keyboard regression pairs](tests/test_keyboard_static.py).
+- Distinguish blocked browser launches from missing Playwright in the CLI tests.
+  Four DOM fixtures now report optional browser skips explicitly and fail
+  when a required CI browser cannot run.
 
 ## 5.80.2 — 2026-12-20
 

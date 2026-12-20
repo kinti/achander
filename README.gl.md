@@ -213,6 +213,8 @@ os elementos que o informe pode localizar no código orixinal, e
 `marks.json` indica a ruta de cada elemento marcado.
 
 ```sh
+# Revisa os roles button/link sen tabindex ou cun valor que non se pode interpretar.
+# Comproba o teclado tras executar os scripts. Cada control SVG conta unha vez.
 achander audit --file page.html > audit.json
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
