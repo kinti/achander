@@ -13,7 +13,7 @@ terminal, coding agent or CI pipeline.
 
 Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English and Spanish output
 
-[Quickstart](#-quickstart) · [MCP setup](docs/clients.md) · [Choose a check](#-choose-the-right-check) · [Validation](#-coverage-and-validation) · [Documentation](docs/) · [Free and paid](#what-is-free-and-what-is-paid) · [Español](README.es.md) · [Galego](README.gl.md)
+[Quickstart](#-quickstart) · [MCP setup](docs/clients.md) · [Choose a check](#-choose-the-right-check) · [Validation](#-coverage-and-validation) · [Documentation](docs/) · [Español](README.es.md) · [Galego](README.gl.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -50,16 +50,10 @@ On white, **#999999** gives **2.85:1**. Achander suggests **#767676**. The secon
 </details>
 
 
-The same engine ships **38 MCP tools, 5 prompts and a skill** for coding
+The same engine ships **34 MCP tools, 4 prompts and a skill** for coding
 agents, and runs anywhere MCP runs: Claude Code, Cursor, Codex CLI,
 GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 [Client setup guide](docs/clients.md) · [Install options](llms-install.md)
-
-## What is free and what is paid
-
-The complete engine in this repository is **Achander Open**, free under the MIT license: every MCP tool, the CLI, English and Spanish reports, PDF, DOCX and WebVTT caption screening, local evidence, and the VPAT and accessibility statement drafts. No file limits, no telemetry, commercial use allowed.
-
-It is built for you to audit: your sites, your projects, your clients' work when the job calls for it. What this repo is not is a monitoring platform: watching a portfolio of sites every day, with a real browser, history and evidence you can show a client, is infrastructure and responsibility. That is what [achander.com](https://achander.com) does: scheduled monitoring, verifiable evidence and human review when you have to prove it. The border between free and paid is never how much you can compute: it is who answers for what was computed.
 
 ## Why Achander?
 
@@ -67,7 +61,7 @@ It is built for you to audit: your sites, your projects, your clients' work when
 |---|---|
 | **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English and Spanish. |
 | **Keyboard as a first-class check** | Focus order, traps, screen-reader transcripts and blindfolded task verdicts — not just static HTML scanning. |
-| **Verifiable evidence** | Evidence packs with integrity seals, VPAT/OpenACR drafts and scope proposals: the machine finds, the human signs. |
+| **Verifiable evidence** | Snapshot diffs across deploys, finding re-verification and sealed oracle records: every claim you show can be reproduced. |
 | **Regression prevention** | Structural budgets, engine matrices and a write-time guard stop new findings before release. |
 | **Provenance on every report** | Engine, version and the browser that actually ran, stamped on every audit. |
 | **Transparent validation** | Public benchmarks against the W3C corpus and axe-core, reproducible tests, documented limitations, honest scores. |
@@ -109,8 +103,8 @@ uvx --python /path/to/python3 --from a11y-toolkit achander audit --url https://e
 ```
 
 For reports that need European or French references, add the matching profile.
-The standards guide also covers the EAA and the evidence and draft reporting
-available for Section 508. [Standards and mappings](docs/standards-coverage.md)
+The standards guide also covers the EAA references and the Section 508
+mappings. [Standards and mappings](docs/standards-coverage.md)
 
 ```sh
 achander audit --url https://example.com --standard en301549
@@ -184,7 +178,7 @@ achander dom https://example.com --browser webkit > wk.json  # Safari's engine, 
 achander dom https://example.com --browser chrome-beta > drift.json  # drift watch: tomorrow's Blink today; auto never picks a channel, the stamp says what ran
 # Incomplete name checks stop the save. See docs/AUDIT-2026-12.md for strict_identity.
 achander guard --file page.html
-# Resolve scope conflicts with a reviewer and reason before exporting VPAT or OpenACR.
+# Resolve scope conflicts with a reviewer and reason before any conformance claim.
 # Inspect role_changes separately from the computed accessibility tree.
 # Compare exact channels. A missing channel makes the run incomplete (exit 1).
 achander engines https://example.com --engines chromium,chrome-beta,webkit -o matrix.json
@@ -201,7 +195,6 @@ achander dom https://example.com/news > news.json  # inspect review_prompts for 
 # Rendered baselines now use field_name_missing (4.1.2) in place of field_label (3.3.2).
 # orientation_rotation (1.3.4) records a measured quarter-turn. Check essential use manually.
 achander earl --from-audit catalog.json -o findings.json  # links to the ACT proposals
-achander evidence rendered.json -o pack.json      # check report_status before using the score
 achander snapshot https://example.com --out before.json
 # Repeat after the change with --out after.json
 achander diff before.json after.json             # exit 1 if the focus walk was incomplete
@@ -248,13 +241,12 @@ Closed `<details>` content is not reported as unnamed or unfocusable.
 exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
 rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
 Same-origin iframes beyond the frame budget (or unreachable ones) are listed
-there too: findings stand, and budgets, evidence packs and `a11y_disprove`
-treat the measurement as not complete.
+there too: findings stand, and budgets and `a11y_disprove` treat the
+measurement as not complete.
 When `coverage_truncated` is true, the score describes only what was
-measured. Budgets, the ledger, SARIF and rechecks reject incomplete
-reports, including pages inside a batch. Evidence packs mark them
-`partial`. Showing up to six examples is safe when `count` covers the
-full measurement.
+measured. Budgets, the ledger and rechecks reject incomplete reports,
+including pages inside a batch. Showing up to six examples is safe when
+`count` covers the full measurement.
 
 The rendered audit checks up to eight masked controls per scanned
 document at keyboard focus. It compares their pixels with and without
@@ -298,7 +290,7 @@ associations.
 | Find out whether a task can be completed without seeing the page | Prompt `blindfold-task`, then `a11y_journey_verdict` |
 | Inspect what a browser exposes to assistive technology | MCP tool `a11y_sr_transcript` or prompt `blindfold-task` |
 | Screen documents or captions | `pdf`, `python -m a11y_toolkit.a11ydocx` or `vtt` |
-| Prepare a human review or an interoperability export | `evidence`, `scope`, `sarif`, `earl`, `vpat` or `openacr` |
+| Scope a conformance claim or export findings | `scope`, `sarif` or `earl` |
 
 Form checks can submit test data. Run them against a test site or an
 environment where submissions are expected. [Examples and command options](docs/cookbook.md)
@@ -478,18 +470,6 @@ same page, and it rejects only with complete proof. A re-audit with incomplete
 coverage (skipped iframes, a page that never finished loading) verifies
 nothing: findings stay unreviewed.
 
-### Hand off the evidence
-
-```sh
-achander evidence next.json -o evidence-pack.json
-```
-
-An evidence pack includes the source reports, a 55-criterion matrix and the
-review still required on the sample. From a checkout of this repository,
-run `python3 scripts/verify_pack.py /path/to/evidence-pack.json` to check
-the SHA-256 seal and embedded reports. An auditor can review the pack and take
-responsibility for the conformance decision. [Pack format and verifier](docs/evidence-pack-schema.md)
-
 `a11y_badge` shows the date, score and screening scope. These badges come
 from audits of the CLI demo before any fixes, after adding the image's alt
 text, and after applying the rest of the demo fixes.
@@ -528,8 +508,7 @@ When it finishes, it closes with `a11y_journey_verdict`, which turns the
 friction log into a deterministic verdict: `pass`, `partial`, `fail` or
 `blocked`, a score, and each finding with its criterion and remediation. To
 price a log by hand, run `python3 -m a11y_toolkit.a11yjourney friction.json`.
-The verdict is a report like the audits, so `a11y_evidence` accepts it and the
-friction list reaches the person who reviews.
+The verdict is a report like the audits, ready for whoever reviews the sample.
 
 A pass means one task was completable non-visually by an AI agent on one
 page. That is usability evidence. It is not a conformance claim and it does
@@ -552,9 +531,9 @@ the supported WCAG 2.2 check modes. A signal covers a specific condition
 within a criterion. Any signal counts, even a partial one: a criterion
 appears in this count as soon as one of its conditions is checked, which
 says nothing about the others. The sample, the selected checks and the
-manual review determine what a reviewer can conclude about conformance.
-The evidence pack
-shows those distinctions criterion by criterion. [Manual review checklist](skills/a11y-toolkit/references/wcag22-manual-checklist.md) · [Standards and mappings](docs/standards-coverage.md)
+manual review determine what a reviewer can conclude about conformance;
+the [applicability scope](#the-tools-34) records those distinctions
+criterion by criterion. [Manual review checklist](skills/a11y-toolkit/references/wcag22-manual-checklist.md) · [Standards and mappings](docs/standards-coverage.md)
 
 | Evidence | What it measures |
 | --- | --- |
@@ -645,7 +624,7 @@ source. Use a real screen reader for spoken-output verification. [Screen-reader 
 
 ## 🧰 MCP tools and prompts
 
-The project ships 38 MCP tools, 5 prompts and a skill for repeatable
+The project ships 34 MCP tools, 4 prompts and a skill for repeatable
 audits and review. The CLI also includes regression and corpus commands.
 [Agent skill](skills/a11y-toolkit/SKILL.md) · [Agent documentation index](llms.txt)
 
@@ -653,7 +632,7 @@ audits and review. The CLI also includes regression and corpus commands.
 <summary>Browse the 38-tool catalog</summary>
 
 <!-- TOOLS:BEGIN -->
-## The tools (38)
+## The tools (34)
 
 Full reference: descriptions, arguments, return shapes and behavior in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
 
@@ -671,9 +650,6 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 | [`a11y_contrast_image`](docs/tools.md#a11y_contrast_image) | Fix & contrast | Text-over-image contrast |
 | [`a11y_contrast_dom`](docs/tools.md#a11y_contrast_dom) | Fix & contrast | Live-element contrast sampling |
 | [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Fix & contrast | Nearest passing color |
-| [`a11y_generate_declaration`](docs/tools.md#a11y_generate_declaration) | Document | Accessibility statement (EAA/RD 1112) |
-| [`a11y_generate_vpat`](docs/tools.md#a11y_generate_vpat) | Document | VPAT 2.5 report (WCAG edition) |
-| [`a11y_generate_openacr`](docs/tools.md#a11y_generate_openacr) | Document | OpenACR YAML report (GSA) |
 | [`a11y_badge`](docs/tools.md#a11y_badge) | Document | Honest SVG badge |
 | [`a11y_snapshot`](docs/tools.md#a11y_snapshot) | Watch (regressions) | A11y snapshot + tab order |
 | [`a11y_diff`](docs/tools.md#a11y_diff) | Watch (regressions) | Snapshot regression diff |
@@ -690,7 +666,6 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 | [`a11y_reduced_motion`](docs/tools.md#a11y_reduced_motion) | Interactions | prefers-reduced-motion honored? |
 | [`a11y_forced_colors`](docs/tools.md#a11y_forced_colors) | Interactions | forced-colors survival + shadow-only focus |
 | [`a11y_vtt_check`](docs/tools.md#a11y_vtt_check) | Interactions | WebVTT caption quality |
-| [`a11y_evidence`](docs/tools.md#a11y_evidence) | Coverage & evidence | Evidence pack (verifiable handoff) |
 | [`a11y_disprove`](docs/tools.md#a11y_disprove) | Coverage & evidence | Disprover: re-verify findings |
 | [`a11y_ledger`](docs/tools.md#a11y_ledger) | Coverage & evidence | Coverage ledger (persistent) |
 | [`a11y_wcag3_preview`](docs/tools.md#a11y_wcag3_preview) | Coverage & evidence | WCAG 3 draft preview (no score) |
@@ -701,14 +676,13 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 
 </details>
 
-### The 5 prompts
+### The 4 prompts
 
 | Prompt | Use it to… |
 | --- | --- |
 | `audit-page` | Audit a page and plan keyboard, screen-reader and zoom checks. |
 | `fix-contrast` | Find and apply a passing text color for the measured background. |
 | `pre-deploy-check` | Audit a URL and compare it with a saved accessibility snapshot. |
-| `declaration-eaa` | Draft an accessibility statement for human review. |
 | `blindfold-task` | Attempt a task using accessible names and keyboard actions, then record the friction. |
 
 

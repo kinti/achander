@@ -13,7 +13,6 @@ from a11y_toolkit.a11yaudit import audit_html, completed_report_pages
 from a11y_toolkit.a11ybudget import compare, init
 from a11y_toolkit.a11ydisprove import disprove
 from a11y_toolkit.a11ydom import _same_mask_paint, audit_dom
-from a11y_toolkit.a11yevidence import build_pack
 from a11y_toolkit.a11yledger import record
 from a11y_toolkit.a11ysarif import from_report
 
@@ -32,7 +31,6 @@ for gap in [{'coverage_truncated': True}, {'budget_exhausted': True},
         assert completed_report_pages(report)[1], report
         assert 'error' in init(report) and 'error' in compare(init(before), report)
         assert 'error' in from_report(report)
-        assert build_pack([report])['artifacts'][0]['report_status'] == 'partial'
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / 'ledger.json'
             record(url, before, path=str(path))

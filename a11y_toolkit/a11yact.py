@@ -180,7 +180,8 @@ def earl(report, url=None):
     pares = []
     if isinstance(report, dict):
         _hls = report.get('findings')
-        # precedencia como a11yevidence: findings top-level NO VACÍOS son las
+        # precedencia (nacida con a11yevidence, hoy en la plataforma): findings
+        # top-level NO VACÍOS son las
         # copias re-verificadas; una lista vacía es «sin hallazgos propios» y
         # los de las páginas anidadas siguen siendo del crawl
         if isinstance(_hls, list) and _hls:

@@ -19,10 +19,8 @@ from a11y_toolkit.a11yfix import autofix, _attrs  # noqa: E402
 from a11y_toolkit import contrast  # noqa: E402
 from a11y_toolkit import a11yaudit, a11ydiff  # noqa: E402
 from a11y_toolkit.a11yaudit import _fetch  # noqa: E402
-from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
 from a11y_toolkit.a11yroute import route  # noqa: E402
 from a11y_toolkit.a11yvtt import vtt_check  # noqa: E402
-from a11y_toolkit import a11ystatement as declaracion  # noqa: E402
 
 # 1. disprove acepta report y su body usa el mismo name (era UnboundLocalError)
 r = disprove('https://nonexistent.example',
@@ -60,20 +58,8 @@ d = a11ydiff.diff({'elements': [], 'focus_order': ['#pay', '#cancel']},
 assert d['ok'] is False and d['focus']['removed'] == ['#pay']
 print('5. a11ydiff detecta foco eliminado ✓')
 
-# 6. evidence: un finding rejected no revive como fail; no-rechecked tampoco
-inf = {'mode': 'static', 'url': 'x', 'score': 9, 'findings': [
-    {'criterion': '1.4.3 Contrast', 'severity': 'high', 'signal': 'x', 'issue': 'x', 'status': 'rejected'},
-    {'criterion': '1.1.1 Non-text', 'severity': 'high', 'signal': 'y', 'issue': 'y'}]}
-p6 = build_pack([inf])
-row = next(m for m in p6['criteria'] if m['criterion'].startswith('1.4.3'))
-assert row['status'] != 'automated-fail'
-print('6. evidence respects rejected ✓ (1.4.3 →', row['status'] + ')')
+# (6-7: evidence respeta rejected y declaración honesta — plataforma desde 5.81.0)
 
-# 7. declaracion: el método por defecto no atribuye evaluaciones no realizadas
-d7 = declaracion.generate(entity='X', url='https://x.example', status='partial')
-assert 'axe-core' not in d7['html']
-assert ('BORRADOR NO VALIDADO' in d7['html']) or ('UNVALIDATED DRAFT' in d7['html'])
-print('7. declaración honesta por defecto ✓')
 
 # 8. política de esquema uniforme en _fetch
 for esquema in ('file:///etc/passwd', 'ftp://x/y'):

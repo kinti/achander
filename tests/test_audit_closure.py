@@ -13,11 +13,8 @@ from a11y_toolkit.a11yaudit import audit_html
 from a11y_toolkit.a11ybudget import compare, init
 from a11y_toolkit.a11ydiff import diff
 from a11y_toolkit.a11yengines import matrix
-from a11y_toolkit.a11yevidence import apply_scope, build_pack
 from a11y_toolkit.a11ygate import old_version, verdict
 from a11y_toolkit.a11yscope import build_scope
-from a11y_toolkit.a11yvpat import generate_vpat
-from a11y_toolkit.a11yopenacr import generate_openacr
 
 
 class AuditClosure(unittest.TestCase):
@@ -53,24 +50,22 @@ class AuditClosure(unittest.TestCase):
             self.assertEqual(scope['counters']['proposed_excluded'], 0)
         self.assertGreater(build_scope([page])['counters']['proposed_excluded'], 0)
 
-    def test_scope_conflicts(self):
+    def test_scope_answers_recorded(self):
+        # el scope REGISTRA la exclusión con todo lo que trae (reason,
+        # reviewer) y la cuenta; si la respuesta tiene autoridad para el
+        # dictamen lo decide quien consume el scope (los exportadores de
+        # conformidad viven en la plataforma desde 5.81.0)
         r = audit_html('<img src="pic.png">')
-        original = build_pack([r])
-        for answer, resolved in [('excluded', False), ({'status': 'excluded', 'reason': 'out'}, False),
-                                 ({'status': 'excluded', 'reason': 'out', 'reviewer': 'R2'}, True)]:
+        base = build_scope([r])['counters']['excluded']
+        for answer in ('excluded', {'status': 'excluded', 'reason': 'out'},
+                       {'status': 'excluded', 'reason': 'out', 'reviewer': 'R2'}):
             scope = build_scope([r], answers={'1.1.1': answer})
-            for pack in (build_pack([r], scope=scope), apply_scope(original, scope)):
-                row = next(i for i in pack['criteria'] if i['criterion'].startswith('1.1.1 '))
-                self.assertEqual(row['original_status'], 'automated-fail')
-                self.assertEqual(row['scope_resolved'], resolved)
-                self.assertEqual(row['status'], 'not-applicable' if resolved else 'automated-fail')
-            for export in (generate_vpat, generate_openacr):
-                for args in ({'pack': original}, {'reports': [r]}):
-                    result = export(product='Example', scope=scope, **args)
-                    if resolved:
-                        self.assertEqual(result['levels']['1.1.1'], 'not_applicable')
-                    else:
-                        self.assertEqual(result['scope_conflicts'], ['1.1.1'])
+            row = next(i for i in scope['criteria'] if i['criterion'].startswith('1.1.1'))
+            self.assertEqual(row['status'], 'excluded')
+            self.assertEqual(scope['counters']['excluded'], base + 1)
+        scope = build_scope([r], answers={'1.1.1': {'status': 'excluded', 'reason': 'out', 'reviewer': 'R2'}})
+        row = next(i for i in scope['criteria'] if i['criterion'].startswith('1.1.1'))
+        self.assertEqual((row['reason'], row['reviewer']), ('out', 'R2'))
 
     def test_delta(self):
         old = ''.join(f'<input id="n{i}">' for i in range(6))

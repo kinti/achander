@@ -66,8 +66,7 @@ print('5. hostil cubierto ✓')
 
 # 6. invoke MCP end-to-end
 d = json.loads(server.invoke('a11y_route', {'goal': 'quiero una declaración EAA', 'lang': 'es'})['content'][0]['text'])
-assert d['route'] == 'statement' and d['steps'][0]['tool'] == 'a11y_audit_url'
-assert d['prompts'] == ['declaration-eaa']
+assert d['route'] == 'start' and d['steps'][0]['tool'] == 'a11y_audit_url'  # statement: plataforma desde 5.81.0
 # los GOALS delREADME también rutear
 for goal, esperada in (('what does 2.4.7 mean', 'criterion'),
                        ('revisar este pdf', 'pdf'),
@@ -152,21 +151,15 @@ print('13. CLI diagnóstico --file ✓')
 print('ROUTE OK ✓ (17 rutas, índice determinista, es/en, fallback honesto, '
       'diagnóstico secuencial por evidencia)')
 
-# ── 5.26.1: 'document' rutea a statement (no a pdf); sin keywords duplicadas ──
-r_doc = route('document the accessibility of my site', 'en')
-assert r_doc['route'] == 'statement', r_doc['route']
-assert {s['tool'] for s in r_doc['steps']} >= {'a11y_audit_url', 'a11y_generate_declaration'}
-_pdf_r = next(x for x in ROUTES if x['id'] == 'pdf')
-_stat_r = next(x for x in ROUTES if x['id'] == 'statement')
-assert 'document' not in _pdf_r['patterns'] and 'document' in _stat_r['patterns']
-# el inglés 'document' ya no roba los goals de pdf (documento/pdf siguen suyos)
+# ── 5.26.1: keywords sin duplicados; 'document' ya no rutea a nada muerto ──
+# (la ruta statement se fue con los generadores a la plataforma, 5.81.0)
+assert 'statement' not in {x['id'] for x in ROUTES}
 assert route('revisar este pdf', 'es')['route'] == 'pdf'
 assert route('audit this Word contract annex', 'en')['route'] == 'pdf'
-# regresión duplicados: el índice es determinista, ninguna lista repite keyword
 for _r in ROUTES:
     _pats = _r['patterns']
     assert len(_pats) == len(set(_pats)), f'{_r["id"]} repite keywords: {sorted(_pats)}'
-print("14. 'document' → statement (no pdf), keywords sin duplicados ✓")
+print("14. keywords sin duplicados, pdf conserva sus goals ✓")
 
 # ── 5.26.1: la evidencia del diagnóstico habla el idioma pedido ──────────────
 es_diag = diagnose(_PAG, lang='es')

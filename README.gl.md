@@ -13,7 +13,7 @@ terminal, o teu axente de programación ou o teu pipeline de CI.
 
 Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en español e inglés
 
-[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [Libre e de pago](#que-é-libre-e-que-é-de-pago) · [English](README.md) · [Español](README.es.md)
+[Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [English](README.md) · [Español](README.es.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -52,16 +52,10 @@ Sobre branco, **#999999** dá **2,85:1**. Achander propón **#767676**. O segund
 
 </details>
 
-O mesmo motor incorpora **38 ferramentas MCP, 5 prompts e unha skill** para
+O mesmo motor incorpora **34 ferramentas MCP, 4 prompts e unha skill** para
 axentes de programación, e funciona onde MCP funcione: Claude Code,
 Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 [Guía de instalación por cliente](docs/clients.md) · [Opcións de instalación](llms-install.md)
-
-## Que é libre e que é de pago
-
-O motor completo deste repositorio é **Achander Open**, gratuito baixo licenza MIT: todas as ferramentas MCP, o CLI, os informes en español e inglés, o cribado de PDF, DOCX e subtítulos WebVTT, a evidencia local e os borradores de VPAT e declaración de accesibilidade. Sen límites de ficheiros, sen telemetría, uso comercial permitido.
-
-Está pensado para que audites: as túas webs, os teus proxectos, as dos teus clientes cando o traballo o pide. O que non é este repo é unha plataforma de monitorización: vixiar carteiras de webs cada día, con navegador real, historial e evidencia verificable, é infraestrutura e é responsabilidade. Iso faino [achander.com](https://achander.com): supervisión programada, evidencia verificable e revisión humana cando tes que demostralo. A fronteira entre o libre e o de pago nunca é canto podes computar: é quen responde do computado.
 
 ## Por que Achander?
 
@@ -69,7 +63,7 @@ Está pensado para que audites: as túas webs, os teus proxectos, as dos teus cl
 |---|---|
 | **Cobertura WCAG 2.2** | Sinais automatizados en 50 de 55 criterios A/AA (91 %), cada un coa súa corrección en español e inglés. |
 | **O teclado como comprobación de primeira** | Orde de foco, trampas, transcricións de lector de pantalla e veredictos de tarefas ás cegas: non só escaneo estático de HTML. |
-| **Evidencia verificable** | Paquetes de evidencia con selos de integridade, borradores VPAT/OpenACR e propostas de alcance: a máquina atopa, a persoa asina. |
+| **Evidencia verificable** | Diffs de snapshot entre despregamentos, reverificación de achados e rexistros selados do oráculo: cada afirmación que amoses pódese reproducir. |
 | **Prevención de regresións** | Orzamentos estruturais, matrices de motores e un guard de escritura frean os achados novos antes da release. |
 | **Procedencia en cada informe** | Motor, versión e o navegador que correu de verdade, sellados en cada auditoría. |
 | **Validación transparente** | Benchmarks públicos contra o corpus do W3C e axe-core, tests reproducibles, límites documentados, notas honestas. |
@@ -163,7 +157,6 @@ achander engines https://example.com --engines chromium,chrome-beta,webkit -o ma
 # Matriz de motores: chromium (máis chrome/msedge e seis canais de vixilancia), firefox, webkit: os tres motores con usuarios reais.
 # Dous candidatos declarados coa súa condición de entrada: Ladybird (cuarto motor independente, WebDriver en alfa desde nov-2026) entra cando a súa árbore de accesibilidade e a súa cobertura de automatización maduren; safaridriver entra como adaptador do Safari real cando un cliente esixa Safari verificado fisicamente.
 achander earl --from-audit catalogo.json -o achados.json  # ligazóns ás propostas ACT
-achander evidence renderizado.json -o pack.json           # comproba report_status antes de usar a nota
 achander snapshot https://example.com --out antes.json
 achander diff antes.json despois.json                     # código 1 se o recorrido de foco quedou incompleto
 achander audit --url https://example.com/docs/ --pages 5 --no-sitemap
@@ -264,18 +257,6 @@ contra o HEAD de Git: os achados novos de gravidade alta ou media refusan
 o gardado coa corrección alí mesmo, e unha comprobación de nomes
 incompleta detén o gardado. [Contratos de auditoría](docs/AUDIT-2026-12.md)
 
-Entrega a evidencia para revisión:
-
-```sh
-achander evidence next.json -o evidence-pack.json
-```
-
-O paquete inclúe os informes orixinais, unha matriz de 55 criterios e as
-comprobacións que quedan pendentes na mostra. Executa
-`python3 scripts/verify_pack.py /path/to/evidence-pack.json` para
-comprobar o selo SHA-256. A persoa que audita pode revisar o paquete e
-emitir o dictame de conformidade. [Formato e verificador](docs/evidence-pack-schema.md)
-
 `a11y_badge` mostra a data, a puntuación e o alcance do cribado:
 
 ![Antes de corrixir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras engadir o texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras as correccións da demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
@@ -353,16 +334,16 @@ porcentaxe de WCAG. O que esixe xulgar o contido sae como pregunta;
 
 ## 🧰 Ferramentas MCP e prompts
 
-O proxecto inclúe 38 ferramentas MCP, 5 prompts e unha skill para repetir
+O proxecto inclúe 34 ferramentas MCP, 4 prompts e unha skill para repetir
 auditorías e revisións. A CLI inclúe ademais comandos para comprobar
 regresións e avaliar entregas sobre o corpus.
 [Skill para axentes](skills/a11y-toolkit/SKILL.md) · [Índice de documentación para axentes](llms.txt)
 
-O catálogo completo das 38 ferramentas, coas descricións, os argumentos e
+O catálogo completo das 34 ferramentas, coas descricións, os argumentos e
 o formato de resposta, está canónico en inglés e xerado automaticamente
 para que nunca derive da man: consulta a
-[táboa en README.md](README.md#the-tools-38) ou a
-[táboa en español](README.es.md#las-herramientas-38). Os nomes das
+[táboa en README.md](README.md#the-tools-34) ou a
+[táboa en español](README.es.md#las-herramientas-34). Os nomes das
 ferramentas non se traducen: son os identificadores que o teu axente
 invoca. [Referencia MCP](docs/tools.md)
 

@@ -536,16 +536,6 @@
   "error_not_persistent": "{n} error messages that vanish when the field loses focus (blur): going back, there is nothing telling what was wrong. {example}",
   "error_not_persistent_rem": "An error message must persist while the error exists, not only while the field is focused: do not clear it on blur."
  },
- "evidence": {
-  "manual_remaining": "human review remaining, grouped by effort class",
-  "no_signal": "no automated signal exists for this criterion in this toolkit",
-  "not_flagged": "not-flagged ≠ pass: no automated signal fired on this sample",
-  "not_run": "no check for this criterion ran on this sample — missing: {modes}",
-  "notice": "This pack is evidence, not conformance: it says what machines found and what remains for a human. A conformance claim requires the signature block completed by a qualified person who reviewed the manual list.",
-  "reviewer_note": "any countersignature must reference pack.sha256 and state which criteria the human reviewed beyond the automated matrix",
-  "verified": "verified against this sample per the manual checklist protocol",
-  "not_applicable_note": "Out of applicability scope: human-confirmed exclusion (see the scope artifact)."
- },
  "fix": {
   "between": "Enter a number between %a and %b.",
   "email": "Enter an email like name@example.com.",
@@ -775,117 +765,6 @@
   "scroll_no_feed": "The feed container does not use role=\"feed\" with role=\"article\" children (ARIA APG Feed pattern): screen readers cannot jump article by article.",
   "scroll_no_feed_rem": "Mark the container role=\"feed\", each item role=\"article\" with aria-labelledby, and use aria-busy during loading."
  },
- "statement_states": {
-  "full": [
-   "Fully compliant",
-   "The website is <strong>fully compliant</strong> with <abbr title=\"Web Content Accessibility Guidelines\">WCAG</abbr> 2.2 level AA, as included in standard <abbr>EN&nbsp;301&nbsp;549</abbr>."
-  ],
-  "not_conformant": [
-   "Not compliant",
-   "The website <strong>is not compliant</strong> with <abbr title=\"Web Content Accessibility Guidelines\">WCAG</abbr> 2.2 level AA, as included in standard <abbr>EN&nbsp;301&nbsp;549</abbr>. The non-accessible content is listed below."
-  ],
-  "partial": [
-   "Partially compliant",
-   "The website is <strong>partially compliant</strong> with <abbr title=\"Web Content Accessibility Guidelines\">WCAG</abbr> 2.2 level AA, as included in standard <abbr>EN&nbsp;301&nbsp;549</abbr>, due to the non-accessible content listed below."
-  ]
- },
- "statement_txt": {
-  "complaints": {
-   "eaa": "Any accessibility issue may be reported through the contact point indicated. The service is ultimately subject to supervision under the terms of Directive (EU) 2019/882.",
-   "rd1112": "If the response is not satisfactory, an enforcement complaint may be lodged with the accessibility supervisory body of the relevant Member State (in Spain, the Accessibility Supervision Unit under Article 13 of Royal Decree 1112/2018)."
-  },
-  "contact": "Any communication about the accessibility of this website can be sent to {f}.",
-  "error_inconsistent": "with fully-compliant status, non-accessible content cannot be listed",
-  "error_status": "estado must be: 'plena', 'parcial' or 'no_conforme'",
-  "feedback_default": "the site contact form",
-  "h_alt_access": "Alternative access",
-  "h_contact": "Feedback and contact information",
-  "h_inaccessible": "Non-accessible content",
-  "h_preparation": "Preparation of this declaration",
-  "h_status": "Status",
-  "inaccessible_empty": "No non-accessible content is recorded in the latest assessment.",
-  "inaccessible_intro": "The content listed below is not accessible for one of the following reasons:",
-  "intro": {
-   "eaa": "Accessibility information for the service provided by {e} through {u}, in compliance with Directive (EU) 2019/882 (European Accessibility Act), applicable since 28 June 2025.",
-   "rd1112": "Accessibility declaration of {e} regarding {u}, in accordance with Directive (EU) 2016/2102 on the accessibility of the websites and mobile applications of public sector bodies and standard EN 301 549 (transposed in Spain by Royal Decree 1112/2018)."
-  },
-  "l_declared": "Declaration drawn up on",
-  "l_evaluation": "Date of latest assessment",
-  "l_method": "Assessment method",
-  "l_review": "Last revision of the declaration",
-  "method_default": "To be completed: state the actual assessment method (manual review, tools used and testing performed), with dates and a responsible party. This declaration remains an UNVALIDATED DRAFT until this field is filled.",
-  "standard_note": "EN 301 549 v4.1.1 (September 2026) adopts WCAG 2.2 as the benchmark for the web, documents and software, and adds a European Accessibility Act mapping. It is not yet cited in the Official Journal of the European Union: until that formal citation, presumption of conformity remains attached to the already cited version (v3.2.1, based on WCAG 2.1 AA).",
-  "title": {
-   "eaa": "Service accessibility information",
-   "rd1112": "Accessibility Declaration"
-  }
- },
- "openacr_txt": {
-  "chapter_note": "WCAG 2.2 success criteria; adherence derived from the evidence pack (its sha256 is referenced in every remark); single web component.",
-  "error_level": "unknown level in overrides: {n} (use supports, partially_supports, does_not_support, not_applicable, not_evaluated)",
-  "error_no_pack": "missing pack/reports: pass an a11y_evidence pack (or audit reports to build it here)",
-  "legal_disclaimer": "The information herein is provided in good faith based on the analysis at the time of the review and does not represent a legally-binding claim. Reported errors will be re-evaluated and corrected.",
-  "method_default": "Automated screening with the a11y-toolkit engine plus manual review where noted; automated testing covers only part of WCAG — the remarks cite the remaining human effort per criterion.",
-  "notes_draft": "DRAFT — adherence levels pending a qualified human; generated from a verifiable evidence pack.",
-  "error_scope": "scope must be an object (a11y-scope/1 JSON) — got something else"
- },
- "vpat_levels": {
-  "does_not_support": "Does Not Support",
-  "not_applicable": "Not Applicable",
-  "not_evaluated": "Not Evaluated",
-  "partially_supports": "Partially Supports",
-  "supports": "Supports"
- },
- "vpat_txt": {
-  "col_criteria": "Criteria",
-  "col_level": "Conformance level",
-  "col_remarks": "Remarks and explanations",
-  "contact": "Contact information",
-  "credential": "Credential",
-  "date": "Report date",
-  "description": "Product description",
-  "draft": "DRAFT — levels pending a qualified person",
-  "error_level": "unknown level in overrides: {n} (use supports, partially_supports, does_not_support, not_applicable, not_evaluated)",
-  "error_no_pack": "need a pack (a11y_evidence) or reports (audit report objects)",
-  "iti_note": "VPAT® is a registered trademark of the Information Technology Industry Council (ITI). This document is a vendor self-declaration scaffold generated by a11y-toolkit; it is not a certification.",
-  "legend": [
-   [
-    "Supports",
-    "The product has at least one method that meets the criterion without known defects."
-   ],
-   [
-    "Partially Supports",
-    "Some functionality of the product does not meet the criterion."
-   ],
-   [
-    "Does Not Support",
-    "The majority of product functionality does not meet the criterion."
-   ],
-   [
-    "Not Applicable",
-    "The criterion is not relevant to the product."
-   ],
-   [
-    "Not Evaluated",
-    "The product has not yet been evaluated against the criterion; the level is pending a qualified person."
-   ]
-  ],
-  "legend_title": "Conformance level definitions (excerpt from the VPAT®)",
-  "method_default": "Automated screening with a11y-toolkit (static audit and, when available, rendered audit with computed contrast and pixel sampling); manual review pending.",
-  "methods": "Evaluation methods used",
-  "notes": "Notes",
-  "product": "Product name",
-  "signature": "This document is a <strong>DRAFT</strong> generated by automated screening. Levels marked \"Not Evaluated\" must be set by a qualified person after review; the signature statement must reference the evidence pack hash:",
-  "signature_scope": "Applied applicability scope (human-confirmed exclusions): scope seal <code>{sha}</code>. The pack seal covers the reports; this one covers the exclusions that changed this matrix.",
-  "signature_empty": "Empty signature block: name, credential and date pending.",
-  "signature_title": "Signature and evidence",
-  "standard": "<abbr title=\"Web Content Accessibility Guidelines\">WCAG</abbr> 2.2 (Levels A and AA) — W3C Recommendation, October 2023.",
-  "standards_section": "Applicable Standards/Guidelines",
-  "table_caption": "Table 1: WCAG 2.2 (A/AA) conformance criteria",
-  "title": "VPAT® 2.5 Accessibility Conformance Report — WCAG edition",
-  "version": "Version",
-  "error_scope": "scope must be an object (a11y-scope/1 JSON) — got something else"
- },
  "vtt": {
   "limits": "Screening of caption CONTENT (1.2.2): not a substitute for human review of accuracy, speaker identification or audio description.",
   "vtt_coverage": "{pct}% coverage of the {dur}s of media — stretches without captions.",
@@ -912,7 +791,7 @@
   "source_http_error": "HTTP {status}: the source audit got an error response, not the requested page."
  },
  "scope": {
-  "notice": "Machine proposals are not exclusions: 'proposed-excluded' rows need a human answer before anything downstream (evidence pack, VPAT, OpenACR) may treat the criterion as not applicable.",
+  "notice": "Machine proposals are not exclusions: 'proposed-excluded' rows need a human answer before the criterion may be treated as not applicable.",
   "mapping_note": "Clause numbers mirror WCAG 2.2 success-criterion numbering in clauses 9 (web), 10 (non-web documents) and 11 (non-web software) of EN 301 549 V4.1.1 (2026); verified 55/55 A/AA against the standard's official applicability wizard. AAA is not claimed.",
   "evidence_media_absent": "No video, audio or track elements in the audited sample (embeds checked too) — confirm this holds for the whole product before excluding.",
   "evidence_media_present": "Media elements present in the audited sample.",

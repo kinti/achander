@@ -9,7 +9,7 @@ agentes. Aquí queda clavado:
   1. SCHEMA: nombres de tools, params y enums sin tokens españoles.
   2. DESCRIPCIONES: TOOLS + PROMPTS + INSTRUCTIONS sin words españolas.
   3. CLAVES DE DICT: ningún token español como entry_key en a11y_toolkit/*.py,
-     salvo los alias de compatibilidad revisados (PARAM/SIGNAL/STATUS_ALIASES).
+     salvo los alias de compatibilidad revisados (PARAM/SIGNAL_ALIASES).
   4. SIN TILDES ni ñ en identificadores de la superficie.
 
 DECISIÓN A (23/10, Jesús): los COMENTARIOS y docstrings pueden
@@ -32,7 +32,6 @@ sys.path.insert(0, ROOT)
 
 from a11y_toolkit import server  # noqa: E402
 from a11y_toolkit.a11yaudit import SIGNAL_ALIASES  # noqa: E402
-from a11y_toolkit.a11ystatement import STATUS_ALIASES  # noqa: E402
 
 # Palabras españolas que NO existen en inglés. Token-exacto tras partir por _.
 # Sirve para claves de dict, params, enums E identificadores (sección 5).
@@ -77,7 +76,6 @@ LEXICON = {
 LEXICON.discard('lang')
 
 ALIAS_PERMITIDOS = set(SIGNAL_ALIASES) | set(SIGNAL_ALIASES.values())
-ALIAS_PERMITIDOS |= set(STATUS_ALIASES) | set(STATUS_ALIASES.values())
 ALIAS_PERMITIDOS |= set(server.PARAM_ALIASES) | set(server.PARAM_ALIASES.values())
 ALIAS_PERMITIDOS |= {'no_conforme'}  # valor legal RD 1112/2018 aceptado a la entrada
 # claves de DATOS LEGADOS que se leen a propósito para no romper ficheros pre-5.11
@@ -263,10 +261,8 @@ assert not _fallos_js, 'JS inyectado con español: ' + '; '.join(sorted(set(_fal
 # sus posiciones por AST y se saltan. Alias de compatibilidad tolerados.
 from a11y_toolkit.a11yaudit import SIGNAL_ALIASES as _SA  # noqa: E402
 from a11y_toolkit.server import PARAM_ALIASES as _PA  # noqa: E402
-from a11y_toolkit.a11ystatement import STATUS_ALIASES as _STA  # noqa: E402
 _ALIASES_OK = {'pixel', 'huerta'}   # préstamo inglés legítimo / nombre propio
-for _al in list(_SA) + list(_SA.values()) + list(_PA) + list(_PA.values()) \
-        + list(_STA) + list(_STA.values()):
+for _al in list(_SA) + list(_SA.values()) + list(_PA) + list(_PA.values()):
     _ALIASES_OK |= set(_al.split('_'))
 # alcance: strings que el usuario VE (prints de CLI y mensajes de error) —
 # los datos bilingües de detección (CRIT es, vocabularios, labels) son

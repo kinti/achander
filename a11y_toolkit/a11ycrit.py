@@ -758,8 +758,18 @@ _C = {
 
 _LEVEL = {'A': 'A', 'AA': 'AA', 'AAA': 'AAA'}
 
+# A/AA criteria with NO automated signal at all: --signal-filter/--list mark
+# them "no". Born in the evidence pack; the criterion listing is its consumer
+# since the pack builders moved to the commercial platform (5.81.0).
+MANUAL_AA = [
+    '1.2.1 Audio-only and Video-only (Prerecorded)',
+    '1.2.4 Captions (Live)',
+    '2.3.1 Three Flashes or Below Threshold',
+    '3.3.7 Redundant Entry',
+]
+
 # Human-effort class for every A/AA criterion — what the HUMAN still does after
-# The public evidence pack classifies the remaining review by effort.
+# the machine pass. Used by --list and the platform-side review pricing.
 # A not-flagged on a partially-covered criterion never earns a lower class:
 # "the machine looked and found nothing" is weaker than a confirmation.
 _EFFORT = {
@@ -1269,7 +1279,6 @@ def main(argv):
         # listing: --level/--new-in/--signal-filter narrow it, --standard +
         # --target add the EN clause column, --json is the (machine) shape the
         # rows already have — none of them needs another filter flag to apply
-        from .a11yevidence import MANUAL_AA  # lazy: avoids the import cycle
         no_signal = {m.split(' ')[0] for m in MANUAL_AA}
         rows = []
         for code, (level, loc) in sorted(_C.items()):

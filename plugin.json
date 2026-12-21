@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "a11y-toolkit",
-  "version": "5.80.3",
-  "description": "Achander is a WCAG 2.2 accessibility engine for agents: 38 MCP tools + CLI. Audits, contrast fixing, SHA-256-sealed evidence packs, SARIF, EARL/ACT, and a CI ratchet where only NEW findings block.",
+  "version": "5.81.0",
+  "description": "Achander is a WCAG 2.2 accessibility engine for agents: 34 MCP tools + CLI. Audits, contrast fixing, SARIF, EARL/ACT, and a CI ratchet where only NEW findings block.",
   "author": {
     "name": "Jesús Quintana",
     "url": "https://jquin.net"

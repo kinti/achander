@@ -105,7 +105,7 @@ Find an element by its accessible name and get its deterministic route selector 
 
 <sub>read-only</sub>
 
-Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria and flow into the evidence pack. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first. Returns JSON: {verdict pass|partial|fail|blocked, score 0-100, findings [{criterion, severity, signal, issue, remediation, step}], summary, rules} — writes a file only when output_path is given. Run only after a real blindfold attempt (the blindfold-task prompt): the verdict prices the walk, it does not replace it.
+Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first. Returns JSON: {verdict pass|partial|fail|blocked, score 0-100, findings [{criterion, severity, signal, issue, remediation, step}], summary, rules} — writes a file only when output_path is given. Run only after a real blindfold attempt (the blindfold-task prompt): the verdict prices the walk, it does not replace it.
 
 
 **Arguments**
@@ -242,118 +242,11 @@ Nearest opaque color (RGB distance) to fg that reaches the target ratio against 
 
 ## Document
 
-#### `a11y_generate_declaration`
-
-<sub>mutates state</sub>
-
-Generates an Accessibility Statement in HTML: art. 10 RD 1112/2018 (Spanish public sector, framework="rd1112") or European Accessibility Act wording (Directive (EU) 2019/882 / Ley 11/2023, framework="eaa"; EN output uses Directive (EU) 2016/2102 / EAA wording). The generated document is itself accessible. Saves to output_path when given. — Legal statement generator; drive inaccessible_content from audit findings and a11y_evidence. Returns {html, summary} — the accessible legal statement; writes a file only when output_path is given.
-
-
-**Arguments**
-
-- `entity` *(required)*: Legal entity name as it should appear in the statement.
-
-- `url` *(required)*: Website URL the statement covers.
-
-- `status` *(required)* — one of ['full', 'partial', 'not_conformant']: Compliance state: full | partial | not_conformant (plena | parcial | no_conforme, pre-5.11, still accepted as aliases).
-
-- `inaccessible_content`: Non-accessible content list: one string per item, ideally criterion + reason + alternative.
-
-- `method`: How conformance was evaluated (e.g. "self-evaluation: a11y-toolkit screening + manual review").
-
-- `evaluation_date`: ISO date of the last evaluation (YYYY-MM-DD).
-
-- `review_date`: ISO date of the next scheduled review.
-
-- `feedback`: Contact channel for accessibility feedback (email or URL).
-
-- `complaints`: Claim/complaint procedure URL or address (legally required in several jurisdictions).
-
-- `framework` — one of ['rd1112', 'eaa']: rd1112 (Spanish public sector, art. 10) or eaa (European Accessibility Act / private sector).
-
-- `alternative_format`: Where to get the content in an alternative accessible format.
-
-- `output_path`: save the HTML here (optional).
-
-- `lang` — one of ['es', 'en']: Statement language (default en; es uses the Spanish legal wording).
-
-#### `a11y_generate_vpat`
-
-<sub>mutates state</sub>
-
-Generates a VPAT 2.5 (WCAG edition) in accessible HTML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA table with Remarks auto-filled from evidence. Levels start at Not Evaluated; automated fails force Does Not Support; a qualified human sets levels via overrides and signs against the pack sha256. The machine fills Remarks, never the claim. — US/ADA counterpart of a11y_generate_declaration (EU/EAA); emit from the same a11y_evidence pack. — The US/ADA counterpart of a11y_generate_declaration; feed it the a11y_evidence pack — levels stay Not Evaluated until a qualified human sets them. Returns {html, summary {level: count}, levels {code: level}, pack_sha256, draft} — the VPAT draft; writes a file only when output_path is given. Run after the audits you trust; a qualified human must set the final levels (overrides) and sign before publishing — the machine fills Remarks, never the claim.
-
-
-**Arguments**
-
-- `product` *(required)*: Product name as it must appear in the VPAT.
-
-- `pack`: a11y_evidence output (evidence pack); alternative to reports.
-
-- `reports`: Audit report objects to bundle (when pack is not given, the pack is built here first).
-
-- `report_date`: VPAT report date ISO (default: today).
-
-- `product_description`: Product description paragraph.
-
-- `contact`: Contact information for questions about this VPAT.
-
-- `methods`: Evaluation methods used (default: honest automated-screening note).
-
-- `notes`: Additional notes to include.
-
-- `overrides`: Criterion → conformance level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …}.
-
-- `reviewer`: {"name":…, "credential":…, "review_date":…} to prefill the signature block.
-
-- `scope`: a11y_scope output: human-confirmed exclusions become Not Applicable with their reason (machine proposals never); overrides still win.
-
-- `output_path`: save the VPAT HTML here (optional).
-
-- `lang` — one of ['es', 'en']: Document language (default en).
-
-#### `a11y_generate_openacr`
-
-<sub>mutates state</sub>
-
-Generates an OpenACR (GSA open standard, VPAT-derived) YAML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA matrix as chapters with notes auto-filled from the pack. Levels start at not-evaluated; automated fails force does-not-support; a qualified human sets final levels via overrides and validates in the GSA OpenACR editor. Draft until signed. — machine-readable sibling of a11y_generate_vpat: emit both from the same pack. — The machine-readable (GSA OpenACR YAML) sibling of a11y_generate_vpat — emit both from the same pack: humans read the VPAT, procurement systems parse the OpenACR. Returns {yaml, summary {level: count}, levels {code: level}, pack_sha256, format, draft} — the OpenACR YAML draft; writes a file only when output_path is given. Run after the audits you trust; validate and render in the GSA OpenACR editor (gsa.github.io/openacr-editor) — a qualified human must set the final adherence levels before publishing.
-
-
-**Arguments**
-
-- `product` *(required)*: Product name as it must appear in the OpenACR.
-
-- `pack`: a11y_evidence output (evidence pack); alternative to reports.
-
-- `reports`: Audit report objects to bundle (when pack is not given, the pack is built here first).
-
-- `product_version`: Product version.
-
-- `report_date`: ACR report date ISO (default: today).
-
-- `product_description`: Product description paragraph.
-
-- `author`: {"name":…, "company":…, "email":…, "website":…} — the ACR author block.
-
-- `contact`: Contact email (author.email fallback).
-
-- `methods`: Evaluation methods used (default: honest automated-screening note).
-
-- `notes`: Additional notes to include.
-
-- `overrides`: Criterion → adherence level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …} (hyphenated forms accepted).
-
-- `scope`: a11y_scope output: human-confirmed exclusions become not-applicable with their reason (machine proposals never); overrides still win.
-
-- `output_path`: save the OpenACR YAML here (optional).
-
-- `lang` — one of ['es', 'en']: Document language (default en).
-
 #### `a11y_badge`
 
 <sub>read-only</sub>
 
-Returns an HONEST accessibility badge as accessible SVG: score, date and scope (automated screening ≈ 1/3 of WCAG), color-coded by score. Deliberately does NOT say "conformant" — the honest seal. Embed it in audited sites or statements. — Scope: the honest SVG seal for audited sites; the machine-readable bundle is a11y_evidence. Returns the honest SVG badge as text content (the agent writes the file).
+Returns an HONEST accessibility badge as accessible SVG: score, date and scope (automated screening ≈ 1/3 of WCAG), color-coded by score. Deliberately does NOT say "conformant" — the honest seal. Embed it in audited sites or statements. — Scope: the honest SVG seal for audited sites and audit reports you can show. Returns the honest SVG badge as text content (the agent writes the file).
 
 
 **Arguments**
@@ -627,34 +520,11 @@ WebVTT caption quality (1.2.2), not just presence: downloads and parses the .vtt
 
 ## Coverage & evidence
 
-#### `a11y_evidence`
-
-<sub>read-only</sub>
-
-Builds the evidence pack for WCAG conformance work: the 55-criterion A/AA matrix from one or more audit reports (statuses: automated-fail, automated-review, not-flagged, not-run, manual-only, agent-verified; never a pass), remaining human review by effort class, artifacts sha256-hashed and an empty signature block. Evidence, never conformance: a qualified human reviews and signs. — feed it every audit report you trust; a11y_generate_vpat and a11y_generate_openacr consume the pack. — The tier-3 handoff object; feed it every audit report you have. Returns the pack JSON (a11y-evidence-pack/3) as text content (the agent writes the file). Run after the audits you trust, and pass verified codes from the manual checklist — agent-verified never erases an automated-fail.
-
-
-**Arguments**
-
-- `reports` *(required)*: audit report objects (any mode).
-
-- `snapshot`: a11y_snapshot output (optional).
-
-- `scope`: a11y_scope output: human-confirmed exclusions become not-applicable rows with their reason (machine proposals never exclude).
-
-- `reviewer`: {"name":…, "credential":…, "review_date":…} to prefill the signature block.
-
-- `verified`: Criterion codes an agent/human verified against this sample (manual checklist protocol) — they become agent-verified in the matrix; automated-fail stays fail.
-
-- `build`: Build reference sealed into the pack sha — the claim→artifact chain: {"commit":…, "ci_url":…} or {"ref": "git:716d870"}.
-
-- `lang` — one of ['en', 'es']: Pack language: matrix status labels and notes (en default).
-
 #### `a11y_disprove`
 
 <sub>read-only · network</sub>
 
-Re-audits the original live page and returns its current findings, score and coverage. Rendered reports are rechecked under their recorded browser, color scheme and session type. Matching findings are confirmed, disappeared findings are rejected, and ambiguous historical matches are kept for review. A re-audit with incomplete coverage (iframes beyond the budget, a page that never finished loading) verifies nothing: findings stay unreviewed. — Use a11y_evidence to seal the fresh measurement. Returns the fresh audit JSON with score_original and disprover {executed, confirmed, rejected, previous_findings} when re-audited.
+Re-audits the original live page and returns its current findings, score and coverage. Rendered reports are rechecked under their recorded browser, color scheme and session type. Matching findings are confirmed, disappeared findings are rejected, and ambiguous historical matches are kept for review. A re-audit with incomplete coverage (iframes beyond the budget, a page that never finished loading) verifies nothing: findings stay unreviewed. — Run it after every deploy so your report reflects the site as it is now. Returns the fresh audit JSON with score_original and disprover {executed, confirmed, rejected, previous_findings} when re-audited.
 
 
 **Arguments**
@@ -705,7 +575,7 @@ Regroups WCAG 2.2 audit findings under the outcomes of the WCAG 3 Working Draft.
 
 <sub>read-only</sub>
 
-Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable downstream (evidence, VPAT, OpenACR); a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom; confirmed exclusions flow into a11y_evidence. — The applicability layer before conformance: run after the audits, confirm the machine proposals via answers, then feed the scope here — a11y_evidence/vpat/openacr turn confirmed exclusions into not-applicable with their reason. Returns JSON: {format: a11y-scope/1, standard, target, criteria [{criterion, level, status, clause?, evidence?, reason?}], counters, en301549_families?, sha256} — statuses in-scope|proposed-excluded|excluded; only human-confirmed exclusions count downstream. Run after the audits, before any conformance artifact: confirm the machine proposals via answers, then pass the scope to a11y_evidence — only human-confirmed exclusions become not-applicable, and each exclusion carries its reason.
+Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable in your conformance claim; a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom and confirm or reject each proposal. — The applicability layer before any conformance claim: run after the audits and confirm the machine proposals via answers; only human-confirmed exclusions count as not-applicable, each with its reason. Returns JSON: {format: a11y-scope/1, standard, target, criteria [{criterion, level, status, clause?, evidence?, reason?}], counters, en301549_families?, sha256} — statuses in-scope|proposed-excluded|excluded; only human-confirmed exclusions count downstream. Run after the audits, before any conformance claim: confirm the machine proposals via answers — only human-confirmed exclusions become not-applicable, and each exclusion carries its reason.
 
 
 **Arguments**

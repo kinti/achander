@@ -7,7 +7,7 @@ read this. Every claim here that can be pinned by a test IS pinned by
 ## What this is
 
 a11y-toolkit is the machine half of WCAG 2.2 conformance work: an MCP server
-(38 tools + 5 prompts) and a CLI (`achander`, also available as `a11ytoolkit`)
+(34 tools + 4 prompts) and a CLI (`achander`, also available as `a11ytoolkit`)
 that audit, fix, document,
 watch and hand off accessibility findings. The remaining human review is grouped by effort class. Zero dependencies at the core; Playwright/Pillow optional behind
 import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
@@ -82,17 +82,14 @@ Neither creates stable identity when the HTML lacks one.
 
 | Module | One line |
 |---|---|
-| `server.py` | MCP stdio server: 38 tools, 5 prompts, routing/annotations dicts. VERSION lives here. |
+| `server.py` | MCP stdio server: 34 tools, 4 prompts, routing/annotations dicts. VERSION lives here. |
 | `a11y.py` | CLI dispatcher (`SUBCOMANDOS` dict → module mains). |
 | `a11yaudit.py` | Static auditor: 50+ signals, `CRIT` name maps, weighted 0-100 score, per-table header validation, description-list structure (`dl_structure`: dt/dd groups, div wrappers, stray items), sitemap and recursive link discovery (`audit_site` / `evaluate_site`), and `questions` for the oracle (what the engine cannot judge: never findings, never in the score). `incomplete_measurement` is shared by evidence packs and `completed_report_pages`. Both check the container and each page. The crawler tracks attempted requests separately from measured destinations, preserves path slashes and records discovery errors by source. `audit_conditions` and `audit_conditions_match` identify comparable rendered captures for budgets and ledgers. Static findings carry `stable_paths`. Failed URLs do not spend the crawl quota; the crawl stops at twice the quota in failures and reports `failed_pages_capped`. |
 | `a11ydom.py` | Rendered auditor (Playwright): shadow DOM, state contrast, label in name, pointer target size (inline geometry and WCAG circle spacing), native scroller focus, focus occlusion, description-list structure, keyboard, forms, hover and screen-reader transcript. Browser pool, auto-detection and the `_TD` catalog. The rendered ACT checks share computed roles and a bounded model of parent relationships through slots, open shadow roots and same-root `aria-owns`. They check context roles, owned roles, prohibited ARIA properties and regular table header associations. Field name checks reuse the computed role and exposed tree. The keyboard audit observes delayed focus changes and tests reverse navigation before Escape and both directions afterwards. Its ACT measurement reports unresolved walks separately from observed stops. A bounded CSSOM scan gates the root rotation probe, which swaps the viewport, varies each dimension separately and restores the original size. Selected rules expose `act_targets` counts separately from findings and `act_skipped` for unresolved structures. The collector records per-selector `coverage` and aggregates rule totals separately from example samples. `frame_coverage` records frame discovery, successful scans, budget skips and unavailable documents. Frame and focus probe gaps propagate to `coverage_truncated`. The mask check holds node handles per frame and compares focused pixels against the corresponding background with and without the clip. Forced colors pairs the same nodes across emulation states. Both browser modes share driver cleanup and register context cleanup before page creation. The paired benchmark can observe the loaded page immediately before the collector runs. Shared navigation rejects HTTP errors. A load timeout on an available DOM returns `page_errors` and an explicitly partial report. |
 | `a11yscroll.py` | Infinite-scroll audit (focus survival, announcements, feed end). |
-| `a11yevidence.py` | Evidence pack builder (`a11y-evidence-pack/3`): 55-criterion matrix, effort per row, SHA-256 chain, embedded bodies. |
 | `a11ycrit.py` | Knowledge catalog: `_C` (86 criteria A/AA/AAA, es/en), `_EFFORT` (55 A/AA effort classes), `effort()`. |
-| `a11yvpat.py` | VPAT 2.5 (WCAG edition) generator: pack → accessible HTML VPAT, machine fills Remarks, human sets levels (overrides), signature references pack sha256. |
 | `a11yfingerprints.py` | Multi-hash template fingerprints (twin-page detection): three independent views per region (structure / classes / attributes, text always excluded, id-referencing volatile attrs excluded by design), template = the structure view, localized divergence {page, region, view} against the representative, one-representative-per-template sample suggestion (WCAG-EM Step 3 helper) — deterministic hashlib-only, CLI + suite, not a tool. |
 | `a11ycorpus.py` | Versioned audit corpus (VK-LSVD translation): freezes a mutant-bank exam as a dataset release — pages + cases.jsonl (sealed ground truth keyed by WCAG criterion, engine-neutral) + hash-sealed MANIFEST + published reference baseline from this engine; `evaluate` scores any third-party submission (kill rate, placebo false positives, per-criterion confusion); a published version is never edited (D12 applied to data). CLI-only infrastructure, not a tool. |
-| `a11yopenacr.py` | OpenACR (GSA) generator: pack → machine-readable ACR YAML (fixed-schema emitter, JSON escaping = valid YAML, no dependency), same honesty rule as the VPAT; hyphenated adherence levels in the YAML. |
 | `a11yi18n.py` | Locale-pack loader: community `locales/<lang>.json` catalogs, English fallback, CLDR plurals, product overlays. |
 | `a11yinit.py` | `a11ytoolkit init` — installs the AGENTS.md agent hook in user projects. |
 | `a11yact.py` | ACT Rules interop: curated signal → ACT rule map, EARL 1.0 JSON-LD assertions from complete audit inputs. Proposed rules use their W3C proposal URLs. Rendered supplements for e086e5 and b33eff participate in EARL exports while the implementation report retains its static procedures for those rules. The separate implementation harness in `scripts/act_report.py` combines findings with static or rendered target selection. The precision gate replays sealed evidence against current questions separately from the automatic run. The precision gate and detection lock both require exactly one automatic assertion for every mapped rule and fixture URL. |
@@ -125,7 +122,6 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ybadge.py` | Honest SVG badge (score + date + scope, XML-escaped). |
 | `a11yfix.py` | Deterministic autofix (zoom, autocomplete, lang/title, form-error layer). |
 | `contrast.py` | Literal sRGB parsing, alpha compositing and contrast. Image sampling reuses a 256-entry linear-light lookup table. |
-| `a11ystatement.py` | Legal statements: EAA / RD 1112/2018, es/en. |
 | `arialive_js.py` | Embedded aria-live monitor JS (`ARIALIVE_JS` string). |
 | `arialive.js` | The raw monitor script (package-data; regenerate `arialive_js.py` from it). |
 

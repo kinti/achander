@@ -63,8 +63,8 @@ exact input a human reviewer prices.
    screen-reader user checks first and a Tab-walk never notices.
 3. `gave_up` produced a `blocked` verdict without any special-casing: the
    honest end of an impossible task is a first-class outcome.
-4. Friction → criterion → remediation → evidence pack works end-to-end with
-   zero manual mapping.
+4. Friction → criterion → remediation works end-to-end with zero manual
+   mapping.
 
 
 ---

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """a11y-toolkit MCP v3 · stdio MCP server (JSON-RPC, zero dependencies).
 
-The accessibility layer for AI coding agents: audit → fix → document → watch.
+The accessibility layer for AI coding agents: audit → fix → watch.
 
 Tools:
   - a11y_audit_url(url | html, lang?, timeout?)   express static WCAG audit
@@ -11,7 +11,6 @@ Tools:
   - a11y_contrast_pair(fg, bg, lang?)             ratio + AA/AAA verdicts + fix
   - a11y_contrast_image(path, text_color, ...)    text over image, pixel sampling
   - a11y_suggest_color(fg, bg, target?)           nearest passing color
-  - a11y_generate_declaration(...)                legal statement RD 1112/2018 / EAA
   - a11y_snapshot(url)                            interactive elements + tab order
   - a11y_locate(html, query, role?, multiple?)    element by accessible name →
                                                   deterministic route, honest refusal
@@ -36,13 +35,10 @@ Tools:
   - a11y_docx_screen(path)                         DOCX structural screening (alt, fake headings, lang, table headers)
   - a11y_reduced_motion(url)                       does the site honor prefers-reduced-motion? (2.2.2)
   - a11y_forced_colors(url)                        SVG fills and focus styles under forced colors
-  - a11y_generate_vpat(product, pack|reports, …)  VPAT 2.5 (WCAG) draft from the evidence pack
-  - a11y_generate_openacr(product, pack|reports, …)  OpenACR YAML (GSA) — machine-readable ACR
   - a11y_contrast_dom(url, selector, …)           real text-over-anything contrast (auto-region sampling)
   - a11y_disprove(url, report?, …)                re-verify findings → confirmed/rejected
   - a11y_ledger(action, url?, report?, …)          persistent coverage ledger
   - a11y_html_validate(url|html, …)                W3C Nu parser view
-  - a11y_evidence(reports, …)                   verifiable evidence pack
   - a11y_wcag3_preview(report, lang?)           re-group findings under the WCAG 3
                                                   Working Draft outcomes (no score)
   - a11y_route(goal, lang?)                     the router: goal → ordered tools (start here)
@@ -53,8 +49,7 @@ Tools:
                                                   evidence → sealed a11y-oracle/1 record
 
 
-Prompts: audit-page, fix-contrast, pre-deploy-check, declaration-eaa,
-         blindfold-task.
+Prompts: audit-page, fix-contrast, pre-deploy-check, blindfold-task.
 
 Register in an MCP client (no clone needed):
 
@@ -69,13 +64,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 from .contrast import pair as pair_fn, image_contrast, suggest, parse_color  # noqa: E402
-from .a11ystatement import generate as statement_fn  # noqa: E402
 from .a11yaudit import audit_url as audit_url_fn, audit_html as audit_html_fn  # noqa: E402
 from .a11ydom import BrowserLaunchBlocked, audit_dom_url, audit_reflow, audit_keyboard, audit_forms, audit_hover, sr_transcript  # noqa: E402
 from .a11yfix import autofix as autofix_fn  # noqa: E402
 from .a11yscroll import audit_scroll  # noqa: E402
 from .a11yvalidate import validate_url, validate_html  # noqa: E402
-from .a11yevidence import build_pack as build_pack_fn  # noqa: E402
 from .a11ydiff import snapshot as snapshot_fn, diff as diff_fn  # noqa: E402
 from .a11ylocate import locate as locate_fn  # noqa: E402
 from .a11ypatches import build as patches_build_fn, apply_patches as patches_apply_fn  # noqa: E402
@@ -89,8 +82,6 @@ from .a11ydisprove import disprove as disprove_fn  # noqa: E402
 from .a11yledger import record as ledger_record, gaps as ledger_gaps, summary as ledger_summary  # noqa: E402
 from .a11ybadge import badge as badge_fn  # noqa: E402
 from .a11yaudit import audit_site as audit_site_fn  # noqa: E402
-from .a11yvpat import generate_vpat as vpat_fn  # noqa: E402
-from .a11yopenacr import generate_openacr as openacr_fn  # noqa: E402
 from .a11ydom import contrast_dom as contrast_dom_fn  # noqa: E402
 from .a11ywcag3 import preview as wcag3_preview_fn  # noqa: E402
 from .a11yroute import route as route_fn  # noqa: E402
@@ -120,13 +111,11 @@ INSTRUCTIONS = (
     'Loop: AUDIT (a11y_audit_url for a fast static pass with a 0-100 score; '
     'a11y_audit_dom for a rendered audit with real computed contrast, 2.5.8 target '
     'size and focus indicator — needs local Playwright) → FIX (a11y_contrast_pair, '
-    'a11y_contrast_image, a11y_suggest_color) → DOCUMENT (a11y_generate_declaration: '
-    'RD 1112/2018 or European Accessibility Act wording) → WATCH (a11y_snapshot — '
+    'a11y_contrast_image, a11y_suggest_color) → WATCH (a11y_snapshot — '
     'includes the computed accessibility tree — + a11y_diff across deploys). '
     'Site sampling reads /sitemap.xml first (WCAG-EM enumeration, links as fallback); '
     'rendered tools accept auth_state (Playwright storage_state) to audit behind login; '
     'a11y_forms submits invalid data and judges error announcement (3.3.1/3.3.3). '
-         'a11y_evidence records verified codes as agent-verified (automated-fail stays fail). '
     'a11y_criterion explains what any criterion means. Every tool returns es/en '
     'findings with concrete remediation. '
     'a11y_route(goal) tells you which tools solve a task — ask it instead of scanning descriptions. '
@@ -134,11 +123,10 @@ INSTRUCTIONS = (
     'outcomes (demo only, no score: WCAG 2.2 remains the audit target). '
     'Automation covers about one third of WCAG: pair audits with the manual checklist '
     'in the audit-page prompt (keyboard, screen reader, zoom). '
-    'The evidence pack (a11y_evidence) is vendor-neutral and locally verifiable '
-    '(hashes, criteria matrix, effort classes). '
     'a11y_oracle records, with its evidence, the answers to the questions a static '
     'report asks (what only a person or an agent with vision can judge); the record '
-    'never enters the score.'
+    'never enters the score. Signed conformance deliverables (evidence packs, VPAT, '
+    'OpenACR, accessibility statement) live on the achander.com platform.'
 )
 
 TOOLS = [
@@ -244,32 +232,6 @@ TOOLS = [
         }, 'required': ['fg', 'bg']},
     },
     {
-        'name': 'a11y_generate_declaration',
-        'description': ('Generates an Accessibility Statement in HTML: art. 10 RD 1112/2018 '
-                        '(Spanish public sector, framework="rd1112") or European Accessibility Act '
-                        'wording (Directive (EU) 2019/882 / Ley 11/2023, framework="eaa"; EN output '
-                        'uses Directive (EU) 2016/2102 / EAA wording). The generated document '
-                        'is itself accessible. Saves to output_path when given.'),
-        'inputSchema': {'type': 'object', 'properties': {
-            'entity': {'type': 'string', 'description': 'Legal entity name as it should appear in the statement'},
-            'url': {'type': 'string', 'description': 'Website URL the statement covers'},
-            'status': {'type': 'string', 'enum': ['full', 'partial', 'not_conformant'],
-                       'description': 'Compliance state: full | partial | not_conformant (plena | parcial | no_conforme, pre-5.11, still accepted as aliases)'},
-            'inaccessible_content': {'type': 'array', 'items': {'type': 'string'},
-                                     'description': 'Non-accessible content list: one string per item, ideally criterion + reason + alternative'},
-            'method': {'type': 'string', 'description': 'How conformance was evaluated (e.g. "self-evaluation: a11y-toolkit screening + manual review")'},
-            'evaluation_date': {'type': 'string', 'description': 'ISO date of the last evaluation (YYYY-MM-DD)'},
-            'review_date': {'type': 'string', 'description': 'ISO date of the next scheduled review'},
-            'feedback': {'type': 'string', 'description': 'Contact channel for accessibility feedback (email or URL)'},
-            'complaints': {'type': 'string', 'description': 'Claim/complaint procedure URL or address (legally required in several jurisdictions)'},
-            'framework': {'type': 'string', 'enum': ['rd1112', 'eaa'],
-                          'description': 'rd1112 (Spanish public sector, art. 10) or eaa (European Accessibility Act / private sector)'},
-            'alternative_format': {'type': 'string', 'description': 'Where to get the content in an alternative accessible format'},
-            'output_path': {'type': 'string', 'description': 'save the HTML here (optional)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
-        }, 'required': ['entity', 'url', 'status']},
-    },
-    {
         'name': 'a11y_snapshot',
         'description': ('Capture interactive elements, Tab order and the computed accessibility '
                         'tree with local Playwright. Open shadow roots use host→inner keys. '
@@ -373,22 +335,8 @@ TOOLS = [
 'required': ['url']},
     },
     {
-        'name': 'a11y_evidence',
-        'description': 'Builds the evidence pack for WCAG conformance work: the 55-criterion A/AA matrix from one or more audit reports (statuses: automated-fail, automated-review, not-flagged, not-run, manual-only, agent-verified; never a pass), remaining human review by effort class, artifacts sha256-hashed and an empty signature block. Evidence, never conformance: a qualified human reviews and signs. — feed it every audit report you trust; a11y_generate_vpat and a11y_generate_openacr consume the pack.',
-        'inputSchema': {'type': 'object', 'properties': {
-            'reports': {'type': 'array', 'items': {'type': 'object'},
-                         'description': 'audit report objects (any mode)'},
-            'snapshot': {'type': 'object', 'description': 'a11y_snapshot output (optional)'},
-            'scope': {'type': 'object', 'description': 'a11y_scope output: human-confirmed exclusions become not-applicable rows with their reason (machine proposals never exclude)'},
-            'reviewer': {'type': 'object', 'description': '{"name":…, "credential":…, "review_date":…} to prefill the signature block'},
-            'verified': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Criterion codes an agent/human verified against this sample (manual checklist protocol) — they become agent-verified in the matrix; automated-fail stays fail'},
-            'build': {'type': 'object', 'description': 'Build reference sealed into the pack sha — the claim→artifact chain: {"commit":…, "ci_url":…} or {"ref": "git:716d870"}'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'Pack language: matrix status labels and notes (en default)'},
-        }, 'required': ['reports']},
-    },
-    {
         'name': 'a11y_scope',
-        'description': 'Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable downstream (evidence, VPAT, OpenACR); a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom; confirmed exclusions flow into a11y_evidence.',
+        'description': 'Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable in your conformance claim; a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom and confirm or reject each proposal.',
         'inputSchema': {'type': 'object', 'properties': {
             'reports': {'type': 'array', 'items': {'type': 'object'},
                          'description': 'audit report objects (any mode; reports carrying the features block power the machine proposals, and absence needs the whole sample to carry it)'},
@@ -466,7 +414,7 @@ TOOLS = [
                         'findings are rejected, and ambiguous historical matches are kept '
                         'for review. A re-audit with incomplete coverage (iframes beyond the '
                         'budget, a page that never finished loading) verifies nothing: findings '
-                        'stay unreviewed. — Use a11y_evidence to seal the fresh measurement.'),
+                        'stay unreviewed. — Run it after every deploy so your report reflects the site as it is now.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'URL to re-verify against'},
             'report': {'type': 'object', 'description': 'existing audit report (optional; if absent, audits first)'},
@@ -502,7 +450,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_journey_verdict',
-        'description': 'Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria and flow into the evidence pack. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first.',
+        'description': 'Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first.',
         'inputSchema': {'type': 'object', 'properties': {
             'task': {'type': 'object', 'description': '{"goal": what the agent attempted, "kind": sign-up|checkout|password-reset|search|onboarding|settings|data-export|custom}'},
             'steps': {'type': 'array', 'items': {'type': 'object'}, 'description': 'journey steps: {action, target (accessible name), perceived, friction?} — friction is {pattern: journey_* key} or {criterion, severity, issue, remediation?}'},
@@ -513,47 +461,6 @@ TOOLS = [
             'seal': {'type': 'boolean', 'description': 'return the sealed a11y-journey/1 record instead: the walk + judgment + steps, sha-sealed (record_verify re-derives the verdict from the steps)'},
             'verify_record': {'type': 'object', 'description': 'an a11y-journey/1 record to verify instead of judging: returns verified or tampered (sha + deterministic re-scoring)'},
         }, 'required': []},
-    },
-    {
-        'name': 'a11y_generate_vpat',
-        'description': 'Generates a VPAT 2.5 (WCAG edition) in accessible HTML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA table with Remarks auto-filled from evidence. Levels start at Not Evaluated; automated fails force Does Not Support; a qualified human sets levels via overrides and signs against the pack sha256. The machine fills Remarks, never the claim. — US/ADA counterpart of a11y_generate_declaration (EU/EAA); emit from the same a11y_evidence pack.',
-        'inputSchema': {'type': 'object', 'properties': {
-            'product': {'type': 'string', 'description': 'Product name as it must appear in the VPAT'},
-            'pack': {'type': 'object', 'description': 'a11y_evidence output (evidence pack); alternative to reports'},
-            'reports': {'type': 'array', 'items': {'type': 'object'}, 'description': 'Audit report objects to bundle (when pack is not given, the pack is built here first)'},
-            'report_date': {'type': 'string', 'description': 'VPAT report date ISO (default: today)'},
-            'product_description': {'type': 'string', 'description': 'Product description paragraph'},
-            'contact': {'type': 'string', 'description': 'Contact information for questions about this VPAT'},
-            'methods': {'type': 'string', 'description': 'Evaluation methods used (default: honest automated-screening note)'},
-            'notes': {'type': 'string', 'description': 'Additional notes to include'},
-            'overrides': {'type': 'object', 'description': 'Criterion → conformance level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …}'},
-            'reviewer': {'type': 'object', 'description': '{"name":…, "credential":…, "review_date":…} to prefill the signature block'},
-            'scope': {'type': 'object', 'description': 'a11y_scope output: human-confirmed exclusions become Not Applicable with their reason (machine proposals never); overrides still win'},
-            'output_path': {'type': 'string', 'description': 'save the VPAT HTML here (optional)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Document language (default en)'},
-        },
-            'required': ['product']},
-    },
-    {
-        'name': 'a11y_generate_openacr',
-        'description': 'Generates an OpenACR (GSA open standard, VPAT-derived) YAML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA matrix as chapters with notes auto-filled from the pack. Levels start at not-evaluated; automated fails force does-not-support; a qualified human sets final levels via overrides and validates in the GSA OpenACR editor. Draft until signed. — machine-readable sibling of a11y_generate_vpat: emit both from the same pack.',
-        'inputSchema': {'type': 'object', 'properties': {
-            'product': {'type': 'string', 'description': 'Product name as it must appear in the OpenACR'},
-            'pack': {'type': 'object', 'description': 'a11y_evidence output (evidence pack); alternative to reports'},
-            'reports': {'type': 'array', 'items': {'type': 'object'}, 'description': 'Audit report objects to bundle (when pack is not given, the pack is built here first)'},
-            'product_version': {'type': 'string', 'description': 'Product version'},
-            'report_date': {'type': 'string', 'description': 'ACR report date ISO (default: today)'},
-            'product_description': {'type': 'string', 'description': 'Product description paragraph'},
-            'author': {'type': 'object', 'description': '{"name":…, "company":…, "email":…, "website":…} — the ACR author block'},
-            'contact': {'type': 'string', 'description': 'Contact email (author.email fallback)'},
-            'methods': {'type': 'string', 'description': 'Evaluation methods used (default: honest automated-screening note)'},
-            'notes': {'type': 'string', 'description': 'Additional notes to include'},
-            'overrides': {'type': 'object', 'description': 'Criterion → adherence level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …} (hyphenated forms accepted)'},
-            'scope': {'type': 'object', 'description': 'a11y_scope output: human-confirmed exclusions become not-applicable with their reason (machine proposals never); overrides still win'},
-            'output_path': {'type': 'string', 'description': 'save the OpenACR YAML here (optional)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Document language (default en)'},
-        },
-            'required': ['product']},
     },
     {
         'name': 'a11y_contrast_dom',
@@ -689,15 +596,6 @@ _PROMPTS = [
         ],
     },
     {
-        'name': 'declaration-eaa',
-        'description': 'Generate a European Accessibility Act / RD 1112/2018 accessibility statement, collecting any missing legal fields from the user.',
-        'arguments': [
-            {'name': 'entity', 'description': 'organization name', 'required': True},
-            {'name': 'url', 'description': 'website URL', 'required': True},
-            {'name': 'status', 'description': 'plena | parcial | no_conforme', 'required': False},
-        ],
-    },
-    {
         'name': 'blindfold-task',
         'description': ('Blindfold usability test — the agent attempts a real task perceiving '
                         'ONLY the accessibility tree and acting only by accessible name and '
@@ -762,22 +660,6 @@ def _prompt(name, args):
                      "2. Si existe un snapshot de referencia, compara con a11y_diff; si no, créalo con a11y_snapshot para el próximo despliegue.\n")
                   + "3. Informa: hallazgos nuevos (bloqueantes), hallazgos resueltos (buenas noticias), interactivos añadidos/eliminados/renombrados, cambios de orden de foco.\n"
                   "4. Veredicto: GO (sin hallazgos altos nuevos ni regresiones de foco) / NO-GO (en caso contrario) con la evidencia.",
-        },
-        'declaration-eaa': {
-            'en': f"Generate an accessibility statement for {args.get('entity','the entity')} ({args.get('url','URL')}):\n"
-                  "1. Establish the compliance state with a11y_audit_url (parcial is the honest default when findings exist).\n"
-                  f"2. Current estado argument: {args.get('status','(missing)')}. If missing, infer from the audit and confirm with the user.\n"
-                  "3. Collect what is missing: feedback contact, claim procedure (reclamación), evaluation method and dates. Ask the user only for what you cannot infer.\n"
-                  "4. List inaccessible_content from the audit findings with reasons and alternatives.\n"
-                  "5. Call a11y_generate_declaration (marco='eaa' for private sector / EAA; 'rd1112' for Spanish public sector), lang matching the site, and save with output_path.\n"
-                  "6. Remind: the statement must be linked from every page (typically the footer) and reviewed after significant changes.",
-            'es': f"Genera la declaración de accesibilidad de {args.get('entity','la entidad')} ({args.get('url','URL')}):\n"
-                  "1. Establece el estado de conformidad con a11y_audit_url (parcial es lo honesto por defecto si hay hallazgos).\n"
-                  f"2. Argumento estado actual: {args.get('status','(falta)')}. Si falta, infiérelo de la auditoría y confírmalo con la persona usuaria.\n"
-                  "3. Recoge lo que falte: contacto de feedback, procedimiento de reclamación, método y fechas de evaluación. Pregunta solo lo que no puedas inferir.\n"
-                  "4. Enumera inaccessible_content a partir de los hallazgos, con razón y alternativa.\n"
-                  "5. Llama a a11y_generate_declaration (marco='eaa' para sector privado / EAA; 'rd1112' para sector público español), lang del sitio, y guarda con output_path.\n"
-                  "6. Recuerda: la declaración debe enlazarse desde todas las páginas (típico en el pie) y revisarse tras cambios significativos.",
         },
         'blindfold-task': {
             'en': f"BLINDFOLD TEST of the task “{args.get('goal','the task')}” on {args.get('url','the URL')}:\n"
@@ -880,15 +762,6 @@ _PARAM_DOCS = {
  ('a11y_suggest_color', 'fg'): 'The failing foreground color to fix',
  ('a11y_suggest_color', 'bg'): 'The background it must pass against',
  ('a11y_suggest_color', 'target'): 'Ratio to reach: 4.5 normal text, 3.0 large text/UI, 7.0 AAA (default 4.5)',
- ('a11y_generate_declaration', 'entity'): 'Legal entity name as it should appear in the statement (company, body…)',
- ('a11y_generate_declaration', 'url'): 'Website URL the statement covers',
- ('a11y_generate_declaration', 'status'): 'Compliance state: full | partial | not_conformant (partial is the honest default when findings exist)',
- ('a11y_generate_declaration', 'inaccessible_content'): 'Non-accessible content list: one string per item, ideally criterion + reason + alternative',
- ('a11y_generate_declaration', 'review_date'): 'ISO date of the next scheduled review',
- ('a11y_generate_declaration', 'feedback'): 'Contact channel for accessibility feedback (email or URL)',
- ('a11y_generate_declaration', 'framework'): 'Legal framework: rd1112 (Spanish public sector, art. 10) or eaa (European Accessibility Act / private sector)',
- ('a11y_generate_declaration', 'output_path'): 'Local path to save the statement HTML (omit to receive it inline)',
- ('a11y_generate_declaration', 'lang'): 'Statement language (default en; es uses the Spanish legal wording)',
  ('a11y_snapshot', 'url'): 'Page URL to snapshot (http/https or file://)',
  ('a11y_diff', 'a'): 'BEFORE snapshot: inline JSON (starts with {) or path to the snapshot file',
  ('a11y_diff', 'b'): 'AFTER snapshot: inline JSON or file path',
@@ -903,21 +776,7 @@ _PARAM_DOCS = {
  ('a11y_criterion', 'code'): 'WCAG criterion number, e.g. "1.4.3", "2.5.8" — or pass signal instead',
  ('a11y_criterion', 'signal'): 'Signal id from any finding (e.g. img_no_alt): resolves its criterion and published ACT rules with w3.org links',
  ('a11y_criterion', 'lang'): 'Explanation language (default en)',
- ('a11y_evidence', 'reports'): 'Audit report objects to bundle (any mode: static, rendered, reflow, keyboard, scroll)',
- ('a11y_evidence', 'build'): 'Build reference sealed into the sha: {"commit":…, "ci_url":…} or {"ref": "git:sha"} — the claim→artifact chain',
- ('a11y_evidence', 'snapshot'): 'Optional a11y_snapshot output to include as an artifact',
- ('a11y_evidence', 'reviewer'): 'Optional prefill for the signature block: {"name":…, "credential":…, "review_date":…}',
  ('a11y_aria_live_snippet', 'lang'): 'Monitor panel language (default en)',
- ('a11y_generate_vpat', 'product'): 'Product name as it must appear in the VPAT title and header',
- ('a11y_generate_vpat', 'pack'): 'a11y_evidence output (evidence pack); alternative to reports',
- ('a11y_generate_vpat', 'reports'): 'Audit report objects to bundle (when pack is not given, the pack is built here first)',
- ('a11y_generate_vpat', 'report_date'): 'VPAT report date ISO (default: today)',
- ('a11y_generate_vpat', 'product_description'): 'Product description paragraph',
- ('a11y_generate_vpat', 'contact'): 'Contact information for questions about this VPAT',
- ('a11y_generate_vpat', 'methods'): 'Evaluation methods used (default: honest automated-screening note)',
- ('a11y_generate_vpat', 'notes'): 'Additional notes to include',
- ('a11y_generate_vpat', 'overrides'): 'Criterion → conformance level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …}',
- ('a11y_generate_vpat', 'scope'): 'a11y_scope output: human-confirmed exclusions become Not Applicable with their reason (proposals never)',
  ('a11y_scope', 'reports'): 'Audit report objects (any mode; the features block powers machine proposals)',
  ('a11y_scope', 'standard'): 'wcag22 (default) or en301549: clause refs + EN families (5, 6, 7, 8, 12, 13)',
  ('a11y_scope', 'target'): 'ICT target: web=9.x clauses (default), documents=10.x, software=11.x',
@@ -926,23 +785,6 @@ _PARAM_DOCS = {
  ('a11y_audit_url', 'target'): 'EN 301 549 target: web=9.x (default), documents=10.x, software=11.x',
  ('a11y_audit_dom', 'standard'): 'Add the EN 301 549 V4.1.1 (2026) clause to every finding',
  ('a11y_audit_dom', 'target'): 'EN 301 549 target: web=9.x (default), documents=10.x, software=11.x',
- ('a11y_evidence', 'scope'): 'a11y_scope output: human-confirmed exclusions become not-applicable rows (proposals never)',
- ('a11y_generate_vpat', 'reviewer'): '{"name":…, "credential":…, "review_date":…} to prefill the signature block',
- ('a11y_generate_vpat', 'output_path'): 'Local path to save the VPAT HTML (omit to receive it inline)',
- ('a11y_generate_vpat', 'lang'): 'Document language (default en)',
- ('a11y_generate_openacr', 'product'): 'Product name as it must appear in the OpenACR',
- ('a11y_generate_openacr', 'pack'): 'a11y_evidence output (evidence pack); alternative to reports',
- ('a11y_generate_openacr', 'reports'): 'Audit report objects to bundle (when pack is not given, the pack is built here first)',
- ('a11y_generate_openacr', 'product_version'): 'Product version',
- ('a11y_generate_openacr', 'report_date'): 'ACR report date ISO (default: today)',
- ('a11y_generate_openacr', 'product_description'): 'Product description paragraph',
- ('a11y_generate_openacr', 'author'): '{"name":…, "company":…, "email":…, "website":…} — the ACR author block',
- ('a11y_generate_openacr', 'contact'): 'Contact email (author.email fallback)',
- ('a11y_generate_openacr', 'methods'): 'Evaluation methods used (default: honest automated-screening note)',
- ('a11y_generate_openacr', 'notes'): 'Additional notes to include',
- ('a11y_generate_openacr', 'overrides'): 'Criterion → adherence level set by a qualified human: {"1.1.1": "supports", "1.2.2": "not_applicable", …} (hyphenated forms accepted)',
- ('a11y_generate_openacr', 'output_path'): 'Local path to save the OpenACR YAML (omit to receive it inline)',
- ('a11y_generate_openacr', 'lang'): 'Document language (default en)',
  ('a11y_contrast_dom', 'url'): 'Page URL where the element lives (http/https or file://)',
  ('a11y_contrast_dom', 'selector'): 'CSS selector of the text element to measure',
  ('a11y_contrast_dom', 'text_color'): 'Text color (default: computed from the element)',
@@ -969,15 +811,11 @@ _ROUTING = {
  'a11y_diff': 'Compares two existing snapshots; a11y_diff_urls snapshots both for you.',
  'a11y_diff_urls': 'Convenience for staging-vs-production; manual control is snapshot + a11y_diff.',
  'a11y_autofix': 'Only the closed allowlist of provably safe fixes; judgment fixes come back as not_applied with remediation.',
- 'a11y_badge': 'Scope: the honest SVG seal for audited sites; the machine-readable bundle is a11y_evidence.',
+ 'a11y_badge': 'Scope: the honest SVG seal for audited sites and audit reports you can show.',
  'a11y_criterion': 'Knowledge lookup; does not fetch or audit anything — includes the official Understanding WCAG 2.2 link for the criterion.',
- 'a11y_evidence': 'The tier-3 handoff object; feed it every audit report you have.',
- 'a11y_scope': 'The applicability layer before conformance: run after the audits, confirm the machine proposals via answers, then feed the scope here — a11y_evidence/vpat/openacr turn confirmed exclusions into not-applicable with their reason.',
+ 'a11y_scope': 'The applicability layer before any conformance claim: run after the audits and confirm the machine proposals via answers; only human-confirmed exclusions count as not-applicable, each with its reason.',
  'a11y_oracle': 'Run after a static audit that came back with questions; answer only what you actually looked at (the image, the page). The record is sealed evidence of who answered and what they saw: verify it with a11yoracle.verify_record, feed it to scripts/act_report.py --answers, and never read it as a score or a conformance claim.',
  'a11y_aria_live_snippet': 'Diagnostics aid to inject in a browser; not an audit by itself.',
- 'a11y_generate_declaration': 'Legal statement generator; drive inaccessible_content from audit findings and a11y_evidence.',
- 'a11y_generate_vpat': 'The US/ADA counterpart of a11y_generate_declaration; feed it the a11y_evidence pack — levels stay Not Evaluated until a qualified human sets them.',
- 'a11y_generate_openacr': 'The machine-readable (GSA OpenACR YAML) sibling of a11y_generate_vpat — emit both from the same pack: humans read the VPAT, procurement systems parse the OpenACR.',
  'a11y_contrast_dom': 'Use instead of a11y_contrast_image when the text lives in a live page (captures and measures it automatically); for flat pairs use a11y_contrast_pair.',
 }
 
@@ -1006,19 +844,15 @@ _ANN = {
     'a11y_contrast_pair':    ('Contrast ratio + verdicts', True, False),
     'a11y_contrast_image':   ('Text-over-image contrast', True, False),
     'a11y_suggest_color':    ('Nearest passing color', True, False),
-    'a11y_generate_declaration': ('Accessibility statement (EAA/RD 1112)', False, False),
     'a11y_autofix':          ('Deterministic safe auto-fixes', True, False),
     'a11y_aria_live_snippet': ('aria-live monitor snippet', True, False),
     'a11y_badge':            ('Honest SVG badge', True, False),
-    'a11y_evidence':         ('Evidence pack (verifiable handoff)', True, False),
     'a11y_hover':            ('Hover dismissibility (1.4.13)', True, True),
     'a11y_sr_transcript':    ('Screen reader transcript', True, True),
     'a11y_disprove':         ('Disprover: re-verify findings', True, True),
     'a11y_ledger':           ('Coverage ledger (persistent)', True, False),
     'a11y_criterion':        ('WCAG criterion explained', True, False),
     'a11y_journey_verdict':  ('Blindfold journey verdict', True, False),
-    'a11y_generate_vpat':    ('VPAT 2.5 report (WCAG edition)', False, False),
-    'a11y_generate_openacr': ('OpenACR YAML report (GSA)', False, False),
     'a11y_contrast_dom':     ('Live-element contrast sampling', True, True),
     'a11y_vtt_check':        ('WebVTT caption quality', True, True),
     'a11y_audit_pdf':        ('PDF accessibility screening', True, False),
@@ -1063,11 +897,7 @@ _RETURNS = {
     'a11y_disprove': 'Returns the fresh audit JSON with score_original and disprover {executed, confirmed, rejected, previous_findings} when re-audited.',
     'a11y_ledger': 'record returns the stored entry; gaps returns criteria never checked; summary returns {entries, active_signals, resolved, mean_score}.',
     'a11y_criterion': 'Returns JSON: {criterion, level, understanding, toolkit_signals, requires, typical_failures, how_to_check} — signal mode adds {signal, act_rules [{id, name, status, url}]}; {error, …} for unknown codes.',
-    'a11y_evidence': 'Returns the pack JSON (a11y-evidence-pack/3) as text content (the agent writes the file).',
     'a11y_journey_verdict': 'Returns JSON: {verdict pass|partial|fail|blocked, score 0-100, findings [{criterion, severity, signal, issue, remediation, step}], summary, rules} — writes a file only when output_path is given.',
-    'a11y_generate_declaration': 'Returns {html, summary} — the accessible legal statement; writes a file only when output_path is given.',
-    'a11y_generate_vpat': 'Returns {html, summary {level: count}, levels {code: level}, pack_sha256, draft} — the VPAT draft; writes a file only when output_path is given.',
-    'a11y_generate_openacr': 'Returns {yaml, summary {level: count}, levels {code: level}, pack_sha256, format, draft} — the OpenACR YAML draft; writes a file only when output_path is given.',
     'a11y_contrast_dom': 'Returns JSON: {url, selector, text_color, worst_ratio, median_ratio, p95_ratio, area_passes_aa_normal_text_4_5, worst_zone?, sampled_pixels, interpretation}.',
     'a11y_wcag3_preview': 'Returns JSON: {mode, draft, disclaimer, mapping_note, no_equivalent_note, no_score, conformance_model, outcomes [{outcome, draft_url, findings, severity, signals, criteria_22}], no_equivalent [{criterion_22, criterion_name, findings, severity, signals}], counts, unmapped} — never a score.',
     'a11y_route': 'Returns JSON: {route, steps [{step, tool, why}], alternates, prompts, cli, note} — the ordered tool sequence for the goal. Diagnosis mode (url/html passed): {mode: diagnose, vitals {score, summary, signals}, symptoms [{symptom, evidence}], steps [...], guarantee} — evidence orders the exams, severity breaks ties.',
@@ -1081,11 +911,8 @@ _USAGE = {
     'a11y_keyboard': 'Run on pages with modals, dialogs or embedded apps; a plain content page has nothing to trap.',
     'a11y_reflow': 'Run once per template, not per page: fixed-width layouts are a property of the template.',
     'a11y_journey_verdict': 'Run only after a real blindfold attempt (the blindfold-task prompt): the verdict prices the walk, it does not replace it.',
-    'a11y_evidence': 'Run after the audits you trust, and pass verified codes from the manual checklist — agent-verified never erases an automated-fail.',
-    'a11y_generate_vpat': 'Run after the audits you trust; a qualified human must set the final levels (overrides) and sign before publishing — the machine fills Remarks, never the claim.',
-    'a11y_generate_openacr': 'Run after the audits you trust; validate and render in the GSA OpenACR editor (gsa.github.io/openacr-editor) — a qualified human must set the final adherence levels before publishing.',
     'a11y_wcag3_preview': 'Run after any audit when the team asks "what about WCAG 3?"; re-baseline on each W3C draft publication (roughly March/September).',
-    'a11y_scope': 'Run after the audits, before any conformance artifact: confirm the machine proposals via answers, then pass the scope to a11y_evidence — only human-confirmed exclusions become not-applicable, and each exclusion carries its reason.',
+    'a11y_scope': 'Run after the audits, before any conformance claim: confirm the machine proposals via answers — only human-confirmed exclusions become not-applicable, and each exclusion carries its reason.',
 }
 for _t in TOOLS:
     _title, _ro, _ow = _ANN[_t['name']]
@@ -1143,23 +970,6 @@ def invoke(name, args):
         if not fg or not bg:
             return _content({'error': 'invalid color'})
         return _content(suggest(fg, bg, float(args.get('target', 4.5)), args.get('lang', 'en')) or {'result': None})
-    if name == 'a11y_generate_declaration':
-        res = statement_fn(
-            args['entity'], args['url'], args['status'],
-            inaccessible_content=args.get('inaccessible_content'),
-            method=args.get('method'), evaluation_date=args.get('evaluation_date'),
-            review_date=args.get('review_date'), feedback=args.get('feedback'),
-            complaints=args.get('complaints'), framework=args.get('framework', 'rd1112'),
-            alternative_format=args.get('alternative_format'),
-            lang=args.get('lang', 'en'))
-        if 'error' in res:
-            return {'content': [{'type': 'text', 'text': res['error']}], 'isError': True}
-        output = args.get('output_path')
-        if output:
-            with open(output, 'w', encoding='utf-8') as f:
-                f.write(res['html'])
-            return _content({'saved_to': output, 'summary': res['summary']})
-        return {'content': [{'type': 'text', 'text': res['html']}]}
     if name == 'a11y_audit_url':
         try:
             if args.get('html'):
@@ -1287,16 +1097,6 @@ def invoke(name, args):
             return {'content': [{'type': 'text',
                                  'text': 'Playwright not installed: pip install playwright && playwright install chromium'}],
                     'isError': True}
-        except Exception as e:  # noqa: BLE001
-            return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
-    if name == 'a11y_evidence':
-        try:
-            return _content(build_pack_fn(args['reports'], snapshot=args.get('snapshot'),
-                                        reviewer=args.get('reviewer'),
-                                        verified=args.get('verified'),
-                                        scope=args.get('scope'),
-                                        build=args.get('build'),
-                                        lang=args.get('lang', 'en')))
         except Exception as e:  # noqa: BLE001
             return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
     if name == 'a11y_scope':
@@ -1471,46 +1271,6 @@ def invoke(name, args):
         try:
             return _content(pdf_screen_fn(args['path'], lang=args.get('lang', 'en')))
         except Exception as e:
-            return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
-    if name == 'a11y_generate_vpat':
-        try:
-            res = vpat_fn(pack=args.get('pack'), reports=args.get('reports'),
-                          product=args['product'], report_date=args.get('report_date'),
-                          description=args.get('product_description'),
-                          contact=args.get('contact'), methods=args.get('methods'),
-                          notes=args.get('notes'), overrides=args.get('overrides'),
-                          reviewer=args.get('reviewer'), scope=args.get('scope'),
-                          lang=args.get('lang', 'en'),
-                          output_path=args.get('output_path'))
-            if 'error' in res:
-                return {'content': [{'type': 'text', 'text': res['error']}], 'isError': True}
-            if args.get('output_path'):
-                return _content({'saved_to': args['output_path'],
-                               'summary': res['summary'],
-                               'pack_sha256': res['pack_sha256'], 'draft': True})
-            return {'content': [{'type': 'text', 'text': res['html']}]}
-        except Exception as e:  # noqa: BLE001
-            return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
-    if name == 'a11y_generate_openacr':
-        try:
-            res = openacr_fn(pack=args.get('pack'), reports=args.get('reports'),
-                             product=args['product'],
-                             product_version=args.get('product_version'),
-                             report_date=args.get('report_date'),
-                             description=args.get('product_description'),
-                             author=args.get('author'), contact=args.get('contact'),
-                             methods=args.get('methods'), notes=args.get('notes'),
-                             overrides=args.get('overrides'), scope=args.get('scope'),
-                             lang=args.get('lang', 'en'),
-                             output_path=args.get('output_path'))
-            if 'error' in res:
-                return {'content': [{'type': 'text', 'text': res['error']}], 'isError': True}
-            if args.get('output_path'):
-                return _content({'saved_to': args['output_path'],
-                               'summary': res['summary'],
-                               'pack_sha256': res['pack_sha256'], 'draft': True})
-            return {'content': [{'type': 'text', 'text': res['yaml']}]}
-        except Exception as e:  # noqa: BLE001
             return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
     if name == 'a11y_contrast_dom':
         try:

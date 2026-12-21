@@ -26,10 +26,7 @@ from a11y_toolkit import a11yen301549, server                       # noqa: E402
 from a11y_toolkit.a11yaudit import audit_html                        # noqa: E402
 from a11y_toolkit.a11ysarif import from_report                       # noqa: E402
 from a11y_toolkit.a11yscope import build_scope, collect_features     # noqa: E402
-from a11y_toolkit.a11yevidence import build_pack                     # noqa: E402
 from a11y_toolkit.a11ycrit import _C                                 # noqa: E402
-from a11y_toolkit.a11yvpat import generate_vpat                      # noqa: E402
-from a11y_toolkit.a11yopenacr import generate_openacr                # noqa: E402
 
 BARE = '<html lang="en"><title>t</title><body><h1>a</h1><p>text</p></body></html>'
 WITH_MEDIA = ('<html lang="en"><title>t</title><body><video src="a.mp4"></video>'
@@ -66,9 +63,6 @@ prop = [c for c in s['criteria'] if c['status'] == 'proposed-excluded']
 check('página desnuda: 13 propuestas estructurales', len(prop) == 13, str(len(prop)))
 check('todas las propuestas llevan evidence_source machine',
       all(p.get('evidence_source') == 'machine:features' for p in prop))
-p_solo = build_pack([r], scope=s, lang='en')
-check('solo propuestas → 0 not-applicable en pack',
-      not [c for c in p_solo['criteria'] if c['status'] == 'not-applicable'])
 check('aviso del scope presente', 'notice' in s and s['notice'])
 
 print('== 3. evidencia positiva únicamente')
@@ -96,25 +90,9 @@ s_h = build_scope([r], answers=answers, lang='en')
 excl = {c['criterion'].split(' ')[0]: c for c in s_h['criteria'] if c['status'] == 'excluded'}
 check('respuestas humanas aplican (forma dict y forma string)',
       set(excl) == {'1.2.2', '3.3.1'} and excl['1.2.2'].get('reason'))
-p = build_pack([r], scope=s_h, lang='en')
-na = sorted(c['criterion'].split(' ')[0] for c in p['criteria'] if c['status'] == 'not-applicable')
-check('pack: not-applicable exactamente las confirmadas', na == ['1.2.2', '3.3.1'], str(na))
-check('pack: la razón viaja en la fila',
-      'no prerecorded media in the product'
-      in next(c for c in p['criteria'] if c['criterion'].startswith('1.2.2'))['note'])
-check('pack: artefacto scope sellado dentro',
-      any(a['type'] == 'scope:a11y' and a.get('sha256') for a in p['artifacts']))
-check('pack: resumen cuenta not-applicable', p['summary'].get('not-applicable') == 2)
-check('manual_pending no incluye las excluidas',
-      not [m for m in p['manual_pending'] if m.split(' ')[0] in ('1.2.2', '3.3.1')])
-v = generate_vpat(pack=p, product='T', lang='en')
-check('vpat: not_applicable con la razón',
-      v['levels']['1.2.2'] == 'not_applicable'
-      and 'no prerecorded media' in json.dumps(v, ensure_ascii=False))
-o = generate_openacr(pack=p, product='T', lang='en')
-check('openacr: not_applicable', o['levels']['1.2.2'] == 'not_applicable')
-v2 = generate_vpat(pack=p, product='T', overrides={'1.2.2': 'supports'}, lang='en')
-check('overrides humanos ganan al scope', v2['levels']['1.2.2'] == 'supports')
+check('excluidas contadas y bajan de las propuestas',
+      s_h['counters']['excluded'] == 2 and s_h['counters']['proposed_excluded'] == 11
+      and s_h['counters']['in_scope'] == 42)
 
 print('== 5. EN 301 549 en audit y familias')
 r_en = audit_html(BARE, standard='en301549')
@@ -167,50 +145,8 @@ r_bad = {'mode': 'static', 'url': 'x', 'score': 50, 'summary': {},
 s_bad = build_scope([r_bad], lang='en')
 check('findings hostiles: sin crash, el válido cuenta', s_bad['counters']['criteria'] == 55)
 
-# 1: scope malformado no tira el pack (filas sin criterion, tipos raros)
-bad_scope = {'format': 'a11y-scope/1', 'criteria': [
-    {'status': 'excluded', 'reason': 'sin criterion'},
-    'string suelto',
-    {'status': 'excluded', 'criterion': 123},
-    {'status': 'excluded', 'criterion': '1.2.2 Captions (Prerecorded)', 'reason': 'ok'},
-], 'counters': {}}
-p_bad = build_pack([r], scope=bad_scope, lang='en')
-na_bad = sorted(c['criterion'].split(' ')[0] for c in p_bad['criteria']
-                if c['status'] == 'not-applicable')
-check('scope malformado: solo la fila válida cuenta', na_bad == ['1.2.2'], str(na_bad))
-check('scope malformado: artefacto scope_block tampoco cae',
-      p_bad['scope']['not_applicable'] == {'1.2.2': 'ok'})
-try:
-    build_pack([r], scope=['no', 'dict'], lang='en')
-    check('scope no-dict → ValueError', False)
-except ValueError:
-    check('scope no-dict → ValueError', True)
-
-# 2: pack YA construido + scope se aplica (no silencio)
-base_pack = build_pack([r], lang='en')
-v_packscope = generate_vpat(pack=base_pack, product='T',
-                            scope=build_scope([r], answers={'1.2.2': {'status': 'excluded', 'reason': 'no media'}},
-                                              lang='en'), lang='en')
-check('vpat pack+scope aplica la exclusión', v_packscope['levels']['1.2.2'] == 'not_applicable')
-check('apply_scope no muta el pack original',
-      base_pack['sha256'] == build_pack([r], lang='en')['sha256']
-      and not [c for c in base_pack['criteria'] if c['criterion'].startswith('1.2.2')
-               and c['status'] == 'not-applicable'])
-v_scopelist = generate_vpat(pack=base_pack, product='T', scope=['x'], lang='en')
-check('vpat scope no-dict → error explícito', 'error' in v_scopelist)
-o_packscope = generate_openacr(pack=base_pack, product='T',
-                               scope=build_scope([r], answers={'1.2.2': 'excluded'}, lang='en'),
-                               lang='en')
-check('openacr pack+scope aplica la exclusión', o_packscope['levels']['1.2.2'] == 'not_applicable')
-
-# 6: verified + excluded del mismo código → UNA fila (la exclusión gana)
-p_conflict = build_pack([r], verified=['3.3.7'],
-                        scope=build_scope([r], answers={'3.3.7': 'excluded'}, lang='en'),
-                        lang='en')
-rows_337 = [c for c in p_conflict['criteria'] if c['criterion'].startswith('3.3.7')]
-check('verified+excluded: una sola fila y es not-applicable',
-      len(rows_337) == 1 and rows_337[0]['status'] == 'not-applicable',
-      f'{len(rows_337)} filas: {[c["status"] for c in rows_337]}')
+# (malformados-consumidor, pack+scope y verified+excluded: consumidores del pack,
+# plataforma desde 5.81.0; los shapes del scope se pinnean arriba)
 
 # 7: target explícito en sarif recalcula aunque el hallazgo traiga cláusula
 r_emb = audit_html(WITH_MEDIA, standard='en301549')   # cláusulas 9.x embebidas
@@ -229,7 +165,7 @@ check('map_findings eliminado del módulo', not hasattr(a11yen301549, 'map_findi
 print('== 7. servidor MCP y CLI reales')
 resp = server.invoke('a11y_scope', {'reports': [r], 'standard': 'en301549'})
 data = json.loads(resp['content'][0]['text'])
-check('invoke a11y_scope (38 tools)', len(server.TOOLS) == 38
+check('invoke a11y_scope (34 tools)', len(server.TOOLS) == 34
       and data['format'] == 'a11y-scope/1')
 with tempfile.TemporaryDirectory() as td:
     rep = os.path.join(td, 'r.json')
@@ -268,35 +204,9 @@ check('sarif hostil: sin KeyError, el válido cuenta',
 check('sarif hostil: lo saltado queda contado, no silenciado',
       sar_bad['runs'][0].get('properties', {}).get('skippedFindings') == 3)
 
-print('== 10. apply_scope recalcula el esfuerzo pendiente (4-nov)')
-from a11y_toolkit.a11yevidence import apply_scope                     # noqa: E402
-from a11y_toolkit.a11ycrit import effort as _effort                   # noqa: E402
-r_bare = audit_html(BARE)
-base_pack = build_pack([r_bare], lang='en')
-scoped_pack = apply_scope(base_pack, {'format': 'a11y-scope/1', 'criteria': [
-    {'criterion': '1.2.1 Audio-only and Video-only (Prerecorded)',
-     'status': 'excluded', 'reason': 'no audio in the product'},
-    {'criterion': '3.3.7 Redundant Entry', 'status': 'excluded',
-     'reason': 'single-step flow'},
-]}, lang='en')
-check('apply_scope: resumen cuenta las not-applicable',
-      scoped_pack['summary']['not-applicable'] == 2)
-by_class = base_pack['effort_pending']['by_class']
-scoped_classes = scoped_pack['effort_pending']['by_class']
-for effort_class, bucket in by_class.items():
-    excluded = sum(_effort(c)['class'] == effort_class for c in ('1.2.1', '3.3.7'))
-    check(f'apply_scope: {effort_class} pierde exactamente las filas excluidas',
-          scoped_classes[effort_class]['criteria'] == bucket['criteria'] - excluded)
-check('apply_scope: manual_pending ya no nombra las excluidas',
-      not [m for m in scoped_pack['manual_pending']
-           if m.split(' ')[0] in ('1.2.1', '3.3.7')])
-check('apply_scope: by_class tampoco las cuenta',
-      sum(v['criteria'] for v in scoped_pack['effort_pending']['by_class'].values())
-      == sum(v['criteria'] for v in base_pack['effort_pending']['by_class'].values()) - 2)
-check('apply_scope: el pack original queda intacto (sello)',
-      not [c for c in base_pack['criteria'] if c['status'] == 'not-applicable'])
-
+# (apply_scope y el esfuerzo del pack: plataforma desde 5.81.0)
 print('== 11. RGAA: las respuestas humanas aplican (4-nov)')
+r_bare = audit_html(BARE)
 s_rgaa = build_scope([r_bare], standard='rgaa', lang='en',
                      answers={'1.1': {'status': 'excluded', 'reason': 'sin imágenes'},
                               '1.2.1': 'in-scope'})

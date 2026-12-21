@@ -13,7 +13,7 @@ tu agente de programación o tu pipeline de CI.
 
 Python 3.9+ · MIT · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
 
-[Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentación](docs/) · [Libre y de pago](#qué-es-libre-y-qué-es-de-pago) · [English](README.md) · [Galego](README.gl.md)
+[Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentación](docs/) · [English](README.md) · [Galego](README.gl.md)
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -52,16 +52,10 @@ Sobre blanco, **#999999** da **2,85:1**. Achander propone **#767676**. El segund
 
 </details>
 
-El mismo motor incorpora **38 herramientas MCP, 5 prompts y una skill** para
+El mismo motor incorpora **34 herramientas MCP, 4 prompts y una skill** para
 agentes de programación, y funciona donde MCP funcione: Claude Code,
 Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode y Zed.
 [Guía de instalación por cliente](docs/clients.md) · [Opciones de instalación](llms-install.md)
-
-## Qué es libre y qué es de pago
-
-El motor completo de este repositorio es **Achander Open**, gratuito bajo licencia MIT: todas las herramientas MCP, el CLI, los informes en español e inglés, el cribado de PDF, DOCX y subtítulos WebVTT, la evidencia local y los borradores de VPAT y declaración de accesibilidad. Sin límites de ficheros, sin telemetría, uso comercial permitido.
-
-Está pensado para que audites: tus webs, tus proyectos, las de tus clientes cuando el trabajo lo pide. Lo que no es este repo es una plataforma de monitoreo: vigilar carteras de webs cada día, con navegador real, historial y evidencia verificable ante un cliente, es infraestructura y es responsabilidad. Eso lo hace [achander.com](https://achander.com): monitorización programada, evidencia verificable y revisión humana cuando tienes que demostrarlo. La frontera entre lo libre y lo de pago nunca es cuánto puedes computar: es quién responde de lo computado.
 
 ## ¿Por qué Achander?
 
@@ -69,7 +63,7 @@ Está pensado para que audites: tus webs, tus proyectos, las de tus clientes cua
 |---|---|
 | **Cobertura WCAG 2.2** | Señales automatizadas en 50 de 55 criterios A/AA (91%), cada una con su corrección en español e inglés. |
 | **El teclado como comprobación de primera** | Orden de foco, trampas, transcripciones de lector de pantalla y veredictos de tareas a ciegas: no solo escaneo estático de HTML. |
-| **Evidencia verificable** | Paquetes de evidencia con sellos de integridad, borradores VPAT/OpenACR y propuestas de alcance: la máquina encuentra, la persona firma. |
+| **Evidencia verificable** | Diffs de snapshot entre despliegues, reverificación de hallazgos y registros sellados del oráculo: cada afirmación que muestres se puede reproducir. |
 | **Prevención de regresiones** | Presupuestos estructurales, matrices de motores y un guard de escritura frenan los hallazgos nuevos antes de la release. |
 | **Procedencia en cada informe** | Motor, versión y el navegador que corrió de verdad, sellados en cada auditoría. |
 | **Validación transparente** | Benchmarks públicos contra el corpus del W3C y axe-core, tests reproducibles, límites documentados, notas honestas. |
@@ -109,8 +103,8 @@ uvx --python /ruta/a/python3 --from a11y-toolkit achander audit --url https://ex
 ```
 
 Si el informe requiere referencias europeas o francesas, añade el perfil
-correspondiente. La guía recoge también el trabajo para la EAA y las evidencias
-y borradores disponibles para Section 508. [Estándares y correspondencias](docs/standards-coverage.md)
+correspondiente. La guía recoge también las referencias de la EAA y las
+correspondencias con Section 508. [Estándares y correspondencias](docs/standards-coverage.md)
 
 ```sh
 achander audit --url https://example.com --standard en301549 --lang es
@@ -180,7 +174,7 @@ achander dom https://example.com --browser webkit > wk.json  # el motor de Safar
 achander dom https://example.com --browser chrome-beta > deriva.json  # vigilancia de deriva: el Blink de manana, hoy; auto jamas elige un canal, el sello dice que corrio
 # Una comprobación de nombres incompleta detiene el guardado. Consulta strict_identity en docs/AUDIT-2026-12.md.
 achander guard --file pagina.html
-# Resuelve conflictos de alcance con motivo y revisor antes de exportar VPAT u OpenACR.
+# Resuelve conflictos de alcance con motivo y revisor antes de cualquier dictamen de conformidad.
 # Revisa role_changes por separado del árbol de accesibilidad calculado.
 # Compara los canales exactos. Si falta uno, la ejecución queda incompleta (salida 1).
 achander engines https://example.com --engines chromium,chrome-beta,webkit -o matriz.json
@@ -197,7 +191,6 @@ achander dom https://example.com/noticias > noticias.json  # revisar review_prom
 # En los informes renderizados, field_name_missing (4.1.2) sustituye a field_label (3.3.2).
 # orientation_rotation (1.3.4) registra un cuarto de vuelta medido. Revisa si la orientación es esencial.
 achander earl --from-audit catalogo.json -o hallazgos.json  # enlaces a las propuestas ACT
-achander evidence renderizado.json -o pack.json      # comprueba report_status antes de usar la nota
 achander snapshot https://example.com --out antes.json
 # Repite tras el cambio con --out despues.json
 achander diff antes.json despues.json               # código 1 si el recorrido de foco quedó incompleto
@@ -247,14 +240,13 @@ carga como objeto de error. Si `load` agota el timeout pero el DOM está
 completo, `a11y_audit_dom` audita la página renderizada y la anota en
 `page_errors`; sube `timeout` en sitios lentos. Los iframes del mismo origen
 que superan el presupuesto de marcos (o los que no responden) también van
-ahí: los hallazgos se conservan, y presupuestos, packs de evidencia y
-`a11y_disprove` tratan la medición como no completa.
+ahí: los hallazgos se conservan, y presupuestos y `a11y_disprove` tratan
+la medición como no completa.
 
 Cuando `coverage_truncated` vale `true`, la nota solo describe lo medido.
-Los presupuestos, el historial, SARIF y las reauditorías rechazan informes
-incompletos, incluso dentro de un lote. Los paquetes de evidencia los marcan
-como `partial`. Mostrar hasta seis ejemplos permite comparar siempre que
-`count` incluya el total medido.
+Los presupuestos, el historial y las reauditorías rechazan informes
+incompletos, incluso dentro de un lote. Mostrar hasta seis ejemplos permite
+comparar siempre que `count` incluya el total medido.
 
 La auditoría renderizada comprueba hasta ocho controles con máscara por
 documento examinado al recibir el foco de teclado. Compara los píxeles con
@@ -492,19 +484,6 @@ descarta con prueba completa. Una reauditoría con cobertura incompleta
 (iframes saltados, una página que no terminó de cargar) no verifica nada:
 los hallazgos quedan sin revisar.
 
-### Entrega la evidencia para revisión
-
-```sh
-achander evidence next.json -o evidence-pack.json
-```
-
-El paquete incluye los informes originales, una matriz de 55 criterios y
-las comprobaciones que quedan pendientes en la muestra. Desde una copia
-local del repositorio, ejecuta
-`python3 scripts/verify_pack.py /path/to/evidence-pack.json` para comprobar
-el sello SHA-256 y los informes incluidos. La persona que audita puede
-revisar el paquete y emitir el dictamen de conformidad. [Formato y verificador](docs/evidence-pack-schema.md)
-
 `a11y_badge` muestra la fecha, la puntuación y el alcance del cribado. Estas
 insignias proceden de auditar la demo de la CLI antes de corregirla, tras
 añadir el texto alternativo de la imagen y tras aplicar el resto de las
@@ -546,8 +525,7 @@ registro de dificultades en un veredicto determinista: `pass`, `partial`,
 `fail` o `blocked`, con una puntuación y cada hallazgo con su criterio y su
 corrección. Para puntuar un registro a mano, ejecuta
 `python3 -m a11y_toolkit.a11yjourney friction.json`. El veredicto es un
-informe como las auditorías, así que `a11y_evidence` lo acepta y la lista de
-dificultades llega a quien revisa.
+informe como las auditorías, listo para quien revise la muestra.
 
 Un `pass` significa que una tarea se pudo completar sin vista, por un agente
 de IA, en una página. Es evidencia de usabilidad. No es una declaración de
@@ -663,16 +641,16 @@ Comprueba la salida hablada con un lector de pantalla.
 
 ## 🧰 Herramientas MCP y prompts
 
-El proyecto incluye 38 herramientas MCP, 5 prompts y una skill para
+El proyecto incluye 34 herramientas MCP, 4 prompts y una skill para
 repetir auditorías y revisiones. La CLI incluye además comandos para
 comprobar regresiones y evaluar entregas sobre el corpus.
 [Skill para agentes](skills/a11y-toolkit/SKILL.md) · [Índice de documentación para agentes](llms.txt)
 
 <details>
-<summary>Consultar el catálogo de 38 herramientas</summary>
+<summary>Consultar el catálogo de 34 herramientas</summary>
 
 <!-- TOOLS:BEGIN -->
-## Las herramientas (38)
+## Las herramientas (34)
 
 La referencia completa incluye las descripciones, los argumentos y el
 formato de respuesta. Salvo que se indique lo contrario, las herramientas
@@ -692,9 +670,6 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_contrast_image`](docs/tools.md#a11y_contrast_image) | Corrección y contraste | Contraste de texto sobre imagen |
 | [`a11y_contrast_dom`](docs/tools.md#a11y_contrast_dom) | Corrección y contraste | Mide el contraste del elemento renderizado |
 | [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Corrección y contraste | Color más cercano que cumple el contraste |
-| [`a11y_generate_declaration`](docs/tools.md#a11y_generate_declaration) | Documentar | Borrador de declaración de accesibilidad |
-| [`a11y_generate_vpat`](docs/tools.md#a11y_generate_vpat) | Documentar | Borrador de informe VPAT 2.5 (WCAG) |
-| [`a11y_generate_openacr`](docs/tools.md#a11y_generate_openacr) | Documentar | Borrador de informe OpenACR en YAML |
 | [`a11y_badge`](docs/tools.md#a11y_badge) | Documentar | Insignia SVG con la puntuación y su alcance |
 | [`a11y_snapshot`](docs/tools.md#a11y_snapshot) | Regresiones | Captura de accesibilidad y orden de tabulación |
 | [`a11y_diff`](docs/tools.md#a11y_diff) | Regresiones | Compara dos capturas de accesibilidad |
@@ -711,7 +686,6 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_reduced_motion`](docs/tools.md#a11y_reduced_motion) | Interacciones | Comprueba la preferencia `prefers-reduced-motion` |
 | [`a11y_forced_colors`](docs/tools.md#a11y_forced_colors) | Interacciones | Supervivencia en forced-colors e indicadores de foco que solo viven en una sombra |
 | [`a11y_vtt_check`](docs/tools.md#a11y_vtt_check) | Interacciones | Calidad de subtítulos WebVTT |
-| [`a11y_evidence`](docs/tools.md#a11y_evidence) | Cobertura y evidencia | Paquete de evidencias verificable |
 | [`a11y_disprove`](docs/tools.md#a11y_disprove) | Cobertura y evidencia | Vuelve a comprobar los hallazgos de una auditoría |
 | [`a11y_ledger`](docs/tools.md#a11y_ledger) | Cobertura y evidencia | Mantiene un registro de cobertura entre auditorías |
 | [`a11y_wcag3_preview`](docs/tools.md#a11y_wcag3_preview) | Cobertura y evidencia | Vista previa del borrador WCAG 3 (sin puntuación) |
@@ -722,14 +696,13 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 
 </details>
 
-### Los 5 prompts
+### Los 4 prompts
 
 | Prompt | Para qué sirve |
 | --- | --- |
 | `audit-page` | Audita una página y planifica las pruebas con teclado, lector de pantalla y zoom. |
 | `fix-contrast` | Encuentra y aplica un color de texto que cumple el contraste sobre el fondo medido. |
 | `pre-deploy-check` | Audita una URL y la compara con una captura de accesibilidad guardada. |
-| `declaration-eaa` | Prepara un borrador de declaración de accesibilidad para revisión humana. |
 | `blindfold-task` | Intenta completar una tarea con nombres accesibles y acciones de teclado, y registra las dificultades de cada paso. |
 
 

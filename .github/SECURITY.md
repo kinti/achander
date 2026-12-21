@@ -17,7 +17,7 @@ a11y-toolkit is a **local** tool. It runs as your user on your machine:
   testing). Threat model: the MCP already runs with your privileges; the
   boundary that matters is exfiltration channels, which is why the fetch-based
   tool above is scheme-restricted.
-- `path` (image contrast) and `output_path` (declarations) read/write the
+- `path` (image contrast) and `output_path` (report files) read/write the
   local paths you pass — as with any local tool, only point them at files you
   trust and directories you intend to change.
 - The aria-live snippet is inert JavaScript that only logs announcements on

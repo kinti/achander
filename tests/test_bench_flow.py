@@ -308,7 +308,6 @@ from a11y_toolkit.a11yaudit import audit_site
 from a11y_toolkit.a11ybudget import compare as budget_compare, init as budget_init
 from a11y_toolkit.a11ydisprove import disprove
 from a11y_toolkit.a11ydom import audit_dom_url, audit_forms, audit_keyboard, audit_reflow
-from a11y_toolkit.a11yevidence import build_pack
 from a11y_toolkit.a11yledger import record as ledger_record
 _crawl = audit_site(f'{_base}/crawl.html', max_pages=2, from_sitemap=False)
 assert _crawl['pages'] == 1 and _crawl['page_errors'][0]['url'] == f'{_base}/outage.html', _crawl
@@ -318,9 +317,8 @@ assert budget_init(_crawl).get('error'), _crawl
 _maintenance = f'{_base}/outage.html'
 _unavailable = [audit(_maintenance) for audit in (audit_keyboard, audit_reflow, audit_forms)]
 assert all(r.get('error') and r.get('http_status') == 503 for r in _unavailable), _unavailable
-_sealed = build_pack(_unavailable)
-assert all(a['report_status'] == 'failed' for a in _sealed['artifacts'])
-assert _sealed['summary']['not-flagged'] == 0, _sealed['summary']
+# (el pin "failed → no evidence" vivía en el pack, plataforma desde 5.81.0;
+# el presupuesto de arriba ya exige informe completo para inicializarse)
 for _tool in ('kbd', 'reflow', 'forms'):
     _status, _body = _cli(a11y, _tool, _maintenance)
     assert _status == 1 and json.loads(_body)['http_status'] == 503, (_status, _body)

@@ -55,33 +55,13 @@ at image hero.jpg --text "#fff" --region 120,40,420,90
 that passes; `image` measures only the background that was actually behind
 the glyphs.
 
-## 4. Seal the evidence (the handoff object)
+## 4. The documents a human signs
 
-```bash
-at evidence audit.json kbd.json --snapshot snap.json -o pack.json
-curl -sLO https://raw.githubusercontent.com/kinti/achander/main/scripts/verify_pack.py
-python3 verify_pack.py pack.json     # 0 = the seal holds; needs no toolkit
-```
+Signed conformance deliverables (evidence pack, VPAT, OpenACR, accessibility
+statement) are produced on the achander.com platform since 5.81.0; from this
+repo you take the audits, the scope and the rechecks that feed them.
 
-The pack is `a11y-evidence-pack/3`: the 55-criterion matrix, per-artifact
-SHA-256, the whole-pack seal, and the priced human work that remains
-(MIN/MED/MAX minutes). Anyone re-verifies it without installing us — that
-is the point (the verifier is one standalone stdlib file).
-
-## 5. The documents a human signs
-
-```bash
-at vpat --reports audit.json --product "Acme Site" -o vpat.html
-at openacr --reports audit.json --product "Acme Site" -o openacr.yaml
-at declaration --entity "Acme" --url https://acme.example \
-     --status partial --framework eaa --lang en --output declaration.html
-```
-
-The two conformance reports start every level at *not-evaluated* (an automated fail forces
-*does-not-support*): the machine fills the notes, a qualified human sets the
-levels. Drafts, not conformance — by design.
-
-## 6. CI that legacy sites can actually adopt (the ratchet)
+## 5. CI that legacy sites can actually adopt (the ratchet)
 
 ```bash
 # first run: accept today as the baseline
@@ -94,7 +74,7 @@ Exit 0 = GO, exit 2 = blocked. Fixes lower the baseline; regressions scream.
 Prefer zero-config? The official Action wraps all of this:
 [github.com/kinti/a11y-watch](https://github.com/kinti/a11y-watch).
 
-## 7. Only what my PR touched
+## 6. Only what my PR touched
 
 ```bash
 at audit --changed [--base main]
@@ -104,14 +84,14 @@ Audits the HTML your branch touched — untracked new pages included, and
 non-HTML web files are listed as `not_auditable` instead of silently
 passing.
 
-## 8. Hear the page like a screen reader does
+## 7. Hear the page like a screen reader does
 
 The linearized announcements (roles, names, states) are the MCP tool
 `a11y_sr_transcript` — ask your agent: *"transcribe what a screen reader
 announces on $URL"*. For the full experience, the blindfold journey walks a
 real task perceiving only that: [journey-example.md](journey-example.md).
 
-## 9. Prove a negative (or catch a liar)
+## 8. Prove a negative (or catch a liar)
 
 ```bash
 at disprove --file audit.json --url $URL

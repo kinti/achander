@@ -342,7 +342,6 @@ def _count_through_budget():
 def _frames_gap():
     from a11y_toolkit import a11ydisprove
     from a11y_toolkit.a11yaudit import completed_report_pages
-    from a11y_toolkit.a11yevidence import _complete_page
     url = _base() + '/frames.html'
     r = a11ydom.audit_dom_url(url, timeout=30, lang='en')
     assert 'error' not in r, r.get('error')
@@ -355,11 +354,10 @@ def _frames_gap():
     assert isinstance(note, list) and len(note) == 1, note
     assert note[0]['url'] == url and 'were not measured' in note[0]['error'], note
     assert 'coverage is incomplete' in note[0]['error'], note
-    # las capas superiores: la comparación se niega, la evidencia no da la
-    # captura por completa y la reauditoría no descarta nada
+    # las capas superiores: la comparación se niega y la reauditoría no
+    # descarta nada (el pack consumía el mismo criterio; plataforma 5.81.0)
     pages, reason = completed_report_pages(r)
     assert pages == [] and reason['error'].startswith('the audit did not complete'), reason
-    assert _complete_page(r) is False
     r_es = a11ydom.audit_dom_url(url, timeout=30, lang='es')
     assert 'no se midieron' in r_es['page_errors'][0]['error'], r_es['page_errors']
     # y una página DENTRO del presupuesto no lleva la marca

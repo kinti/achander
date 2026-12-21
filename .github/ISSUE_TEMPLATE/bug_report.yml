@@ -11,7 +11,6 @@ body:
         - a11y_audit_dom (rendered audit)
         - a11y_contrast_pair / a11y_suggest_color
         - a11y_contrast_image (text over image)
-        - a11y_generate_declaration
         - a11y_snapshot / a11y_diff / a11y_diff_urls
         - a11y_criterion
         - a11y_aria_live_snippet

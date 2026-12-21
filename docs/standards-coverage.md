@@ -58,5 +58,5 @@ data needs a curated mapping instead — heavier, still doable.
 
 Covering a standard's CHECKLIST is not conformance: automation sees part
 of any standard, a person reviews the rest, and the signature is human.
-See the README's coverage claims and the evidence pack's empty signature
-block.
+See the README's coverage claims; the signed deliverables live on the
+achander.com platform.

@@ -158,11 +158,6 @@ if browser_error is None:
 else:
     print('SKIP reflow/kbd/scroll:', browser_error)
 
-r = run('evidence', '/tmp/cli_audit.json', '-o', os.path.join('/tmp', 'cli_pack.json'))
-assert r.returncode == 0, r.stderr[-300:]
-pk = json.loads(r.stdout)
-assert pk['sha256'] and 4 <= pk['summary']['manual-only'] <= 8  # genuinely human-only criteria  # shrank from 27 as signals landed
-
 # 3. seguridad: nada de lo que escribe este toolkit es vector de inyección
 from a11y_toolkit.a11yfix import autofix  # noqa: E402
 from a11y_toolkit.a11ybadge import badge  # noqa: E402

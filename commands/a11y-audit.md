@@ -19,7 +19,5 @@ Audit what we're working on with a11y-toolkit and report honestly.
    `question_id` plus an observation of what you saw; pass
    `answered_by: "agent"`). Questions left unanswered stay cantTell: say so.
 6. For contrast failures, propose the fix with `a11y_suggest_color`.
-7. Optional seal: `a11y_evidence` over the report(s) → give the user the
-   pack sha256 so anyone can re-verify later.
-8. End with the honest line: what automation covered, what still needs a
+7. End with the honest line: what automation covered, what still needs a
    human (the report's `manual_pending` list).

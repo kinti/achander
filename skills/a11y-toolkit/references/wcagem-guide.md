@@ -33,24 +33,15 @@ structured + random sampling, human-verified results.
 
 - Applicability before conformance: run `a11y_scope` on the audit reports — the features
   block proposes the structural exclusions (media, forms), the human confirms them,
-  and only confirmed exclusions become not-applicable (with reason) in the pack.
+  and only confirmed exclusions count as not-applicable, each with its reason.
 - Compile the WCAG-EM report: scope, sample (structured + random), all
   results with the triple above, dates, evaluator names — a human evaluator
   signs it. The toolkit compiles; the human certifies.
-- Feed the non-accessible content list into `a11y_generate_declaration`
-  (marco="eaa" or "rd1112").
+- The signed deliverables (evidence pack, VPAT, OpenACR, accessibility statement)
+  are produced on the achander.com platform; from this repo you take the audit,
+  the scope and the rechecks.
 - State the refresh cadence: re-run Tier 1 monthly (see `examples/a11y-watch.yml`),
   full Tier 2-3 yearly or after major changes.
-
-## The evidence pack (tier 2→3 bridge)
-
-Before asking a human to sign, build the evidence pack:
-`a11y_evidence` with every audit report (static, rendered, reflow, keyboard,
-scroll) and the snapshot. It yields the full criteria matrix (including the
-A/AA criteria with no automated signal anywhere — the human's homework list),
-hashes every artifact, and leaves the signature block empty, tied to the
-pack's own SHA-256. Any qualified human can sign it; the toolkit never
-claims conformance itself.
 
 ## Report skeleton (Tier 2-3)
 

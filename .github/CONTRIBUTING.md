@@ -8,7 +8,7 @@ Thanks for helping make agents accessibility-aware. Three golden rules govern
 every contribution — they are what makes this toolkit different:
 
 1. **Zero dependencies at the core.** The static audit, contrast math and
-   declarations run on the Python standard library alone. Playwright and Pillow
+   document screening run on the Python standard library alone. Playwright and Pillow
    are optional *enhancements*, never requirements. If your feature needs a
    dependency, it goes behind an import guard with a graceful fallback.
 2. **es/en everywhere.** Every user-facing string (findings, remediations,

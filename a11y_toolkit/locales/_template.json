@@ -245,15 +245,6 @@
   "form_untestable": "{n} form(s) with no fillable field taking invalid data (checkboxes/radios/buttons only): error identification was NOT tested on this sample.",
   "form_untestable_rem": "Test the flow by hand: submit the form with real errors and check the error is announced in text. Required checkboxes can be invalidated too (uncheck them)."
  },
- "evidence": {
-  "manual_remaining": "",
-  "no_signal": "",
-  "not_flagged": "",
-  "notice": "",
-  "reviewer_note": "",
-  "verified": "",
-  "not_run": "no check for this criterion ran on this sample — missing: {modes}"
- },
  "fix": {
   "between": "",
   "email": "",

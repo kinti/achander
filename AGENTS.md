@@ -5,7 +5,7 @@ Rules for coding agents (and humans) contributing to this repository.
 ## What this codebase is
 
 A zero-dependency (stdlib-only) WCAG 2.2 accessibility engine + MCP server
-(38 tools) + CLI. Python 3.9+. The engine runs as an MCP server, a CLI
+(34 tools) + CLI. Python 3.9+. The engine runs as an MCP server, a CLI
 (`a11ytoolkit`), and is vendored by a11y.es (production). Zero telemetry is a
 product promise — never add phone-home code.
 
@@ -23,10 +23,10 @@ private `a11y-toolkit-pro/ARCHITECTURE.md`):
 - **Lince/cpa11y** (private product) — pins this engine by commit.
 
 Implications for ANY change here: keep the engine runnable with the pro
-package absent; the conformance DRAFT generators (`a11yvpat`,
-`a11yopenacr`, `a11ystatement`) are a FROZEN layer — maintenance fixes
-only, new conformance capability goes to the SaaS, not here (each carries
-a "FROZEN LAYER" docstring stamp). Severities/messages are calibrated
+package absent; the conformance deliverable builders (`a11yevidence`,
+`a11yvpat`, `a11yopenacr`, `a11ystatement`) LEFT this repo in 5.81.0 and
+live on the commercial platform now: never reintroduce them or new
+conformance capability here — the SaaS owns the signing workflow. Severities/messages are calibrated
 against expert review — a change that moves a score is a public behavior
 change and needs its regression test in the same commit.
 

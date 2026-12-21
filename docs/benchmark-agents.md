@@ -120,7 +120,7 @@ blind user could not buy that day.** Task-based and rule-based testing measure
 - Two live journeys + one fixture, one task each: a method demonstration,
   not a market survey.
 - Static scores are a filter, not a verdict: automation covers about a
-  third of WCAG 2.2. The evidence pack prices the human remainder per
+  third of WCAG 2.2. The per-criterion effort classes price the human
   criterion.
 - The agent replaces the *absence* of any non-visual check in CI — not the
   screen-reader user, not the qualified human who signs.

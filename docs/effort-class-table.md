@@ -1,7 +1,8 @@
 # Per-criterion human-effort class table (WCAG 2.2 A/AA, all 55)
 
-The evidence pack assigns each applicable criterion a class for human review
-and describes the work. It counts pending criteria in `effort_pending`.
+Each applicable criterion gets a class for human review and a description of
+the work. The classes come from `a11ycrit._EFFORT` (the review pricing that
+the platform's conformance work also uses).
 
 | Class | Criteria | Review |
 |---|---:|---|

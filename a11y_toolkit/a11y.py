@@ -4,7 +4,6 @@
   achander pair "#text" "#background" [--lang es|en]
   achander image path.jpg --text "#ffffff" [--region x,y,w,h] [--sample 4]
   achander audit --url https://client.web | --file page.html
-  achander declaration --entity "Name" --url https://… --status partial [options]
   achander engines https://web                        # same page in 3 engines: behavioral divergences
   achander trace https://web -o t.json && achander trace diff t1.json t2.json   # journey gate
   achander patterns https://web                       # APG keyboard contracts: dialog, tablist, disclosure
@@ -18,14 +17,11 @@
   achander reflow https://web                          # 320px reflow (1.4.10)
   achander kbd https://web                             # keyboard traps? (2.1.2)
   achander scroll https://medium/section               # infinite-scroll audit
-  achander evidence audit.json -o pack.json           # verifiable evidence pack
   achander forms https://web/contact                 # form errors (3.3.1/3.3.3)
   achander validate --url https://web                # W3C Nu parser view
   achander disprove --url https://web                # re-verify findings
   achander ledger record --url https://web --audit r.json  # track coverage
   achander contrast-dom https://web --selector ".hero h1"   # auto-region pixel sampling
-  achander vpat pack.json --product "App" -o vpat.html    # VPAT 2.5 (WCAG) draft
-  achander openacr pack.json --product "App" -o openacr.yaml  # OpenACR YAML (GSA) draft
   achander earl --from-audit audit.json -o earl.json       # ACT Rules / EARL export
   achander init [path]                                  # agent hook: AGENTS.md + MCP config
   achander wcag3 --from-audit audit.json                # WCAG 3 draft preview (no score)
@@ -55,7 +51,6 @@ from . import a11yaudit
 from . import a11ybadge
 from . import a11yfix
 from . import a11ydom
-from . import a11yevidence
 from . import a11yvalidate
 from . import a11ydisprove
 from . import a11yledger
@@ -66,12 +61,9 @@ from . import a11ydiff
 from . import a11ysarif
 from . import a11ycorpus
 from . import contrast
-from . import a11ystatement
 from . import a11yjourney
 from . import a11yvtt
 from . import a11ypdf
-from . import a11yvpat
-from . import a11yopenacr
 from . import a11yact
 from . import a11yinit
 from . import a11ywcag3
@@ -104,7 +96,6 @@ SUBCOMMANDS = {
     'pair': (contrast, 'pair'),
     'image': (contrast, 'image'),
     'audit': (a11yaudit, None),
-    'declaration': (a11ystatement, None),
     'snapshot': (a11ydiff, 'snapshot'),
     'diff': (a11ydiff, 'diff'),
     'criterion': (a11ycrit, None),
@@ -120,7 +111,6 @@ SUBCOMMANDS = {
     'validate': (a11yvalidate, None),
     'disprove': (a11ydisprove, None),
     'ledger': (a11yledger, None),
-    'evidence': (a11yevidence, None),
     'reflow': (a11ydom, 'reflow_main'),
     'badge': (a11ybadge, None),
     'budget': (a11ybudget, None),
@@ -129,8 +119,6 @@ SUBCOMMANDS = {
     'vtt': (a11yvtt, None),
     'pdf': (a11ypdf, None),
     'contrast-dom': (a11ydom, 'contrast_dom_main'),
-    'vpat': (a11yvpat, None),
-    'openacr': (a11yopenacr, None),
     'earl': (a11yact, None),
     'init': (a11yinit, 'init_main'),
     'wcag3': (a11ywcag3, None),

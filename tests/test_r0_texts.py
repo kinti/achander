@@ -23,7 +23,6 @@ from a11y_toolkit.a11yaudit import audit_html  # noqa: E402
 from a11y_toolkit.a11ycrit import (_C, _EFFORT, _EFFORT_ES, _SIGNAL_CRIT,  # noqa: E402
                                    criterion, effort)
 from a11y_toolkit.a11ydom import audit_dom  # noqa: E402
-from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
 from a11y_toolkit.a11yfix import autofix  # noqa: E402
 from a11y_toolkit.a11yjourney import verdict  # noqa: E402
 from a11y_toolkit.a11yscroll import _add as scroll_add  # noqa: E402
@@ -234,27 +233,9 @@ for _code, (_clase, _en) in _EFFORT.items():
     assert effort(_code, 'es') == {'class': _clase, 'why': _es}, _code       # espanol
 assert effort('2.4.12', 'es') is None and effort('9.9.9', 'es') is None      # AAA / inventado: None
 assert effort('1.4.3')['class'] == 'MAX'
-_INFORMES = [{'mode': 'static', 'url': 'https://t/', 'score': 100, 'findings': []}]
-_pk_es = build_pack(_INFORMES, lang='es', verified=['1.2.4 Captions (Live)'])
-_pk_en = build_pack(_INFORMES, lang='en', verified=['1.2.4 Captions (Live)'])
-
-
-def _fila(pack, code):
-    return next(m for m in pack['criteria'] if m['criterion'].startswith(code + ' '))
-
-
-# las tres llamadas de a11yevidence (fila normal, manual-only, verificado) llevan el idioma
-assert _pk_es['lang'] == 'es'
-assert _fila(_pk_es, '1.1.1')['effort'] == {'class': 'MIN', 'why': _EFFORT_ES['1.1.1']}
-assert _fila(_pk_es, '1.2.1')['status'] == 'manual-only' \
-    and _fila(_pk_es, '1.2.1')['effort']['why'] == _EFFORT_ES['1.2.1']
-assert _fila(_pk_es, '1.2.4')['status'] == 'agent-verified' \
-    and _fila(_pk_es, '1.2.4')['effort']['why'] == _EFFORT_ES['1.2.4']
-assert _fila(_pk_en, '1.1.1')['effort']['why'] == _EFFORT['1.1.1'][1]
-assert _fila(_pk_en, '1.2.1')['effort']['why'] == _EFFORT['1.2.1'][1]
-assert _fila(_pk_en, '1.2.4')['effort']['why'] == _EFFORT['1.2.4'][1]
-assert _pk_es['effort_pending']['by_class'] == _pk_en['effort_pending']['by_class']
-print('7. esfuerzo: 55 notas en espanol, en igual que hoy, pack en es/en por las 3 vias ✓')
+# (el pack consumidor del effort en es/en vive en la plataforma desde 5.81.0;
+# effort() de a11ycrit queda pineado arriba en ambos idiomas)
+print('7. esfuerzo: 55 notas en espanol, en igual que hoy ✓')
 
 # ── 8. autofix: etiquetas de applied[].fix ─────────────────────────────────
 PAGINA = ('<html><head><meta name="viewport" content="width=device-width, user-scalable=no, '

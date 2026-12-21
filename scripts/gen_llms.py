@@ -96,7 +96,7 @@ def build():
     L.append('> The accessibility layer for AI coding agents: a zero-dependency '
              f'Python engine (MCP server, {len(server.TOOLS)} tools + '
              f'{len(server._PROMPTS)} prompts, CLI `achander`, '
-             'MIT) that audits, fixes, documents and watches WCAG 2.2 — and never '
+             'MIT) that audits, fixes and watches WCAG 2.2 — and never '
              'signs conformance: the machine finds, the human signs. Bilingual '
              'es/en output. Runs anywhere MCP runs.')
     L.append('')

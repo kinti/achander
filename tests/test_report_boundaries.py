@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from a11y_toolkit import a11ybudget as budget, a11ygate as gate
 from a11y_toolkit.a11yaudit import audit_html, completed_report_pages
 from a11y_toolkit.a11ydisprove import disprove
-from a11y_toolkit.a11yevidence import build_pack
 from a11y_toolkit.a11yledger import record
 from a11y_toolkit.a11yoracle import oracle, verify_record
 from a11y_toolkit.a11ysarif import from_report
@@ -39,9 +38,6 @@ class ReportBoundaries(unittest.TestCase):
                     self.assertNotIn('resolved', verdict)
                     self.assertIn('error', from_report(report))
                     self.assertEqual(build_scope([report])['counters']['proposed_excluded'], 0)
-                    artifact = build_pack([report])['artifacts'][0]
-                    self.assertNotEqual(artifact['report_status'], 'complete')
-                    self.assertIsNone(artifact['score'])
 
     def test_incomplete_original_preserves_evidence(self):
         original = dict(PAGE, mode='rendered', frame_coverage={'found': 5, 'scanned': 4},

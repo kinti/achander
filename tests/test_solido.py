@@ -257,7 +257,7 @@ for _t in server.TOOLS:
 
 # ---------- 3c. conteos normativos WCAG 2.2 (fijados contra deriva) ----------
 from a11y_toolkit.a11ycrit import _C as _CAT, _EFFORT, effort  # noqa: E402
-from a11y_toolkit.a11yevidence import MANUAL_AA, build_pack  # noqa: E402
+from a11y_toolkit.a11ycrit import MANUAL_AA, _EFFORT  # noqa: E402
 from a11y_toolkit.a11yjourney import _J  # noqa: E402
 
 # el conjunto A/AA normativo (w3.org/TR/WCAG22; 4.1.1 retirado; 3.2.6 y 3.3.7 son A)
@@ -295,14 +295,11 @@ assert not _faltan_doc, f'tools sin entry completa en docs/tools.md: {_faltan_do
 _faltan_prompts = [p2['name'] for p2 in server._PROMPTS if f'`{p2["name"]}`' not in readme]
 assert not _faltan_prompts, f'prompts sin entry en README: {_faltan_prompts}'
 assert 'of 54' not in readme and '94%' not in readme, 'quedan restos del conteo antiguo en README'
-# pack de evidencia: las 55 filas conservan su clase, el pack no ofrece duraciones
-_pack = build_pack([{'mode': 'static', 'url': 'https://t', 'score': 90, 'findings': []}])
-assert _pack['format'] == 'a11y-evidence-pack/3'
-assert len(_pack['criteria']) == 55, f'matriz del pack: {len(_pack["criteria"])} rows'
-assert all(set(m['effort']) == {'class', 'why'} for m in _pack['criteria'])
-assert _pack['effort_pending']['by_class'] == {
-    'MIN': {'criteria': 23}, 'MED': {'criteria': 19}, 'MAX': {'criteria': 13}}
-assert 'total_minutes' not in _pack['effort_pending']
+# clases de esfuerzo: las 55 filas A/AA conservan su clase, sin duraciones
+# (el pack consumidor vive en la plataforma desde 5.81.0; _EFFORT es la fuente)
+assert len(_EFFORT) == 55, f'esfuerzo: {len(_EFFORT)} rows'
+assert {'MIN', 'MED', 'MAX'} == {v[0] for v in _EFFORT.values()}
+assert _EFFORT['1.4.3'][0] == 'MAX'
 
 
 # ---------- 3d. ARCHITECTURE.md: el mapa no puede derivar ----------

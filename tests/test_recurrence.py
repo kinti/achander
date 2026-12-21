@@ -11,7 +11,6 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 from a11y_toolkit.a11yledger import recurrence, record  # noqa: E402
-from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
 
 tmp = os.path.join(tempfile.mkdtemp(), 'ledger.json')
 
@@ -54,31 +53,7 @@ from a11y_toolkit.a11yledger import main as ledger_main  # noqa: E402
 assert ledger_main(['recurrence', '--ledger', tmp]) == 0
 print('5. CLI ledger recurrence ✓')
 
-# --- 6. evidence --build: the build reference is SEALED into the sha ---
-rep = {'mode': 'static', 'url': 'https://x', 'score': 90, 'findings': []}
-p1 = build_pack([rep], build={'commit': 'abc123'})
-p2 = build_pack([rep], build={'commit': 'abc123'})
-p3 = build_pack([rep], build={'commit': 'def456'})
-p4 = build_pack([rep])
-assert p1['build'] == {'commit': 'abc123'}
-assert p1['sha256'] == p2['sha256']          # re-emission is stable
-assert p1['sha256'] != p3['sha256']          # another build = another seal
-assert p4['build'] is None and p1['sha256'] != p4['sha256']
-print('6. evidence build sellado en el sha ✓')
-
-# --- 7. CLI: --build plain string and JSON both land ---
-from a11y_toolkit.a11yevidence import main as evidence_main  # noqa: E402
-repf = os.path.join(tempfile.mkdtemp(), 'r.json')
-with open(repf, 'w', encoding='utf-8') as f:
-    json.dump(rep, f)
-outf = os.path.join(tempfile.mkdtemp(), 'p.json')
-assert evidence_main([repf, '--build', 'git:716d870', '-o', outf]) == 0
-with open(outf, encoding='utf-8') as f:
-    assert json.load(f)['build'] == {'ref': 'git:716d870'}
-assert evidence_main([repf, '--build', '{"commit":"abc"}', '-o', outf]) == 0
-with open(outf, encoding='utf-8') as f:
-    assert json.load(f)['build'] == {'commit': 'abc'}
-print('7. CLI --build string/JSON ✓')
+# (secciones 6-7: evidence --build sellado — plataforma desde 5.81.0)
 
 # ── 8. (2026-11) resoluciones persistentes: no se evaporan tras un audit
 #        limpio adicional — la evidencia de cuándo se arregló sobrevive ──────

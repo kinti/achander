@@ -607,8 +607,7 @@ cleaner than it was. Each case was reproduced before any code changed.
 1. **Skipped iframes read as a complete capture.** A rendered audit that
    skips same-origin iframes beyond the frame budget (4) kept every
    observed finding but said nothing machine-readable about the gap, so
-   budgets, the ledger, SARIF, evidence packs and `a11y_disprove` accepted
-   it as complete. A button without a name in a fifth iframe was invisible:
+   budgets, the ledger, SARIF and `a11y_disprove` accepted it as complete. A button without a name in a fifth iframe was invisible:
    before/after called it resolved and disprove called it rejected. The gap
    is now a `page_errors` entry (how many iframes of how many were not
    measured, both languages); findings stand, and every layer that already

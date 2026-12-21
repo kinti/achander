@@ -1,11 +1,11 @@
 ---
 name: a11y-toolkit
-description: Use for ALL accessibility work — WCAG 2.2 audits of URLs or HTML, real rendered contrast checks (including text over images, pixel-level), color-pair contrast and nearest passing color, European Accessibility Act / RD 1112/2018 accessibility statements, pre-deploy regression detection (accessible names, tab order), aria-live announcement monitoring, keyboard/focus review. Triggers on "accessibility", "a11y", "WCAG", "contrast", "screen reader", "accesibilidad", "contraste", "auditoría", "EAA", "declaration", "declaración", "target size", "focus order", "aria".
+description: Use for ALL accessibility work — WCAG 2.2 audits of URLs or HTML, real rendered contrast checks (including text over images, pixel-level), color-pair contrast and nearest passing color, applicability scoping for conformance claims, pre-deploy regression detection (accessible names, tab order), aria-live announcement monitoring, keyboard/focus review. Triggers on "accessibility", "a11y", "WCAG", "contrast", "screen reader", "accesibilidad", "contraste", "auditoría", "target size", "focus order", "aria".
 ---
 
 # Skill: A11Y Toolkit — the WCAG 2.2 loop for agents
 
-Audit → fix → document → watch, with zero-dependency tools. Prefer the MCP tools
+Audit → fix → watch, with zero-dependency tools. Prefer the MCP tools
 (`a11y_*`) when the a11y-toolkit MCP server is connected; otherwise run the same
 engine via `uvx` — no clone, no venv:
 
@@ -13,7 +13,6 @@ engine via `uvx` — no clone, no venv:
 uvx --from a11y-toolkit a11ytoolkit pair "#1f2328" "#fbfaf7"          # color pair
 uvx --from a11y-toolkit a11ytoolkit audit --url https://example.com   # static audit
 uvx --from a11y-toolkit a11ytoolkit image hero.jpg --text "#fff" --region 120,40,420,90
-uvx --from a11y-toolkit a11ytoolkit declaration --entity "Acme" --url https://acme.example --status partial --framework eaa --lang en --output decl.html
 ```
 
 All output is English by default; pass `--lang es` (or the `lang: "es"` MCP argument) for Spanish.
@@ -26,7 +25,6 @@ All output is English by default; pass `--lang es` (or the `lang: "es"` MCP argu
 | real text contrast, incl. over images/gradients | `a11y_contrast_pair` / `a11y_contrast_image` / `a11y_audit_dom` (now pixel-samples image/gradient zones) |
 | "measure THIS element against its background" (live page) | `a11y_contrast_dom` (url + selector: captures, samples, excludes text pixels — auto-region) |
 | "what color passes AA here?" | `a11y_suggest_color` (target 4.5 normal, 3.0 large/UI) |
-| legal accessibility statement (EU/Spain) | `a11y_generate_declaration` |
 | "did the deploy break a11y?" | `a11y_snapshot` + `a11y_diff` (or `a11y_diff_urls`) |
 | "what does the screen reader hear?" | `a11y_aria_live_snippet` injected via Playwright + the snapshot's focus order |
 | keyboard/zoom/manual items | do them yourself as the agent — checklist in `references/wcag22-manual-checklist.md` |
@@ -38,18 +36,14 @@ All output is English by default; pass `--lang es` (or the `lang: "es"` MCP argu
 | "the staging site is behind a login" | rendered tools accept `auth_state`: path to a Playwright storage_state JSON exported from a logged-in session — file stays local |
 | "what does the W3C validator say?" | `a11y_html_validate` (Nu parser: doctype, structure, authoritative alt/lang/role; self-hosted vnu for sensitive pages) |
 | "does the form explain what went wrong?" (3.3.1/3.3.3) | `a11y_forms`: fills invalid data, really submits, judges error identification/announcement in the post-submit DOM |
-| "record what I verified by hand/agent" | pass `verified` (criterion codes) to `a11y_evidence`: they become agent-verified in the matrix; automated-fail never erases |
 | "which criteria actually apply to this product?" | `a11y_scope`: applicability from what the audit SAW (features block) — machine proposes structural exclusions (no video → 1.2.x, no forms → 3.3.x), human confirms via `answers`; only confirmed exclusions become not-applicable downstream, each with its reason. `standard=en301549` adds EN 301 549 V4.1.1 clauses (EAA procurement, Canada ICT) |
 | "the audit asks whether an alt, a title or an image is OK" | `a11y_oracle`: the static report's `questions` are what the engine cannot judge (ACT qt1vmo, c4a8a4, 0va7u6). Look at the image or the page yourself, answer yes/no per `question_id` with an observation of what you saw (a repeat of the alt does not count) and say `answered_by: "agent"`. A sealed record you can verify; never a score, never a signature |
-| "produce something a human auditor can sign" | `a11y_evidence`: the verifiable pack (criteria matrix + hashed artifacts + empty signature block). Vendor-neutral — any qualified human |
-| "a VPAT for the US market (ADA)" | `a11y_generate_vpat`: VPAT 2.5 (WCAG edition) draft from the pack — Remarks auto-filled, levels Not Evaluated until a qualified human sets them (`overrides`) and signs (hash-referenced). Draft until signed |
-| "a machine-readable ACR for US procurement (GSA OpenACR)" | `a11y_generate_openacr`: OpenACR YAML from the same pack — chapters A/AA, hyphenated adherence levels in the YAML, human sets them via `overrides` (same vocabulary as the VPAT). Render/validate in the GSA OpenACR editor |
 | "export findings as ACT Rules / EARL" | `a11ytoolkit earl --from-audit audit.json -o earl.json` (curated ACT map; failures asserted, absence never asserted as pass) |
 | "FIX it for me" (zoom blocked, missing autocomplete, missing lang/title) | `a11y_autofix`: deterministic safe fixes + the accessible form-error layer (3.3.1/3.3.3, skips forms with their own handling); judgment fixes come back as `not_applied` + remediation. Never promise overlay-style full fixes |
 | "does it scroll sideways on mobile?" (1.4.10) | `a11y_reflow` (320px viewport, real overflow + offenders) — axe/Lighthouse don't automate this |
 | "is the modal a keyboard trap?" (2.1.2) | `a11y_keyboard`: real Tab walk + cycle detection + Escape release test. Correct modals pass; traps are high severity |
 | "infinite scroll / feed / more posts keep loading" | `a11y_scroll`: real scroll batches — focus survival (2.4.3), announcements (4.1.3), end or load-more (Deque/APG Feed). Best on feeds you own or can log into |
-| "can a blind user actually DO this?" (task usability, not rules) | the `blindfold-task` prompt: attempt the task perceiving ONLY the accessibility tree — your browser's own accessibility snapshot each step (it preserves filled forms and open dialogs; `a11y_sr_transcript` once at start for the linearized prose) — acting by accessible name and keyboard; log friction per step; close with `a11y_journey_verdict` — scored pass/partial/fail/blocked, criteria-mapped, pack-ready (`report:journey`) |
+| "can a blind user actually DO this?" (task usability, not rules) | the `blindfold-task` prompt: attempt the task perceiving ONLY the accessibility tree — your browser's own accessibility snapshot each step (it preserves filled forms and open dialogs; `a11y_sr_transcript` once at start for the linearized prose) — acting by accessible name and keyboard; log friction per step; close with `a11y_journey_verdict` — scored pass/partial/fail/blocked, criteria-mapped, a report like the audits (`report:journey`) |
 
 ## 1. Audit
 
@@ -86,15 +80,7 @@ check against a guessed color: screenshot the region and use `a11y_contrast_imag
 — if `area_passes_aa_normal_text_4_5` < 100%, you need a scrim, a crop, or to move
 the text (`worst_zone` tells you where).
 
-## 3. Document (EU law)
-
-`a11y_generate_declaration`: `framework="eaa"` for the European Accessibility Act /
-Ley 11/2023 (private sector), `framework="rd1112"` for art. 10 RD 1112/2018 (Spanish
-public sector). Collect missing legal fields (feedback contact, claim procedure,
-evaluation method/dates) before generating; derive `inaccessible_content` from
-audit findings. The statement must be linked from every page.
-
-## 4. Watch regressions
+## 3. Watch regressions
 
 Before deploy: `a11y_snapshot` (also captures the computed accessibility tree) → save
 JSON. After: snapshot again, `a11y_diff` (now also reports accessibility-tree changes).
@@ -104,7 +90,7 @@ audit, then every run only flags NEW blocking signals — recommend it for every
 without `id` are matched by tag+name+href — recommend stable ids for fine-grained
 diffs. This is a great pre-deploy gate: audit + diff, then GO/NO-GO.
 
-## 5. The aria-live monitor (arialive.js)
+## 4. The aria-live monitor (arialive.js)
 
 Inject via `page.evaluate` (Playwright) or as a bookmarklet; `lang` argument or
 `window.ALM_LANG='en'` localizes the panel. It logs every live-region

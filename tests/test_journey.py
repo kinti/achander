@@ -11,7 +11,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 from a11y_toolkit.a11yjourney import verdict, _J  # noqa: E402
-from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
 
 TAREA = {'goal': 'sign up for the newsletter', 'kind': 'sign-up'}
 URL = 'https://shop.example'
@@ -92,14 +91,6 @@ assert f['criterion'] == '2.1.2' and f['signal'] == 'journey_dialog_trap'
 assert 'Escape' in f['remediation']
 assert f['step'] == 0 and 'dialog' in (f.get('perceived') or '')
 print('7. catálogo journey_dialog_trap ✓')
-
-# 8. integración con el evidence pack: report:journey + matrix fail
-pack = build_pack([r2])
-arts = [a['type'] for a in pack['artifacts']]
-assert 'report:journey' in arts, arts
-row = next(m for m in pack['criteria'] if m['criterion'].startswith('4.1.2'))
-assert row['status'] == 'automated-fail', row
-print('8. evidence pack integra report:journey ✓ (4.1.2 → automated-fail)')
 
 # 9. paridad es/en del catálogo J: mismas claves, mismo criterion y severidad
 es, en = _J['es'], _J['en']

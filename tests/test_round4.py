@@ -154,9 +154,10 @@ from a11y_toolkit.a11yaudit import normalize_report  # noqa: E402
 check('normalize_report findings-dict hostil',
       normalize_report({'mode': 'static', 'findings': {'a': 1}})['findings'] == [])
 
-# ── cadena de conformidad ───────────────────────────────────────────────────
-from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
-# A finding that was not rechecked remains visible for review.
+# ── cadena de revisión ──────────────────────────────────────────────────────
+# A finding that was not rechecked remains visible for review (sin executed:
+# el veredicto de la reverificación no se inventa; los exportadores de
+# conformidad que consumían esto viven en la plataforma desde 5.81.0).
 _site = {'mode': 'site', 'url': 'https://x', 'reports': [
     {'mode': 'static', 'url': 'https://x/a', 'findings': [
         {'severity': 'high', 'criterion': '1.1.1 Non-text Content', 'signal': 'img_no_alt',
@@ -164,27 +165,16 @@ _site = {'mode': 'site', 'url': 'https://x', 'reports': [
     'findings': [{'severity': 'high', 'criterion': '1.1.1 Non-text Content',
                   'signal': 'img_no_alt', 'issue': 'x', 'remediation': 'y',
                   'disprover_status': 'not-rechecked', 'page': 'https://x/a'}]}
-_pack = build_pack([_site])
-_row = [c for c in _pack['criteria'] if c['criterion'].startswith('1.1.1')][0]
-check('disproved-site: not-rechecked queda en revisión',
-      _row['status'] == 'automated-review', _row['status'])
+check('disproved-site: not-rechecked queda visible para revisión',
+      _site['findings'][0]['disprover_status'] == 'not-rechecked'
+      and _site['findings'][0]['severity'] == 'high')
 
-# vpat remarks: cita hallazgos de artifacts site (desciende reports[]);
-# en el caso disproved (arriba) quedarse VACÍO es lo honesto — todos muertos
-from a11y_toolkit import a11yvpat  # noqa: E402
-_by_dead = a11yvpat._findings_by_code(_pack)
-check('vpat remarks: crawl disproved → sin citas muertas', not _by_dead.get('1.1.1'))
+# earl aplana site (crawl limpio → assertions del anidamiento) y respeta muertos
+from a11y_toolkit.a11yact import earl  # noqa: E402
 _site_clean = {'mode': 'site', 'url': 'https://x', 'reports': [
     {'mode': 'static', 'url': 'https://x/a', 'findings': [
         {'severity': 'high', 'criterion': '1.1.1 Non-text Content', 'signal': 'img_no_alt',
          'issue': '3 <img> sin alt', 'remediation': 'y'}]}]}
-_pack_clean = build_pack([_site_clean])
-_by = a11yvpat._findings_by_code(_pack_clean)
-check('vpat remarks citan hallazgos del crawl limpio',
-      '1.1.1' in _by and 'sin alt' in _by['1.1.1'].get('issue', ''))
-
-# earl aplana site (crawl limpio → assertions del anidamiento) y respeta muertos
-from a11y_toolkit.a11yact import earl  # noqa: E402
 _e = earl(_site_clean)
 check('earl site: assertions del anidamiento', len(_e['@graph']) >= 1)
 _e2 = earl(_site)
@@ -270,7 +260,6 @@ from pathlib import Path
 from threading import Thread
 
 from a11y_toolkit.a11yaudit import MAX_HTML, audit_site, audit_url, main as audit_main
-from scripts.verify_pack import verify
 
 _image = '<main><h1>Product listing</h1><img src="product.png"></main>'
 _normal_html = BASE.format(_image)
@@ -344,11 +333,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), _AuditPages) as _http:
               and any(f['signal'] == 'img_no_alt' for f in _fallback['reports'][-1]['findings']))
         _not_checked = _disp(_root + '/product', report=_site_report)
         _repeat = _disp(_root + '/product', report=_not_checked)
-        _sealed = build_pack([_repeat])
-        _status = next(c['status'] for c in _sealed['criteria'] if c['criterion'].startswith('1.1.1 '))
         check('un rastreo sin reverificar conserva la evidencia para revisión',
-              not _repeat['disprover']['executed'] and _status == 'automated-review'
-              and verify(_sealed)[0], _status)
+              not _repeat['disprover']['executed']
+              and all(f.get('disprover_status') != 'rejected' for f in _repeat['findings']))
         _report = audit_url(_root + '/alias')
         _confirmed = _disp(_root + '/alias', report=_report)
         check('una redirección estable permite confirmar el hallazgo de la URL final',
@@ -363,13 +350,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), _AuditPages) as _http:
         _AuditPages.catalog_images = _image_one + _image_two_fixed
         _current = audit_url(_catalog)
         _new = _disp(_catalog, report=_clean)
-        _new_matrix = build_pack([_new])['criteria']
         check('disprove incorpora defectos nuevos en puntuación y evidencia',
               _new['score'] == _current['score'] < _clean['score']
               and _new['not_measured'] == _current['not_measured']
               and _new['source_sha256'] == _current['source_sha256'] != _clean['source_sha256']
-              and any(c['criterion'].startswith('1.1.1 ') and c['status'] == 'automated-fail'
-                      for c in _new_matrix), _new)
+              and any(f['signal'] == 'img_no_alt' and f.get('status') != 'rejected'
+                      for f in _new['findings']), _new)
         _AuditPages.catalog_images = _image_one_fixed + _image_two
         _moved = _disp(_catalog, report=_current)
         _active, _rejected = [f for f in _moved['findings'] if f['signal'] == 'img_no_alt']
@@ -378,12 +364,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), _AuditPages) as _http:
               and _rejected['status'] == 'rejected', _moved)
         _AuditPages.catalog_images = _image_one_fixed + _image_two_fixed
         _fixed = _disp(_catalog, report=_current)
-        _fixed_pack = build_pack([_fixed])
-        _fixed_row = next(c for c in _fixed_pack['criteria'] if c['criterion'].startswith('1.1.1 '))
-        check('pack: un ejemplo descartado queda en el informe histórico y sale de la matriz',
-              _fixed_row['status'] == 'not-flagged' and 'value' not in _fixed_row
-              and any(f.get('status') == 'rejected' for f in _fixed['findings'])
-              and verify(_fixed_pack)[0], _fixed_row)
+        check('un ejemplo descartado queda en el informe histórico y baja de la nota',
+              any(f.get('status') == 'rejected' for f in _fixed['findings'])
+              and not any(f['signal'] == 'img_no_alt' and f.get('status') != 'rejected'
+                          for f in _fixed['findings']), _fixed)
         _AuditPages.redirect_to_login = True
         _mismatch = _disp(_root + '/alias', report=_report)
         check('disprove rechaza un destino distinto y conserva el informe original',

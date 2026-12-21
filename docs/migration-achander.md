@@ -44,8 +44,9 @@ commit in the requirement. Replace the repository URL with
 `https://github.com/kinti/achander.git`. GitHub redirects the old repository
 URL while the old name is unused. Prefer the new URL for direct downloads,
 remote CI includes, badges and scripts. Existing release tags and commit
-SHAs identify the same source. Keep sealed evidence packs and versioned
-reports as published, including the URLs recorded at the time.
+SHAs identify the same source. Keep packs made with earlier versions and
+versioned reports as published, including the URLs recorded at the time
+(pack builders moved to the platform in 5.81.0).
 
 ## Release and verify
 

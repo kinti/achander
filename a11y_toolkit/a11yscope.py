@@ -8,13 +8,14 @@ by hand. This engine does the semi-automatic inverse: it reads what the
 audit actually SAW (the features block: media elements, form controls) and
 proposes the structural exclusions a human only needs to confirm.
 
-The honesty rule is load-bearing, borrowed from the evidence pack:
+The honesty rule is load-bearing (it fed the evidence pack on the platform
+side too):
   - the machine PROPOSES ('proposed-excluded') from positive evidence —
     zero <video> elements is evidence, "no 1.2.x finding fired" is NOT
     (absence of signal ≠ absence of content);
   - only a human answer turns a proposal into 'excluded';
-  - only 'excluded' rows may become not-applicable downstream (evidence
-    pack matrix, VPAT/OpenACR levels). A proposal never excludes anything.
+  - only 'excluded' rows count as not-applicable in a conformance claim.
+    A proposal never excludes anything.
 
 With --standard en301549 every row carries its EN 301 549 V4.1.1 clause
 (9.x web / 10.x documents / 11.x software — numbering identity verified

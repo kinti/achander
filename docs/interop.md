@@ -14,7 +14,6 @@ exactly what the browser got (no fetching race):
 1. browser_navigate → https://example.com
 2. browser_evaluate → document.documentElement.outerHTML        (capture)
 3. a11y_audit_file  → paste/save the HTML, audit it             (engine)
-4. a11y_evidence    → seal the findings into a pack             (engine)
 ```
 
 Why capture instead of letting the auditor fetch? You audit what the user's
@@ -29,18 +28,18 @@ Turn findings into tracked work without losing the evidence:
 1. a11y_audit (or the Action's SARIF in code scanning)
 2. for each high/medium finding → GitHub create_issue:
    title:  "[a11y] {criterion}: {issue, first 60 chars}"
-   body:   finding + remediation + examples + the pack sha256
+   body:   finding + remediation + examples + the report sha256
 3. a11y_diff before/after a fix → comment the issue with the delta
 ```
 
-The pack sha256 in the issue body is what makes the report auditable later:
-anyone can re-verify the seal with `scripts/verify_pack.py`.
+The report's source_sha256 in the issue body is what makes it auditable
+later: anyone re-runs the audit and compares seals.
 
 ## With Filesystem MCP
 
 Local-first flows: `a11ytoolkit audit --changed [--base main]` audits only
 the HTML your PR touches; the Filesystem server reads/writes the reports,
-the engine reads them back (`a11y_audit_file --from-report`, `a11y_evidence`).
+the engine reads them back (`a11y_audit_file --from-report`).
 
 ## With Fetch MCP
 
