@@ -19,9 +19,9 @@ is the signal, not the absolute number.
 ## GitHub traffic (owner-only, 14-day rolling window)
 
 ```bash
-gh api repos/kinti/a11y-toolkit/traffic/views   # {count, uniques} page views
-gh api repos/kinti/a11y-toolkit/traffic/clones  # {count, uniques} repo clones
-gh api repos/kinti/a11y-toolkit/traffic/popular/referrers  # where visitors came from
+gh api repos/kinti/achander/traffic/views   # {count, uniques} page views
+gh api repos/kinti/achander/traffic/clones  # {count, uniques} repo clones
+gh api repos/kinti/achander/traffic/popular/referrers  # where visitors came from
 ```
 
 Check it every week or two: the window slides. Registry crawlers (Glama,

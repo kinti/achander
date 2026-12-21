@@ -288,8 +288,7 @@ páxina en orde de lectura. Pídelle ao teu axente que executa o prompt
 `a11y_journey_verdict`, que converte o rexistro de dificultades nun
 veredicto determinista: `pass`, `partial`, `fail` ou `blocked`, cunha
 puntuación e cada achado co seu criterio e a súa corrección. O veredicto é
-un informe como as auditorías, así que `a11y_evidence` acéptao e a lista
-de dificultades chega a quen revisa.
+un informe como as auditorías, listo para quen revise a mostra.
 
 Un `pass` significa que unha tarefa se puido completar sen vista, por un
 axente de IA, nunha páxina. É evidencia de usabilidade. Non é unha
