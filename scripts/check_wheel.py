@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 from a11y_toolkit import server, a11yrgaa, a11yaudit
 assert Path(server.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
-assert len(server.TOOLS) == 38 and len(server._PROMPTS) == 5
+assert len(server.TOOLS) == 34 and len(server._PROMPTS) == 4
 assert len(a11yrgaa.CRITERIA) == 106
 assert Path(server.__file__).with_name('arialive.js').is_file()
 messages = [a11yaudit.audit_html('<img src="pic.png">', lang=lang)['findings'][0]['issue']
