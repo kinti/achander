@@ -4,9 +4,12 @@
 
 - The three READMEs gain a "What is free and what is paid" section linked from
   the header nav, placed before the "Why Achander" section. It states the full
-  engine stays MIT and complete (self-hosting with cron plus `budget` and `diff`
-  is legitimate and deliberate), and that achander.com offers the hosted
-  operation. It follows the 2026-11-09 founder decision: it carries no price or
+  engine stays MIT and complete, with no file limits and no telemetry, and
+  frames the repository for auditing your own sites, projects and client work.
+  Scale monitoring, verifiable evidence and human review live at achander.com.
+  Founder review removed the "free forever" promise and the invitation to run a
+  hosting service on top of the repository: the border the section draws is
+  scale and responsibility, not how much you can compute. No price or
   plan-condition promises; those live on the commercial site.
 
 ## 5.80.3 — 2026-12-21

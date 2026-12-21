@@ -59,9 +59,9 @@ Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 
 ## Que é libre e que é de pago
 
-O motor completo deste repositorio é **Achander Open**, gratis para sempre baixo licenza MIT: todas as ferramentas MCP, o CLI, os informes en español e inglés, o cribado de PDF, DOCX e subtítulos WebVTT, a evidencia local e os borradores de VPAT e declaración de accesibilidade. Sen límites de ficheiros, sen telemetría, uso comercial permitido. **Pódelo montar ti**: cron máis `achander audit`, con `budget` e `diff` para as regresións, é unha vía lexítima e deliberada: é o que promete a licenza MIT.
+O motor completo deste repositorio é **Achander Open**, gratuito baixo licenza MIT: todas as ferramentas MCP, o CLI, os informes en español e inglés, o cribado de PDF, DOCX e subtítulos WebVTT, a evidencia local e os borradores de VPAT e declaración de accesibilidade. Sen límites de ficheiros, sen telemetría, uso comercial permitido.
 
-Se prefires non operar o motor, [achander.com](https://achander.com) faino por ti: supervisión programada de webs con navegador real, evidencia verificable para o teu cliente e revisión humana cando tes que demostralo. A fronteira entre o libre e o de pago nunca é canto podes computar: é quen responde do computado.
+Está pensado para que audites: as túas webs, os teus proxectos, as dos teus clientes cando o traballo o pide. O que non é este repo é unha plataforma de monitorización: vixiar carteiras de webs cada día, con navegador real, historial e evidencia verificable, é infraestrutura e é responsabilidade. Iso faino [achander.com](https://achander.com): supervisión programada, evidencia verificable e revisión humana cando tes que demostralo. A fronteira entre o libre e o de pago nunca é canto podes computar: é quen responde do computado.
 
 ## Por que Achander?
 

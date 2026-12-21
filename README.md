@@ -57,9 +57,9 @@ GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 
 ## What is free and what is paid
 
-The complete engine in this repository is **Achander Open**, free forever under the MIT license: every MCP tool, the CLI, English and Spanish reports, PDF, DOCX and WebVTT caption screening, local evidence, and the VPAT and accessibility statement drafts. No file limits, no telemetry, commercial use allowed. **You can run it yourself**: cron plus `achander audit`, with `budget` and `diff` for regressions, is a legitimate and deliberate path: that is what the MIT license promises.
+The complete engine in this repository is **Achander Open**, free under the MIT license: every MCP tool, the CLI, English and Spanish reports, PDF, DOCX and WebVTT caption screening, local evidence, and the VPAT and accessibility statement drafts. No file limits, no telemetry, commercial use allowed.
 
-If you would rather not operate the engine, [achander.com](https://achander.com) does it for you: scheduled website monitoring with a real browser, verifiable evidence for your client, and human review when you have to prove it. The border between free and paid is never how much you can compute: it is who answers for what was computed.
+It is built for you to audit: your sites, your projects, your clients' work when the job calls for it. What this repo is not is a monitoring platform: watching a portfolio of sites every day, with a real browser, history and evidence you can show a client, is infrastructure and responsibility. That is what [achander.com](https://achander.com) does: scheduled monitoring, verifiable evidence and human review when you have to prove it. The border between free and paid is never how much you can compute: it is who answers for what was computed.
 
 ## Why Achander?
 
