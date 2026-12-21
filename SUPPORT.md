@@ -1,4 +1,4 @@
-# Support — how to get help with a11y-toolkit
+# Support — how to get help with Achander
 
 ## 1. Docs first
 
@@ -7,8 +7,8 @@
   module, the decision log (D1-D22) and the trap catalogue (T1-T12).
 - [docs/tools.md](docs/tools.md) — every MCP tool, generated from the
   server (never stale).
-- In the CLI: `a11ytoolkit criterion <code>` explains any criterion;
-  `a11ytoolkit route --goal "..."` picks the tools for your task.
+- In the CLI: `achander criterion <code>` explains any criterion;
+  `achander route --goal "..."` picks the tools for your task.
 
 ## 2. Questions → GitHub Discussions
 

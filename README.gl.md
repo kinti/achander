@@ -214,7 +214,12 @@ os elementos que o informe pode localizar no código orixinal, e
 ```sh
 # Revisa os roles button/link sen tabindex ou cun valor que non se pode interpretar.
 # Comproba o teclado tras executar os scripts. Cada control SVG conta unha vez.
-achander audit --file page.html > audit.json
+# Revisa roles alternativos, acceso por teclado e rexións dinámicas
+achander audit --file page.html > audit.json  # detecta valores ARIA numéricos inválidos como NaN e 1_0
+# Busca un botón polo seu nome accesible
+achander locate --file page.html --query "Save" --role button
+# Compara o redondeo de HSL e RGB
+achander pair "hsl(0 0% 30%)" "rgb(30% 30% 30%)"
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 

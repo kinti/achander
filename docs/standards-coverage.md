@@ -8,8 +8,8 @@ change — verify with counsel before a contract or award.
 
 ## Family 1 — EN 301 549 (EU + EEA + derivatives)
 
-Served by: `a11ytoolkit audit --url … --standard en301549 --target …`
-and `a11ytoolkit scope --standard en301549` (clause per finding,
+Served by: `achander audit --url … --standard en301549 --target …`
+and `achander scope --standard en301549` (clause per finding,
 applicability scope, and families 5–13 declared).
 
 | Market | Law | Notes |
@@ -25,7 +25,7 @@ applicability scope, and families 5–13 declared).
 
 ## Family 2 — WCAG-direct (much of Latin America, US practice)
 
-Served by: the default audit (`a11ytoolkit audit --url …`) — the laws in
+Served by: the default audit (`achander audit --url …`) — the laws in
 this family require WCAG 2.x A/AA directly.
 
 | Market | Law | Notes |

@@ -2,6 +2,18 @@
 
 ## main — pendiente
 
+- F67–F72. Static checks use fallback roles for controls, parse tabindex
+  on click targets and distinguish active live regions from disabled ones.
+  Lookup honors ARIA names on frames and images inside buttons. HSL half
+  steps now round like RGB. Image sampling sorts once and reports the
+  actual bounds of nonempty grid cells. Static review cannot verify keyboard
+  behavior or screen reader speech. Image results cover sampled pixels only.
+
+- Static audit (4.1.2) now flags NaN, infinity, digit separators and
+  non-ASCII digits in aria-valuenow, aria-valuemin and aria-valuemax.
+  Python float conversion previously accepted these spellings. This checks
+  numeric syntax only and does not compare the three values.
+
 - Open core split, founder decision: the signed-conformance deliverable
   builders leave the open engine. `a11y_evidence` (evidence pack),
   `a11y_generate_vpat`, `a11y_generate_openacr` and `a11y_generate_declaration`

@@ -2,7 +2,7 @@
 
 ## Scope
 
-a11y-toolkit is a **local** tool. It runs as your user on your machine:
+Achander is a **local** tool. It runs as your user on your machine:
 
 - The MCP server speaks stdio JSON-RPC with the client that launched it.
 - `a11y_html_validate` sends content to the W3C's public Nu service when

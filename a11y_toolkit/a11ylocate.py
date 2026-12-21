@@ -118,7 +118,7 @@ def _index(p):
         img_names = []
         for ia in img_attrs:
             ilb, ial, iti = _name_sources(ia)
-            img_names.append((ia.get('alt') or '').strip() or ial or ilb or iti)
+            img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
         # orden accname de la spec: labelledby → aria-label → contenido
         # (texto, imgs internas, alt) → title
         label = p.native_label(a) if kind == 'button' else ''
@@ -142,7 +142,7 @@ def _index(p):
         if hidden:
             continue
         lb, al, ti = _name_sources(a)
-        _add(a, 'iframe', (a.get('title') or '').strip() or al or lb)
+        _add(a, 'iframe', lb or al or ti)
 
     for tag, kind, a, _en_label, hidden in p.fields_raw:
         if hidden:

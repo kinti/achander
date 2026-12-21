@@ -149,6 +149,18 @@ va = audit_html('<html lang="es"><head><title>t</title></head><body><main><h1>In
                 '<div aria-live="polite">ok</div></main></body></html>', lang='en')
 fv = [x for x in va['findings'] if x['signal'] == 'aria_value_invalid']
 assert fv and '2' in fv[0]['issue'] and 'aria-live' not in fv[0]['issue']
+for language in ('en', 'es'):
+    for attr in ('aria-valuenow', 'aria-valuemin', 'aria-valuemax'):
+        for token in ('NaN', '-Inf', '+Infinity', '1_0', '１２', '1e', '.', '1.2.3',
+                      '0', '-0.25', '.5', '1E-2', ' 42 '):
+            report = audit_html(f'<div role="slider" {attr}="{token}"></div>', lang=language)
+            invalid = [f for f in report['findings'] if f['signal'] == 'aria_value_invalid']
+            if token in ('0', '-0.25', '.5', '1E-2', ' 42 '):
+                assert not invalid, (attr, token, invalid)
+            else:
+                assert len(invalid) == 1 and invalid[0]['count'] == 1, (attr, token)
+                assert attr in invalid[0]['examples'][0] and invalid[0]['paths'] == ['div:nth-of-type(1)']
+
 assert 0 <= rv['score'] < 100 and 'score_note' in rv
 assert audit_html('<html lang="es"><head><title>t</title></head><body><main><h1>Informe de results Q3</h1></main></body></html>')['score'] == 100
 

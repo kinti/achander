@@ -312,7 +312,12 @@ the elements the report can locate in the original source, and
 # Long decimal references are safe. Positive tabindex checks use HTML integer prefixes.
 # Check custom button/link roles for missing or unparseable tabindex.
 # Confirm keyboard access after scripts run. Each SVG control counts once.
-achander audit --file page.html > audit.json
+# Check fallback roles, keyboard access and live regions
+achander audit --file page.html > audit.json  # check numeric ARIA values, including invalid NaN and 1_0
+# Find a button by its accessible name
+achander locate --file page.html --query "Save" --role button
+# Compare HSL and RGB rounding
+achander pair "hsl(0 0% 30%)" "rgb(30% 30% 30%)"
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 

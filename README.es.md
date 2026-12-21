@@ -315,7 +315,12 @@ marca los elementos que el informe puede localizar en el código original, y
 # Se admiten referencias decimales largas y se lee el prefijo entero HTML de tabindex.
 # Revisa los roles button/link sin tabindex o con un valor que no se puede interpretar.
 # Comprueba el teclado tras ejecutar los scripts. Cada control SVG cuenta una vez.
-achander audit --file page.html > audit.json
+# Revisa roles alternativos, acceso por teclado y regiones dinámicas
+achander audit --file page.html > audit.json  # detecta valores ARIA numéricos inválidos como NaN y 1_0
+# Busca un botón por su nombre accesible
+achander locate --file page.html --query "Save" --role button
+# Compara el redondeo de HSL y RGB
+achander pair "hsl(0 0% 30%)" "rgb(30% 30% 30%)"
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 

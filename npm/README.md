@@ -15,7 +15,7 @@ npx -y -p @kinti/a11y-toolkit achander pair "#1f2328" "#fbfaf7"
 As an MCP server (stdio):
 
 ```json
-{ "mcpServers": { "a11y-toolkit": {
+{ "mcpServers": { "achander": {
     "command": "npx", "args": ["-y", "-p", "@kinti/a11y-toolkit", "a11y-toolkit-mcp"] } } }
 ```
 
@@ -26,4 +26,4 @@ Python at runtime, installed on demand by [uv](https://docs.astral.sh/uv/)
 launcher prints the exact one-liner for your OS.
 
 Prefer pure Python? `uvx --from a11y-toolkit a11y-toolkit-mcp` is the same
-thing without Node. Docs: [kinti/a11y-toolkit](https://github.com/kinti/achander).
+thing without Node. Docs: [kinti/achander](https://github.com/kinti/achander).

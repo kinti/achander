@@ -27,7 +27,7 @@ claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 ```json
 {
   "mcpServers": {
-    "a11y-toolkit": {
+    "achander": {
       "command": "uvx",
       "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
     }
@@ -36,7 +36,7 @@ claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 ```
 
 - Claude Desktop: `claude_desktop_config.json`
-- Cursor: `~/.cursor/mcp.json` (or run `cursor mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp`)
+- Cursor: `~/.cursor/mcp.json` (or run `cursor mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp`)
 - Windsurf: `~/.codeium/windsurf/mcp_config.json`
 - ZCode: paste the block in your MCP settings
 
@@ -47,7 +47,7 @@ claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 ```json
 {
   "servers": {
-    "a11y-toolkit": {
+    "achander": {
       "command": "uvx",
       "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
     }
@@ -60,7 +60,7 @@ claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 `~/.codex/config.toml` ([configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)):
 
 ```toml
-[mcp_servers.a11y-toolkit]
+[mcp_servers.achander]
 command = "uvx"
 args = ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
 ```
@@ -72,7 +72,7 @@ args = ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
 ```json
 {
   "mcp": {
-    "a11y-toolkit": {
+    "achander": {
       "type": "local",
       "command": ["uvx", "--from", "a11y-toolkit", "a11y-toolkit-mcp"],
       "enabled": true
@@ -89,7 +89,7 @@ uses the standard `mcpServers` JSON shape:
 ```json
 {
   "mcpServers": {
-    "a11y-toolkit": {
+    "achander": {
       "command": "uvx",
       "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
     }
@@ -105,7 +105,7 @@ uses the standard `mcpServers` JSON shape:
 {
   "context": {
     "servers": {
-      "a11y-toolkit": {
+      "achander": {
         "command": "uvx",
         "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
       }
@@ -118,7 +118,7 @@ uses the standard `mcpServers` JSON shape:
 
 DeepSeek does not ship its own MCP client. To use DeepSeek models with MCP,
 run them through a client that does — OpenCode and Claude Code both accept
-custom OpenAI-compatible endpoints — and add a11y-toolkit there with the
+custom OpenAI-compatible endpoints — and add Achander there with the
 configs above.
 
 ## Verifying the install

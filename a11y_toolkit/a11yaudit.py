@@ -1071,6 +1071,9 @@ _ARIA_TOKENS = {
     'aria-dropeffect': {'copy', 'move', 'link', 'execute', 'popup', 'none'},
 }
 _ARIA_TOKEN_LISTS = frozenset(('aria-relevant', 'aria-dropeffect'))
+# Attribute tokens are lowercased before validation. Avoid Python-only
+# float spellings (nan, inf, digit separators and non-ASCII digits).
+_ARIA_NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[+-]?[0-9]+)?')
 _INT_VALUE = re.compile(r'-?[0-9]+')
 # los enteros empiezan en 1 (posición, nivel, índice y extensión de celda); el
 # -1 de los tres totales significa «desconocido» (WAI-ARIA 1.2 §6.5)
@@ -3061,7 +3064,8 @@ class _Auditor(HTMLParser):
         if first_id and _hidden:
             self._hidden_ids.add(a['id'])
         parent_context = self._el_stack[-1][3] if self._el_stack else None
-        role = _explicit_role(a) or ''
+        _explicit = _explicit_role(a)
+        role = _explicit or ''
         context = parent_context
         if not _hidden and tag != 'template':
             # An explicit link/button directly under a list or tablist cannot
@@ -3486,7 +3490,7 @@ class _Auditor(HTMLParser):
                 self._landmark_ids.add(a['id'])
         elif tag not in _CONTROLS + ('input', 'select', 'textarea', 'label', 'option',
                                       'video', 'audio', 'details', 'summary'):
-            _role_v = (a.get('role') or '').strip().lower()
+            _role_v = _explicit or ''
             # aria-hidden alone does not prevent pointer interaction. Keep
             # keyboard evidence separate from accessibility-tree visibility.
             pointer_candidate = (_role_v in ('button', 'link') or a.get('onclick')) and not (
@@ -3549,7 +3553,7 @@ class _Auditor(HTMLParser):
                 # sabe sin resolver el href, no se acusa
                 self.imgs_all.append((a, _hidden))
             if a.get('onclick') and _role_v not in ('button', 'link') \
-                    and 'tabindex' not in a and pointer_candidate:
+                    and _ti_num is None and pointer_candidate:
                 # candidato a «click no enfocable»: se CONFIRMA al cerrar salvo
                 # que el subárbol contenga un control nativo (delegación de
                 # eventos / wrappers de analytics sobre un <button> real)
@@ -3640,18 +3644,16 @@ class _Auditor(HTMLParser):
         if a.get('draggable') and (a.get('draggable') or '').lower() != 'false':
             if not a.get('onclick') and tag not in ('input', 'button'):
                 self.drag_handlers.append(f'{tag}[draggable]')
-        if a.get('aria-live') or (a.get('role') or '').lower() in ('status', 'alert', 'log'):
-            # 4.1.3: región viva OCULTA. Oculta no anuncia en ninguna
-            # combinación AT medida por las matrices públicas de soporte; si
-            # recibe contenido antes de mostrarse, el cambio es silencio.
-            # aria-live="off" es el autor diciendo «no anuncies esto».
-            if not self._in_template and _hidden \
-                    and (a.get('aria-live') or '').strip().lower() != 'off':
-                _lr = (a.get('role') or 'aria-live=' + (a.get('aria-live') or '').strip())
+        live = (a.get('aria-live') or '').strip().lower()
+        # Explicit off overrides implicit live roles. An invalid token alone
+        # is reported by the ARIA validator and supplies no live semantics.
+        if not self._in_template and (live in ('polite', 'assertive') or
+                (live != 'off' and _explicit in ('status', 'alert', 'log'))):
+            self.status_regions += 1
+            if _hidden:
+                _lr = a.get('role') or 'aria-live=' + live
                 self.live_hidden.append(tag + '[' + _lr + ']')
                 self.live_hidden_elems.append(a)
-            if not self._in_template:
-                self.status_regions += 1
         # 1.3.1: aria-hidden="true" en el documento entero — la página
         # desaparece del árbol de accesibilidad (resto de depuración casi
         # siempre). "until-found" es legal: contenido revelable.
@@ -3752,11 +3754,8 @@ class _Auditor(HTMLParser):
                 # totales solo -1 es «desconocido» (WAI-ARIA 1.2)
                 self.aria_values.append({'attr': _ar, 'val': _numeric_example(_val), 'type': 'min',
                                          'min': _ARIA_INT_MIN[_ar]})
-            elif _ar in _ARIA_NUM:
-                try:
-                    float(_val)
-                except ValueError:
-                    self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'num'})
+            elif _ar in _ARIA_NUM and not _ARIA_NUMBER.fullmatch(_val):
+                self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'num'})
             elif _ar in _ARIA_TOKEN_LISTS:
                 # es una LISTA: cada token debe ser válido; una lista entera
                 # válida nunca llega al caso genérico
@@ -3799,7 +3798,6 @@ class _Auditor(HTMLParser):
         # ── reglas ACT de roles (glosario: el rol explícito es el 1er token válido) ──
         # Lo oculto (hidden, display:none, aria-hidden, <template>) no está en el
         # árbol de accesibilidad: las reglas de roles no lo miran.
-        _explicit = _explicit_role(a)
         _decorative = _explicit in ('none', 'presentation') or (
             tag == 'img' and _explicit is None and 'alt' in a and not (a.get('alt') or ''))
         if (_explicit or _decorative) and not self._in_template and not _hidden \
@@ -4062,9 +4060,7 @@ class _Auditor(HTMLParser):
                     self.a_no_href.append('<a>' + (f' "{_tx}"' if _tx else ''))
             # role=alert ES assertive en sí mismo (ARIA): un aria-live
             # polite encima lo contradice (4.1.2, estado que no es el que dice)
-            _role_low = (a.get('role') or '').strip().lower()
-            _live = (a.get('aria-live') or '').strip().lower()
-            if _role_low == 'alert' and _live == 'polite':
+            if _explicit == 'alert' and live == 'polite':
                 self.alert_polite.append('role="alert" + aria-live="polite"')
             if _lang_v := (a.get('lang') or '').strip():
                 _xml = (a.get('{http://www.w3.org/XML/1998/namespace}lang')
@@ -5315,7 +5311,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 _img_names.append('')
                 continue
             ilb, ial, iti = _name_sources(ia)
-            _img_names.append((ia.get('alt') or '').strip() or ial or ilb or iti)
+            _img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
         if not (text.strip() or al or lb or ti
                 or ' '.join(x for x in _img_names if x).strip()
                 or (kind == 'area' and (a.get('alt') or '').strip())

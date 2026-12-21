@@ -50,7 +50,7 @@ versioned reports as published, including the URLs recorded at the time
 
 ## Release and verify
 
-1. Prepare both READMEs and the changelog with the code. Run `make visual`
+1. Prepare the English, Spanish and Galician READMEs and the changelog with the code. Run `make visual`
    to regenerate the terminal demos and the social preview. The generator
    uses Playwright, Chromium and Pillow. Use the resulting
    `docs/social-preview.png` in the repository's social preview settings.

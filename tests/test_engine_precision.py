@@ -1,4 +1,4 @@
-"""Small executable contracts for F01–F39. Run from any working directory."""
+"""Small executable contracts for F01–F39 and F67–F72. Run from any working directory."""
 import subprocess
 import sys
 import tempfile
@@ -20,7 +20,69 @@ def signals(body):
     return {f['signal']: f['count'] for f in audit_html(page(body))['findings']}
 
 
+def findings(body):
+    return {f['signal']: f for f in audit_html(page(body))['findings']}
+
+
 class EnginePrecision(unittest.TestCase):
+    def test_f67_keyboard(self):
+        for value in ('', 'invalid', '+'):
+            result = findings(f'<div onclick="go()" tabindex="{value}">Go</div>')
+            self.assertTrue(result['click_nonfocusable']['paths'][-1].endswith('div:nth-of-type(1)'))
+        for value in ('-1', '0', '+1', '0x'):
+            self.assertNotIn('click_nonfocusable', findings(f'<div onclick="go()" tabindex="{value}">Go</div>'))
+        self.assertNotIn('click_nonfocusable', findings('<div onclick="go()" tabindex="bad"><button>Go</button></div>'))
+        self.assertEqual(findings('<div role="future button"></div>'), findings('<div role="button"></div>'))
+        self.assertNotIn('role_no_tabindex', findings('<div role="status button">OK</div>'))
+
+    def test_f68_live_regions(self):
+        click = '<div onclick="go()">Go</div>'
+        for attrs in ('aria-live="off"', 'aria-live="typo"', 'role="status" aria-live="OFF"', 'role="button alert"'):
+            result = findings(click + f'<div hidden {attrs}></div>')
+            self.assertNotIn('live_region_hidden', result)
+            self.assertIn('no_status_regions', result)
+        for attrs in ('role="future status"', 'role=" LOG "', 'aria-live="POLITE"', 'role="alert" aria-live="bad"'):
+            result = findings(click + f'<div hidden {attrs}></div>')
+            self.assertEqual(result['live_region_hidden']['count'], 1)
+            self.assertNotIn('no_status_regions', result)
+
+    def test_f69_graphic_precedence(self):
+        from a11y_toolkit.a11ylocate import locate
+        for tag in ('button', 'iframe'):
+            element = ('<button><img alt="Old" {}></button>' if tag == 'button'
+                       else '<iframe title="Old" {}></iframe>')
+            for ref, expected in (('x', 'Save'), ('missing', 'Store')):
+                markup = element.format(f'aria-label="Store" aria-labelledby="{ref}"')
+                html = page(markup + '<span id="x">Save</span>')
+                self.assertTrue(locate(html, expected, role=tag)['found'], tag)
+                self.assertFalse(locate(html, 'Old', role=tag)['found'], tag)
+
+    def test_f70_gray_quantization(self):
+        from a11y_toolkit.contrast import parse_color
+        for n in range(101):
+            self.assertEqual(parse_color(f'hsl(0 0% {n}%)'), parse_color(f'rgb({n}% {n}% {n}%)'), n)
+
+    def test_f71_sample_distribution(self):
+        from a11y_toolkit.contrast import sample_rgb, parse_color, ratio
+        color = parse_color('#555555')
+        for n in (1, 2, 20, 101, 256):
+            data = bytes((i * 73) % 256 for i in range(3 * n))
+            values = sorted(ratio(color, dict(zip('rgb', data[i:i+3]))) for i in range(0, len(data), 3))
+            result = sample_rgb(n, 1, data, color, sample=1)
+            for key, q in [('worst_ratio', 0), ('median_ratio', .5), ('p95_ratio', .95)]:
+                self.assertEqual(result[key], round(values[round(q * (n - 1))], 2))
+
+    def test_f72_grid(self):
+        from a11y_toolkit.contrast import sample_rgb, parse_color
+        black = parse_color('black')
+        data = bytearray([255] * (100 * 101 * 3))
+        data[-3:] = bytes(3)
+        zone = sample_rgb(100, 101, data, black, sample=1)['worst_zone']
+        self.assertEqual((zone['x'], zone['y'], zone['width'], zone['height']), (67, 68, 33, 33))
+        data[:3] = bytes(3)
+        zone = sample_rgb(100, 101, data, black, sample=40, exclude_text=True)['worst_zone']
+        self.assertEqual(zone['pct_passes_aa'], 100)
+
     def test_paired_names(self):
         from bench.challenge import score, static
         result = score(64, static)

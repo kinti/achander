@@ -97,6 +97,12 @@ Run a single contract with `python3 tests/test_engine_precision.py EnginePrecisi
 | F64 | Repeated matches or a valid prefix | Capped totals and missed failures | Keep a bounded evidence sample and count all matches. Check late references after parsing. |
 | F65 | Initially hidden live region | Static state mistaken for silence | Flag for review. Observe visibility before the update and verify announcements with a screen reader. |
 | F66 | Video without a descriptions track | Track presence confused with content | Review essential visuals against narration and any described alternative. |
+| F67 | Invalid tabindex or fallback role | Keyboard and name checks missed controls | Parse tabindex as HTML and use the first recognized role. Preserve event delegation. |
+| F68 | Disabled or malformed live token | Suppressed review or spurious hidden warning | Respect off and implicit status, alert and log roles. Static hints cannot confirm announcements. |
+| F69 | Conflicting graphic or frame names | Locator selected fallback text | Prefer resolved labelledby, then aria-label, then native alternatives. |
+| F70 | HSL gray at 30% | Disagreed with RGB by one byte | Round positive half steps up in both parsers. |
+| F71 | Pixel distribution | Two sorted copies per sample | Sort once in place. Preserve nearest-index percentiles. |
+| F72 | Uneven image thirds or excluded pixels | Reported bounds missed measured pixels | Invert cell membership with ceiling boundaries and skip empty cells. |
 
 ### Static regression protocol for F63–F66
 

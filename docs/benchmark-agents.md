@@ -131,7 +131,7 @@ blind user could not buy that day.** Task-based and rule-based testing measure
 pip install a11y-toolkit playwright && playwright install chromium
 # blindfold protocol with your agent (the friction log is JSON:
 # {task, steps, outcome}), then score deterministically:
-a11ytoolkit journey journey.json --out verdict.json
+achander journey journey.json --out verdict.json
 ```
 
 Version: v5.15.0 (2026-10-25). Journeys run 2026-10-05, re-run 2026-10-31

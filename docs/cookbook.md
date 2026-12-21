@@ -1,8 +1,8 @@
 # Cookbook — real recipes, start to finish
 
 Copy-paste workflows for the whole loop: **audit → fix → document → watch**.
-Define the runner once and every recipe stays short (swap the uvx line for
-`npx -y @kinti/a11y-toolkit` if you live in Node):
+Define the runner once and every recipe stays short (replace `uvx --from a11y-toolkit achander` with
+`npx -y -p @kinti/a11y-toolkit achander` if you live in Node):
 
 ```bash
 at() { uvx --from a11y-toolkit achander "$@"; }   # bash/zsh, this session (a11ytoolkit still works)

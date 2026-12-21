@@ -73,7 +73,7 @@ def _hsl_a_rgb(h, s, l):
     def f(n):
         k = (n + h * 12) % 12
         a = s * min(l, 1 - l)
-        return round(255 * (l - a * max(-1, min(k - 3, 9 - k, 1))))
+        return int(255 * (l - a * max(-1, min(k - 3, 9 - k, 1))) + 0.5)
     return f(0), f(8), f(4)
 
 
@@ -333,14 +333,6 @@ def load_image(path):
         os.unlink(tmp)
 
 
-def _percentile(vals, p):
-    if not vals:
-        return None
-    s = sorted(vals)
-    k = min(len(s) - 1, max(0, int(round((p / 100.0) * (len(s) - 1)))))
-    return s[k]
-
-
 # ---------------------------------------------------------------- PNG puro ---
 # Playwright devuelve capturas PNG; sin Pillow no hay forma de leerlas, así que
 # el core decodifica PNG por sí mismo (zero-dep): IHDR/PLTE/IEND, filtros 0-4,
@@ -485,10 +477,12 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
         return None
     passes45 = sum(1 for v in ratios if v >= 4.5)
     passes30 = sum(1 for v in ratios if v >= 3.0)
+    ratios.sort()
+    last = len(ratios) - 1
     out = {
-        'worst_ratio': round(min(ratios), 2),
-        'median_ratio': round(_percentile(ratios, 50), 2),
-        'p95_ratio': round(_percentile(ratios, 95), 2),
+        'worst_ratio': round(ratios[0], 2),
+        'median_ratio': round(ratios[round(.50 * last)], 2),
+        'p95_ratio': round(ratios[round(.95 * last)], 2),
         'area_passes_aa_normal_text_4_5': round(100.0 * passes45 / len(ratios), 1),
         'area_passes_aa_min_3_0': round(100.0 * passes30 / len(ratios), 1),
         'sampled_pixels': len(ratios),
@@ -496,12 +490,15 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     if exclude_text:
         out['excluded_text_pixels'] = excluded
     if use_grid:
-        worst = min(range(9), key=lambda k: (cells[k][0] / cells[k][1]) if cells[k][1] else 1)
+        worst = min((k for k in range(9) if cells[k][1]), key=lambda k: cells[k][0] / cells[k][1])
         py_, px_ = worst // 3, worst % 3
+        # Invert floor(3 * coordinate / size) using ceiling boundaries.
+        x, y = (w * px_ + 2) // 3, (h * py_ + 2) // 3
         out['worst_zone'] = {
             'cell': f'{["top","middle","bottom"][py_]}-{["left","center","right"][px_]}',
-            'x': (w * px_) // 3, 'y': (h * py_) // 3,
-            'width': w // 3, 'height': h // 3,
+            'x': x, 'y': y,
+            'width': (w * (px_ + 1) + 2) // 3 - x,
+            'height': (h * (py_ + 1) + 2) // 3 - y,
             'pct_passes_aa': round(100.0 * cells[worst][0] / cells[worst][1], 1) if cells[worst][1] else None,
         }
     return out

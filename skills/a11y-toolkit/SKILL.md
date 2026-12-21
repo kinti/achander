@@ -3,16 +3,16 @@ name: a11y-toolkit
 description: Use for ALL accessibility work — WCAG 2.2 audits of URLs or HTML, real rendered contrast checks (including text over images, pixel-level), color-pair contrast and nearest passing color, applicability scoping for conformance claims, pre-deploy regression detection (accessible names, tab order), aria-live announcement monitoring, keyboard/focus review. Triggers on "accessibility", "a11y", "WCAG", "contrast", "screen reader", "accesibilidad", "contraste", "auditoría", "target size", "focus order", "aria".
 ---
 
-# Skill: A11Y Toolkit — the WCAG 2.2 loop for agents
+# Skill: Achander — the WCAG 2.2 loop for agents
 
 Audit → fix → watch, with zero-dependency tools. Prefer the MCP tools
-(`a11y_*`) when the a11y-toolkit MCP server is connected; otherwise run the same
+(`a11y_*`) when the Achander MCP server is connected; otherwise run the same
 engine via `uvx` — no clone, no venv:
 
 ```bash
-uvx --from a11y-toolkit a11ytoolkit pair "#1f2328" "#fbfaf7"          # color pair
-uvx --from a11y-toolkit a11ytoolkit audit --url https://example.com   # static audit
-uvx --from a11y-toolkit a11ytoolkit image hero.jpg --text "#fff" --region 120,40,420,90
+uvx --from a11y-toolkit achander pair "#1f2328" "#fbfaf7"          # color pair
+uvx --from a11y-toolkit achander audit --url https://example.com   # static audit
+uvx --from a11y-toolkit achander image hero.jpg --text "#fff" --region 120,40,420,90
 ```
 
 All output is English by default; pass `--lang es` (or the `lang: "es"` MCP argument) for Spanish.
@@ -29,16 +29,16 @@ All output is English by default; pass `--lang es` (or the `lang: "es"` MCP argu
 | "what does the screen reader hear?" | `a11y_aria_live_snippet` injected via Playwright + the snapshot's focus order |
 | keyboard/zoom/manual items | do them yourself as the agent — checklist in `references/wcag22-manual-checklist.md` |
 | "what does criterion X.Y.Z mean?" | `a11y_criterion` (code like `1.4.3`, `2.5.8`) |
-| "watch the site / only NEW regressions should block" | `a11ytoolkit budget`: accept the baseline once, then only new blocking findings fail (exit 2). Recipe: `examples/a11y-watch.yml` (weekly GitHub Action) |
-| "put these findings in the PR / code scanning" | `a11ytoolkit sarif --from-audit audit.json -o a11y.sarif` → upload with github/codeql-action/upload-sarif |
+| "watch the site / only NEW regressions should block" | `achander budget`: accept the baseline once, then only new blocking findings fail (exit 2). Recipe: `examples/a11y-watch.yml` (weekly GitHub Action) |
+| "put these findings in the PR / code scanning" | `achander sarif --from-audit audit.json -o a11y.sarif` → upload with github/codeql-action/upload-sarif |
 | "a badge for the audited site" | `a11y_badge` (score + date + "automated screening" scope — never claims conformance) |
-| "audit the section, not just one page" | `pages` parameter (or `a11ytoolkit audit --pages N`): sitemap-first same-domain crawl (links fallback), aggregated by mean/worst score |
+| "audit the section, not just one page" | `pages` parameter (or `achander audit --pages N`): sitemap-first same-domain crawl (links fallback), aggregated by mean/worst score |
 | "the staging site is behind a login" | rendered tools accept `auth_state`: path to a Playwright storage_state JSON exported from a logged-in session — file stays local |
 | "what does the W3C validator say?" | `a11y_html_validate` (Nu parser: doctype, structure, authoritative alt/lang/role; self-hosted vnu for sensitive pages) |
 | "does the form explain what went wrong?" (3.3.1/3.3.3) | `a11y_forms`: fills invalid data, really submits, judges error identification/announcement in the post-submit DOM |
 | "which criteria actually apply to this product?" | `a11y_scope`: applicability from what the audit SAW (features block) — machine proposes structural exclusions (no video → 1.2.x, no forms → 3.3.x), human confirms via `answers`; only confirmed exclusions become not-applicable downstream, each with its reason. `standard=en301549` adds EN 301 549 V4.1.1 clauses (EAA procurement, Canada ICT) |
 | "the audit asks whether an alt, a title or an image is OK" | `a11y_oracle`: the static report's `questions` are what the engine cannot judge (ACT qt1vmo, c4a8a4, 0va7u6). Look at the image or the page yourself, answer yes/no per `question_id` with an observation of what you saw (a repeat of the alt does not count) and say `answered_by: "agent"`. A sealed record you can verify; never a score, never a signature |
-| "export findings as ACT Rules / EARL" | `a11ytoolkit earl --from-audit audit.json -o earl.json` (curated ACT map; failures asserted, absence never asserted as pass) |
+| "export findings as ACT Rules / EARL" | `achander earl --from-audit audit.json -o earl.json` (curated ACT map; failures asserted, absence never asserted as pass) |
 | "FIX it for me" (zoom blocked, missing autocomplete, missing lang/title) | `a11y_autofix`: deterministic safe fixes + the accessible form-error layer (3.3.1/3.3.3, skips forms with their own handling); judgment fixes come back as `not_applied` + remediation. Never promise overlay-style full fixes |
 | "does it scroll sideways on mobile?" (1.4.10) | `a11y_reflow` (320px viewport, real overflow + offenders) — axe/Lighthouse don't automate this |
 | "is the modal a keyboard trap?" (2.1.2) | `a11y_keyboard`: real Tab walk + cycle detection + Escape release test. Correct modals pass; traps are high severity |
@@ -84,7 +84,7 @@ the text (`worst_zone` tells you where).
 
 Before deploy: `a11y_snapshot` (also captures the computed accessibility tree) → save
 JSON. After: snapshot again, `a11y_diff` (now also reports accessibility-tree changes).
-For continuous watching, set up the error budget: `a11ytoolkit budget --init` from today's
+For continuous watching, set up the error budget: `achander budget --init` from today's
 audit, then every run only flags NEW blocking signals — recommend it for every client.
 `ok: false` = interactives added/removed/renamed or focus-order changed. Elements
 without `id` are matched by tag+name+href — recommend stable ids for fine-grained

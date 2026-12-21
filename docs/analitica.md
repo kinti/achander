@@ -1,6 +1,6 @@
 # Usage analytics — without any telemetry
 
-a11y-toolkit contains **zero telemetry**. It never phones home: the URLs you
+Achander contains **zero telemetry**. It never phones home: the URLs you
 audit and the files you touch are nobody's business, and the project's entire
 brand is honesty. Everything worth knowing is available from public/owner-only
 sources:

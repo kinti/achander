@@ -319,13 +319,13 @@ make test
 
 ```bash
 # rendered pass
-a11ytoolkit dom https://es.wikipedia.org/wiki/Madrid > madrid-dom.json
+achander dom https://es.wikipedia.org/wiki/Madrid > madrid-dom.json
 
 # static pass
-a11ytoolkit audit https://es.wikipedia.org/wiki/Madrid > madrid-static.json
+achander audit --url https://es.wikipedia.org/wiki/Madrid > madrid-static.json
 
 # one page, both languages
-a11ytoolkit dom https://www.gutenberg.org/ --lang es
+achander dom https://www.gutenberg.org/ --lang es
 ```
 
 The ACT replay used during this work lives outside the repository. Its
@@ -489,7 +489,7 @@ The comparator runs the original WPT role fixtures at
 `7291071b80df569915186e71abdec8c93c51d5ac`, the same revision used for
 AccName. WPT's testharness executes its own assertions on the original pages,
 including acceptable variants and script-driven attribute changes. The
-toolkit pass calls the resolver used by `a11ytoolkit dom`. The Chromium CDP
+toolkit pass calls the resolver used by `achander dom`. The Chromium CDP
 pass reads the target element's role from Chromium's accessibility tree.
 
 | Computed-role suite | Subtests | Toolkit in WebKit 26.4 | Toolkit in Chromium 147 | Chromium 147 CDP |

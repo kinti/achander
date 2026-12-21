@@ -1,9 +1,9 @@
-# Benchmark: a11y-toolkit vs axe-core (monthly, real pages)
+# Benchmark: Achander vs axe-core (monthly, real pages)
 
 Methodology: [`compara.py`](compara.py) runs the toolkit's static + rendered
 audits and axe-core 4.10 on the same live pages, then compares criteria
 found. Scheduled monthly via CI (first run: **2026-10-01**, run
-[36874832232](https://github.com/kinti/a11y-toolkit/actions/runs/36874832232));
+[36874832232](https://github.com/kinti/achander/actions/runs/36874832232));
 raw JSON in `results/` per month.
 
 ## October 2026
