@@ -191,14 +191,31 @@ all three inputs. Keep exception IDs private while the reserve is live.
 | Alert recall | Alerts on adjudicated failures divided by all failures, including review-only failures |
 | Control alert rate | Alerts on adjudicated controls divided by all controls |
 | Alert precision | Alerts on failures divided by all explicit alerts. Undefined when no alerts were issued. |
+| Intervals (all three rates) | Paired cluster-bootstrap 95% intervals, clusters resampled with replacement, fixed mandatory seed, percentile bounds. Computed by `bench/intervals.py`; see below. |
 
-Any unmeasured row suppresses all three engine rates. Review is a separate
+Any unmeasured row suppresses all three engine rates. It also suppresses
+their intervals: an interval over an incomplete panel would fake precision
+the sample does not have. Review is a separate
 outcome. It cannot earn a detection or a clean determination. Precision
 depends on the selected prevalence. The scorer returns point estimates.
 Before generalizing to websites, publish paired uncertainty intervals
 resampled by independent site or template cluster, with cluster counts,
 sampling seed and exclusions. The current historical panel lacks that
 sampling design. Do not publish a universal ranking from it.
+
+### Interval machinery (developer half)
+
+```sh
+python3 bench/intervals.py manifest.json gold.json predictions.json \
+    --seed 20261222 [--replicates 10000]
+```
+
+Exit 1 on a missing cluster column, a single cluster, an unmeasured row or
+an absent seed — every refusal is a honesty guard, not an inconvenience:
+published intervals must state their cluster count, seed and replicate
+count, and none of those can be invented after the fact. The manifest's
+cluster column holds the independent site or template id; prediction rows
+carry no cluster (the engine does not know it).
 
 
 ## Traceability of the 37 historical misses

@@ -408,12 +408,14 @@ Content on Hover or Focus (1.4.13): finds tooltip/overlay candidates, hovers eac
 
 <sub>read-only · network</sub>
 
-Reflow at 320px (1.4.10), the check axe and Lighthouse do not automate: loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom. — Scope: 320px reflow only (1.4.10); for the full rendered pass use a11y_audit_dom. Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}. Run once per template, not per page: fixed-width layouts are a property of the template.
+Layout perturbation probes. mode="reflow" (default): 320px reflow (1.4.10), the check axe and Lighthouse do not automate — loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. mode="text-spacing": injects the WCAG 1.4.12 overrides (line-height 1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em) into the real layout and reports only breakage that APPEARS because of them: new clipping and new text-on-text overlap; pre-existing overlap is ignored. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom. — Scope: 320px reflow only (1.4.10); for the full rendered pass use a11y_audit_dom. Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}. mode=text-spacing returns {url, mode: text-spacing, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected. Run once per template, not per page: fixed-width layouts are a property of the template. mode=text-spacing measures the page twice (with and without the WCAG overrides); only the delta is a finding.
 
 
 **Arguments**
 
 - `url` *(required)*: Page URL to test at 320px (http/https or file://).
+
+- `mode` — one of ['reflow', 'text-spacing']: reflow (default): 320px horizontal scroll (1.4.10). text-spacing: WCAG 1.4.12 overrides injected into the real layout; only NEW clipping and NEW text overlap are reported (pre-existing ignored).
 
 - `lang` — one of ['es', 'en']: Output language (default en).
 

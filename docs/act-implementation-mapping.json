@@ -1,6 +1,6 @@
 {
  "name": "a11y-toolkit",
- "version": "5.81.0",
+ "version": "5.81.1",
  "report": "docs/act-implementation-report.json",
  "actRuleMapping": [
   {
