@@ -4695,7 +4695,130 @@ _JS_OVERFLOW = r'''() => {
 }'''
 
 
-def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto'):
+_JS_TEXTSPACING = r"""() => {
+  // BEFORE/AFTER state over the same DOM (a <style> injection changes layout,
+  // not structure, so document order indexes align across both passes).
+  const clipAll = [];
+  const blocks = [];
+  const all = document.querySelectorAll('body *');
+  for (let i = 0; i < all.length && clipAll.length < 900; i++) {
+    const el = all[i];
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) continue;
+    const cs = getComputedStyle(el);
+    const ov = cs.overflowX + '/' + cs.overflowY;
+    const clipped = (ov.indexOf('hidden') >= 0 || ov.indexOf('clip') >= 0
+      || ov.indexOf('auto') >= 0 || ov.indexOf('scroll') >= 0)
+      && (el.scrollWidth > el.clientWidth + 4 || el.scrollHeight > el.clientHeight + 4);
+    const tag = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')
+      + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
+    clipAll.push({ tag, clipped });
+    const direct = el.childNodes && Array.prototype.some.call(el.childNodes,
+      function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (direct && blocks.length < 600) {
+      blocks.push({ i: clipAll.length - 1, x: r.left, y: r.top, w: r.width, h: r.height });
+    }
+  }
+  const overlaps = [];
+  const touched = [];
+  for (let a = 0; a < blocks.length; a++) {
+    for (let b = a + 1; b < blocks.length; b++) {
+      const A = blocks[a], B = blocks[b];
+      const ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x);
+      const iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+      // touched: raw geometric contact, ANY magnitude. A pair flagged after
+      // the probe counts as new ONLY if the blocks did not touch at all
+      // before it: "flagged because a threshold got easier to pass" is not
+      // new overlap and saying so would lie.
+      if (ix > 0 && iy > 0) touched.push([A.i, B.i]);
+      if (ix > 4 && iy > 4 && ix * iy > 0.15 * Math.min(A.w * A.h, B.w * B.h))
+        overlaps.push([A.i, B.i]);
+    }
+  }
+  return { total: all.length, clipAll, blocks, overlaps, touched };
+}"""
+
+# The WCAG 1.4.12 probe: the community-standard override block (Understanding
+# values) — line-height 1.5x, letter-spacing .12x, word-spacing .16x,
+# paragraph spacing 2x.
+# byte-identical to the rendered pass probe (_JS_SPACING): one methodology.
+_TEXTSPACING_CSS = ('*{line-height:1.5!important;letter-spacing:0.12em!important;'
+                    'word-spacing:0.16em!important} p{margin-bottom:2em!important}')
+
+
+def audit_text_spacing(url, timeout=45, lang='en', auth_state=None, browser='auto'):
+    """1.4.12 perturbation probe: inject the WCAG text-spacing overrides into
+    the REAL layout and report only breakage that appears BECAUSE of them
+    (new clipping, new text-on-text overlap). The page is measured twice,
+    once without and once with the overrides; the delta is the finding.
+    Pre-existing clipping or overlap is ignored: the criterion does not ask
+    to fix unrelated layout."""
+    nav = _get_browser(preferred=browser)
+    browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
+    page, close_page = _pooled_page(nav, auth_state, viewport={'width': 1280, 'height': 800})
+    findings = []
+    try:
+        try:
+            _load_page(page, url, timeout * 1000)
+            page.wait_for_timeout(300)
+        except Exception as e:  # noqa: BLE001
+            return _load_error(e, lang, _LOAD_ERR.get(lang, _LOAD_ERR['en']))
+        before = page.evaluate(_JS_TEXTSPACING)
+        page.evaluate("css => { const s = document.createElement('style');"
+                      " s.id = 'a11y-text-spacing-probe'; s.textContent = css;"
+                      " document.head.appendChild(s); }", _TEXTSPACING_CSS)
+        page.wait_for_timeout(400)
+        after = page.evaluate(_JS_TEXTSPACING)
+    finally:
+        close_page()
+
+    # same finding shape as the rendered audit: count always, examples capped
+    def add(sev, key, examples, **fmt):
+        h = {'severity': sev,
+             'criterion': CRIT.get(lang, CRIT['es']).get('1.4.12', '1.4.12'),
+             'signal': key,
+             'issue': _t(lang, key, n=fmt.get('n')).format(**fmt),
+             'remediation': _t(lang, key + '_rem').format(**fmt)}
+        if examples:
+            h['examples'] = examples[:6]
+        if type(fmt.get('n')) is int and fmt['n'] > 0:
+            h['count'] = fmt['n']
+        findings.append(h)
+
+    new_clips = [c['tag'] for c, b in zip(after['clipAll'], before['clipAll'])
+                 if c['clipped'] and not b['clipped']]
+    if new_clips:
+        add('medium', 'text_spacing_clip', new_clips, n=len(new_clips))
+    touched_before = {tuple(p) for p in before['touched']}
+    new_overlaps = [after['clipAll'][a]['tag'] + ' x ' + after['clipAll'][b]['tag']
+                    for a, b in after['overlaps'] if (a, b) not in touched_before]
+    if new_overlaps:
+        add('medium', 'text_spacing_overlap', new_overlaps, n=len(new_overlaps),
+            det=', '.join(new_overlaps[:3]))
+
+    from .a11yaudit import compute_score
+    return {
+        'url': url,
+        'mode': 'text-spacing',
+        'engine': 'achander',
+        'engine_version': _ENGINE_VERSION,
+        'browser': browser_kind,
+        'score': compute_score(findings),
+        'summary': {s_: sum(1 for h in findings if h['severity'] == s_)
+                    for s_ in ('high', 'medium', 'low')},
+        'probe': {'line_height': 1.5, 'letter_spacing': '.12em',
+                  'word_spacing': '.16em', 'paragraph_spacing': '2em',
+                  'source': 'WCAG 2.2 Understanding 1.4.12'},
+        'measurements': {'blocks_scanned': len(after['blocks']),
+                         'elements_scanned': len(after['clipAll']),
+                         'elements_total': after['total']},
+        'coverage_truncated': after['total'] > len(after['clipAll']),
+        'findings': findings,
+        'limits': _t(lang, 'limits'),
+    }
+
+
+def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto', mode='reflow'):
     """Reflujo 320px — criterio 1.4.10 (AA), la comprobación que ni axe ni
     Lighthouse automatizan. Nota de método: el estándar define el reflujo como
     «320 CSS px, equivalente a 1280px al 400% de zoom», y el zoom real del
@@ -4703,6 +4826,9 @@ def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     un viewport de 320px, no emular zoom con CSS (validado empíricamente:
     el truco de zoom CSS marca en falso páginas sanas porque no re-lleva a cabo
     el layout)."""
+    if mode == 'text-spacing':
+        return audit_text_spacing(url, timeout=timeout, lang=lang,
+                                  auth_state=auth_state, browser=browser)
     nav = _get_browser(preferred=browser)
     browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     # auth_state aplica por fin aquí también (la revisión externa lo cazó:
@@ -6114,8 +6240,10 @@ def main(argv):
 
 
 def reflow_main(argv):
-    ap = argparse.ArgumentParser(description='Reflujo 320px (1.4.10)')
+    ap = argparse.ArgumentParser(description='Layout perturbation probes: reflow 320px (1.4.10) or the WCAG text-spacing overrides (1.4.12)')
     ap.add_argument('url')
+    ap.add_argument('--mode', default='reflow', choices=['reflow', 'text-spacing'],
+                    help='reflow (default): 320px horizontal scroll. text-spacing: inject the WCAG 1.4.12 overrides and report only NEW clipping and NEW text overlap')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
@@ -6125,7 +6253,7 @@ def reflow_main(argv):
     a = ap.parse_args(argv)
     try:
         res = audit_reflow(a.url, timeout=a.timeout, lang=a.lang, browser=a.browser,
-                           auth_state=a.auth_state)
+                           auth_state=a.auth_state, mode=a.mode)
     except BrowserLaunchBlocked as exc:
         print(json.dumps(exc.report(), ensure_ascii=False))
         return 1

@@ -15,6 +15,7 @@
   achander budget --budget budget.json --audit today.json # only NEW findings block
   achander fix --file page.html --lang es --title "T" -o fixed.html  # safe autofix
   achander reflow https://web                          # 320px reflow (1.4.10)
+  achander reflow https://web --mode text-spacing      # WCAG 1.4.12 overrides injected: only NEW clipping/overlap
   achander kbd https://web                             # keyboard traps? (2.1.2)
   achander scroll https://medium/section               # infinite-scroll audit
   achander forms https://web/contact                 # form errors (3.3.1/3.3.3)

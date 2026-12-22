@@ -1180,6 +1180,7 @@ _SIGNAL_CRIT = {
     'tabindex_pos': '2.4.3',
     'table_no_th': '1.3.1',
     'text_spacing_clip': '1.4.12',
+    'text_spacing_overlap': '1.4.12',
     'heading_descriptive': '2.4.6',
     'title_descriptive': '2.4.2',
     'title_generic': '2.4.2',

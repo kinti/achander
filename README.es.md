@@ -160,6 +160,7 @@ python -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_
 # A11Y_BROWSER_LAUNCH=0 bloquea nuevos arranques locales. Si macOS deniega el registro Mach, usa CI para las pruebas de navegador.
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
+achander reflow https://example.com --mode text-spacing > espaciado.json  # overrides de 1.4.12 inyectados: solo cuenta el recorte o solape NUEVOS
 # review_prompts lista los ciclos detectados que no son trampa confirmada (2.1.1: ¿está documentada la salida?)
 # Chromium coincidió en 11/11 ejemplos. WebKit local dejó 5 sin resolver, incluidas las 3 trampas.
 # Solo en un entorno de pruebas propio. Este comando envía datos de prueba.
@@ -685,7 +686,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_keyboard`](docs/tools.md#a11y_keyboard) | Interacciones | Trampas de teclado y destino de los enlaces de salto |
 | [`a11y_forms`](docs/tools.md#a11y_forms) | Interacciones | Prueba de errores de formulario |
 | [`a11y_hover`](docs/tools.md#a11y_hover) | Interacciones | Comprueba si los mensajes emergentes se pueden cerrar (1.4.13) |
-| [`a11y_reflow`](docs/tools.md#a11y_reflow) | Interacciones | Comprueba la redistribución a 320 píxeles CSS |
+| [`a11y_reflow`](docs/tools.md#a11y_reflow) | Interacciones | Sondas de perturbación de layout: reflujo 320px y overrides de 1.4.12 |
 | [`a11y_scroll`](docs/tools.md#a11y_scroll) | Interacciones | Auditoría de desplazamiento infinito (pasiva por defecto; con interactive=true pulsa solo el control que indiques) |
 | [`a11y_sr_transcript`](docs/tools.md#a11y_sr_transcript) | Interacciones | Transcripción del árbol de accesibilidad del navegador |
 | [`a11y_reduced_motion`](docs/tools.md#a11y_reduced_motion) | Interacciones | Comprueba la preferencia `prefers-reduced-motion` |

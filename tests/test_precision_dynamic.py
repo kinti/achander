@@ -160,6 +160,57 @@ assert.equal(ratioOf(fg,bgOf(child)),1);
             finally:
                 browser.close()
 
+    def test_text_spacing(self):
+        # 1.4.12 probe: the WCAG overrides (line-height 1.5, letter-spacing
+        # .12em, word-spacing .16em, paragraph spacing 2em) are injected and
+        # ONLY NEW breakage counts. Fixtures use monospace so the base
+        # metrics are deterministic on every channel.
+        try:
+            import playwright  # noqa: F401
+        except ImportError:
+            self.skipTest('Playwright unavailable')
+        from a11y_toolkit.a11ydom import audit_reflow
+        base = ('<!DOCTYPE html><html lang="en"><head><title>t</title></head>'
+                '<body><main><h1>Probe</h1>{}</main></body></html>')
+        # control: fluid layout survives the overrides without new breakage
+        control = base.format('<p>Regular flowing text that reflows freely '
+                              'inside a simple fluid container.</p>')
+        # clip: monospace 30 chars = 216px inside a 220px hidden-overflow box;
+        # +0.12em per glyph pushes it past the box ONLY after injection
+        clip = base.format('<div class="box" style="width:220px;height:40px;'
+                           'overflow:hidden"><span style="font:12px monospace;'
+                           'white-space:nowrap">abcdefghijklmnopqrstuvwxyz0123</span></div>')
+        # overlap: two nowrap monospace spans, the first ends at 180px base
+        # (24 x 7.2px) and #b starts at 180px; letter-spacing widens #a into
+        # #b ONLY after injection
+        overlap = base.format(
+            '<span id="a" style="position:absolute;top:0;left:0;font:12px monospace;'
+            'white-space:nowrap">abcdefghijklmnopqrstuvwx</span>'
+            '<span id="b" style="position:absolute;top:0;left:180px;font:12px monospace;'
+            'white-space:nowrap">0123456789AB</span>')
+        # pre-existing: #a is longer, blocks overlap at base too; the diff
+        # methodology must stay silent about OLD breakage
+        pre = base.format(
+            '<span id="a" style="position:absolute;top:0;left:0;font:12px monospace;'
+            'white-space:nowrap">abcdefghijklmnopqrstuvwxyz</span>'
+            '<span id="b" style="position:absolute;top:0;left:180px;font:12px monospace;'
+            'white-space:nowrap">0123456789AB</span>')
+        import os
+        for html, expect_clip, expect_overlap in (
+                (control, 0, 0), (clip, 1, 0),
+                (overlap, 0, 1), (pre, 0, 0)):
+            from urllib.parse import quote
+            url = 'data:text/html;charset=utf-8,' + quote(html)
+            r = audit_reflow(url, mode='text-spacing', timeout=20)
+            self.assertNotIn('error', r, r)
+            self.assertEqual(r['mode'], 'text-spacing')
+            sigs = {f['signal']: f['count'] for f in r.get('findings', [])}
+            self.assertEqual(sigs.get('text_spacing_clip', 0), expect_clip,
+                             (expect_clip, sigs))
+            self.assertEqual(sigs.get('text_spacing_overlap', 0), expect_overlap,
+                             (expect_overlap, sigs))
+            self.assertGreaterEqual(r.get('measurements', {}).get('blocks_scanned', 0), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

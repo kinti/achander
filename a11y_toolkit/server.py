@@ -298,9 +298,10 @@ TOOLS = [
     },
     {
         'name': 'a11y_reflow',
-        'description': 'Reflow at 320px (1.4.10), the check axe and Lighthouse do not automate: loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom.',
+        'description': 'Layout perturbation probes. mode="reflow" (default): 320px reflow (1.4.10), the check axe and Lighthouse do not automate — loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. mode="text-spacing": injects the WCAG 1.4.12 overrides (line-height 1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em) into the real layout and reports only breakage that APPEARS because of them: new clipping and new text-on-text overlap; pre-existing overlap is ignored. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
+            'mode': {'type': 'string', 'enum': ['reflow', 'text-spacing'], 'description': 'reflow (default): 320px horizontal scroll (1.4.10). text-spacing: WCAG 1.4.12 overrides injected into the real layout; only NEW clipping and NEW text overlap are reported (pre-existing ignored)'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
             'timeout': {'type': 'number'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to test behind login'},
@@ -832,7 +833,7 @@ for _t in TOOLS:
 _ANN = {
     'a11y_audit_url':        ('Express WCAG audit', True, True),
     'a11y_audit_dom':        ('Rendered WCAG audit', True, True),
-    'a11y_reflow':           ('320px reflow check', True, True),
+    'a11y_reflow':           ('Layout perturbation probes (reflow / text-spacing)', True, True),
     'a11y_keyboard':         ('Keyboard-trap + skip-link landing detector', True, True),
     'a11y_html_validate':    ('W3C Nu validation', True, True),
     'a11y_forms':            ('Form error testing', True, True),
@@ -887,7 +888,7 @@ _RETURNS = {
     'a11y_aria_live_snippet': 'Returns the injectable JavaScript as text (bookmarklet or page.evaluate).',
     'a11y_badge': 'Returns the honest SVG badge as text content (the agent writes the file).',
     'a11y_autofix': 'Returns JSON: {fixed_html, applied [{fix, …}], not_applied [{issue, remediation}]} as text content (the agent writes the file).',
-    'a11y_reflow': 'Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}.',
+    'a11y_reflow': 'Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}. mode=text-spacing returns {url, mode: text-spacing, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected.',
     'a11y_keyboard': 'Returns JSON: {tab_stops, trap_detected, escape_releases, findings}.',
     'a11y_scroll': 'Returns JSON: {mode, url, score, findings [{criterion, severity, signal, issue, remediation}], summary} — same shape as the audits.',
     'a11y_forms': 'Returns JSON with findings, measurement_status, measurement_gaps and form_evidence (counts and up to 20 field samples).',
@@ -909,7 +910,7 @@ _USAGE = {
     'a11y_oracle': 'A result is passed or failed only for an answer that cites a question_id of the report and brings its own observation; an answer carrying an expected key is rejected, and an unanswered question stays cantTell. Say agent in answered_by when an agent with vision looked at the content: the W3C has not said whether it accepts such answers.',
     'a11y_ledger': 'record after every audit run; gaps before planning the next pass. The ledger file accumulates across runs — give each project its own ledger_path.',
     'a11y_keyboard': 'Run on pages with modals, dialogs or embedded apps; a plain content page has nothing to trap.',
-    'a11y_reflow': 'Run once per template, not per page: fixed-width layouts are a property of the template.',
+    'a11y_reflow': 'Run once per template, not per page: fixed-width layouts are a property of the template. mode=text-spacing measures the page twice (with and without the WCAG overrides); only the delta is a finding.',
     'a11y_journey_verdict': 'Run only after a real blindfold attempt (the blindfold-task prompt): the verdict prices the walk, it does not replace it.',
     'a11y_wcag3_preview': 'Run after any audit when the team asks "what about WCAG 3?"; re-baseline on each W3C draft publication (roughly March/September).',
     'a11y_scope': 'Run after the audits, before any conformance claim: confirm the machine proposals via answers — only human-confirmed exclusions become not-applicable, and each exclusion carries its reason.',
@@ -1125,7 +1126,8 @@ def invoke(name, args):
             return _content(audit_reflow(args['url'], timeout=args.get('timeout', 45),
                                        lang=args.get('lang', 'en'),
                                        auth_state=args.get('auth_state'),
-                                       browser=args.get('browser', 'auto')))
+                                       browser=args.get('browser', 'auto'),
+                                       mode=args.get('mode', 'reflow')))
         except BrowserLaunchBlocked as exc:
             return _content(exc.report())
         except ImportError:

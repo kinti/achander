@@ -2,6 +2,33 @@
 
 ## main — pendiente
 
+- Cluster-bootstrap intervals for the bench rates (`bench/intervals.py`):
+  the three published rates (alert recall, control alert rate, alert
+  precision) can now travel with paired 95% intervals resampled by
+  independent site or template cluster, with a mandatory seed for
+  reproducibility. It refuses to run without a cluster column, with a single
+  cluster, with unmeasured rows or without a seed: every refusal is an
+  honesty guard, because none of those inputs can be invented after the
+  fact. Prediction rows carry no cluster (the engine does not know it; the
+  panel does). This implements what docs/VALIDATION.md already demanded
+  before generalizing any comparison to websites; the historical panel still
+  lacks the sampling design, so no interval is published from it yet.
+- Perturbation probe family, second member: `a11y_reflow` gains
+  `mode="text-spacing"`. It injects the WCAG 1.4.12 overrides (line-height
+  1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em —
+  byte-identical to the probe the rendered audit already uses) into the real
+  layout, measures the page twice, and reports only the delta: new clipping
+  (`text_spacing_clip`, existing signal, medium) and newly intersecting
+  text blocks (`text_spacing_overlap`, new signal, medium). A pair counts as
+  new only when the blocks did not touch at all before the probe: a
+  threshold that gets easier to pass is not new overlap, and the message
+  says only what is demonstrated. Pre-existing clipping and overlap are
+  never reported. It does not judge whether text spacing is visually
+  pleasant; it measures survival of the standard overrides. The rendered
+  pass already covered new clipping inside `a11y_audit_dom`; the standalone
+  mode adds overlap detection and an express path without the full audit.
+  MCP schema, CLI (`achander reflow --mode text-spacing`) and the three
+  READMEs document it.
 - F67–F72. Static checks use fallback roles for controls, parse tabindex
   on click targets and distinguish active live regions from disabled ones.
   Lookup honors ARIA names on frames and images inside buttons. HSL half

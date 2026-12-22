@@ -164,6 +164,7 @@ python -c "from a11y_toolkit.a11ydom import check_browser_launch; check_browser_
 # A11Y_BROWSER_LAUNCH=0 blocks new local launches. Run browser checks in CI if macOS denies Mach registration.
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
 achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
+achander reflow https://example.com --mode text-spacing > spacing.json  # 1.4.12 overrides injected: only NEW clipping/overlap counts
 # review_prompts lists detected cycles that are not confirmed traps (2.1.1: is the exit documented?)
 # Chromium matched 11/11 examples. Local WebKit left 5 unresolved, including all 3 traps.
 # Only on your own staging fixture. This command submits test data.
@@ -665,7 +666,7 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 | [`a11y_keyboard`](docs/tools.md#a11y_keyboard) | Interactions | Keyboard-trap + skip-link landing detector |
 | [`a11y_forms`](docs/tools.md#a11y_forms) | Interactions | Form error testing |
 | [`a11y_hover`](docs/tools.md#a11y_hover) | Interactions | Hover dismissibility (1.4.13) |
-| [`a11y_reflow`](docs/tools.md#a11y_reflow) | Interactions | 320px reflow check |
+| [`a11y_reflow`](docs/tools.md#a11y_reflow) | Interactions | Layout perturbation probes (reflow / text-spacing) |
 | [`a11y_scroll`](docs/tools.md#a11y_scroll) | Interactions | Infinite-scroll audit (passive by default; interactive=true clicks the exact control you name) |
 | [`a11y_sr_transcript`](docs/tools.md#a11y_sr_transcript) | Interactions | Screen reader transcript |
 | [`a11y_reduced_motion`](docs/tools.md#a11y_reduced_motion) | Interactions | prefers-reduced-motion honored? |
