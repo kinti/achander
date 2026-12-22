@@ -18,11 +18,20 @@ snapshots and scroll walks start a browser.
 
 ## Claude Code
 
+As a plugin, straight from this repo:
+
+```text
+/plugin marketplace add kinti/achander
+/plugin install a11y-toolkit@achander
+```
+
+Or as a plain MCP server:
+
 ```bash
 claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 ```
 
-## Claude Desktop / Cursor / Windsurf / Cline / Continue / ZCode / any JSON-config client
+## Claude Desktop / Cursor / Windsurf / Cline / ZCode / any JSON-config client
 
 ```json
 {
@@ -65,21 +74,40 @@ command = "uvx"
 args = ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
 ```
 
+## Gemini CLI
+
+The repo ships `gemini-extension.json` ([extension
+reference](https://google-gemini.github.io/gemini-cli/docs/extensions/reference)):
+
+```sh
+gemini extensions install https://github.com/kinti/achander
+```
+
+The extension registers the same stdio server (`uvx --from a11y-toolkit
+a11y-toolkit-mcp`); install [uv](https://docs.astral.sh/uv/) or run
+`pip install a11y-toolkit` first so the command resolves.
+
 ## OpenCode
 
 `opencode.json` ([config docs](https://opencode.ai/docs/config/)):
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "achander": {
-      "type": "local",
-      "command": ["uvx", "--from", "a11y-toolkit", "a11y-toolkit-mcp"],
-      "enabled": true
+    "servers": {
+      "achander": {
+        "type": "local",
+        "command": ["uvx", "--from", "a11y-toolkit", "a11y-toolkit-mcp"]
+      }
     }
   }
 }
 ```
+
+Or the one-liner: `opencode mcp add achander -- uvx --from a11y-toolkit
+a11y-toolkit-mcp` (add `--global` for user-wide). Disabled servers use
+`"disabled": true`; there is no `enabled` field.
 
 ## Kimi Code CLI (Moonshot)
 
@@ -99,19 +127,37 @@ uses the standard `mcpServers` JSON shape:
 
 ## Zed
 
-`settings.json` → `context.servers`:
+`settings.json` → top-level `context_servers`
+([MCP docs](https://zed.dev/docs/ai/mcp); add via Settings → AI → MCP
+Servers → Add Local Server if you prefer the UI):
 
 ```json
 {
-  "context": {
-    "servers": {
-      "achander": {
-        "command": "uvx",
-        "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
-      }
+  "context_servers": {
+    "achander": {
+      "command": "uvx",
+      "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"],
+      "env": {}
     }
   }
 }
+```
+
+## Continue
+
+`config.yaml` ([MCP deep
+dive](https://docs.continue.dev/customize/deep-dives/mcp); `config.json` is
+deprecated):
+
+```yaml
+mcpServers:
+  - name: Achander
+    type: stdio
+    command: uvx
+    args:
+      - --from
+      - a11y-toolkit
+      - a11y-toolkit-mcp
 ```
 
 ## DeepSeek
@@ -122,6 +168,11 @@ custom OpenAI-compatible endpoints — and add Achander there with the
 configs above.
 
 ## Verifying the install
+
+`achander doctor` prints what this machine can run right now (interpreter,
+engine, locale packs, optional extras, launchers, Chromium for the rendered
+lane): no network, no browser launch. Exit 0 ready, 1 degraded, 2 critical
+pieces missing.
 
 Any client, one question to the agent:
 

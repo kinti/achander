@@ -76,8 +76,10 @@ def use_overlay(path):
 
 
 def pair(namespace):
-    """Namespace catalog in the `{'es': ..., 'en': ...}` shape the engine uses."""
-    return {lang: pack(lang).get(namespace, {}) for lang in ('es', 'en')}
+    """Namespace catalog in the `{'es': ..., 'en': ..., 'pt-BR': ...}` shape
+    the engine uses — one entry per available locale pack (data, not code:
+    dropping a new <lang>.json file in locales/ is all it takes)."""
+    return {lang: pack(lang).get(namespace, {}) for lang in available()}
 
 
 # ── reglas plurales CLDR SIN eval ───────────────────────────────────────────

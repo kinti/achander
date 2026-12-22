@@ -11,7 +11,7 @@
 Audita sitios web, HTML, documentos y flujos interactivos desde tu terminal,
 tu agente de programación o tu pipeline de CI.
 
-Python 3.9+ · MIT · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
+Python 3.9+ · MIT · Cero dependencias en el núcleo · Cero telemetría · Resultados en español, inglés y portugués de Brasil
 
 [Inicio rápido](#-inicio-rápido) · [Configurar MCP](docs/clients.md) · [Elige una comprobación](#-elige-la-comprobación-adecuada) · [Validación](#-cobertura-y-validación) · [Documentación](docs/) · [English](README.md) · [Galego](README.gl.md)
 
@@ -61,7 +61,7 @@ Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode y Zed.
 
 | Función | Qué puedes comprobar |
 |---|---|
-| **Cobertura WCAG 2.2** | Señales automatizadas en 50 de 55 criterios A/AA (91%), cada una con su corrección en español e inglés. |
+| **Cobertura WCAG 2.2** | Señales automatizadas en 50 de 55 criterios A/AA (91%), cada una con su corrección en español, inglés y portugués de Brasil. |
 | **El teclado como comprobación de primera** | Orden de foco, trampas, transcripciones de lector de pantalla y veredictos de tareas a ciegas: no solo escaneo estático de HTML. |
 | **Evidencia verificable** | Diffs de snapshot entre despliegues, reverificación de hallazgos y registros sellados del oráculo: cada afirmación que muestres se puede reproducir. |
 | **Prevención de regresiones** | Presupuestos estructurales, matrices de motores y un guard de escritura frenan los hallazgos nuevos antes de la release. |
@@ -96,7 +96,10 @@ achander audit --url https://example.com
 Si Python devuelve un error de verificación del certificado TLS, revisa la
 cadena de certificados del sitio y el almacén que usa ese intérprete. Con
 `uvx`, elige un Python instalado que confíe en la cadena de certificados del
-sitio. Sustituye la ruta de ejemplo por la del ejecutable de Python.
+sitio. Sustituye la ruta de ejemplo por la del ejecutable de Python. Instalar
+`certifi` en el mismo entorno también funciona: ante un fallo de verificación
+TLS el motor reintenta una vez con su almacén de certificados (ayuda opcional,
+nunca una dependencia).
 
 ```sh
 uvx --python /ruta/a/python3 --from a11y-toolkit achander audit --url https://example.com --lang es
@@ -115,12 +118,14 @@ Si ya usas a11y-toolkit, tus instalaciones, configuraciones MCP y scripts con
 `a11ytoolkit` siguen funcionando. El comando `achander` se incluye al actualizar.
 [Migración y compatibilidad](docs/migration-achander.md)
 
-Cada hallazgo incluye el criterio WCAG, la gravedad y cómo corregirlo.
-Consulta `not_measured` para ver qué criterios quedan pendientes en esta
-auditoría. Ejecuta `achander route --url https://example.com` para ver
-qué comprobaciones conviene hacer después. La CLI escribe en UTF-8 en todas
-las plataformas, así que un informe enviado a un archivo o a otro comando
-(`> informe.json`) sigue siendo válido en Windows.
+Cada hallazgo incluye el criterio WCAG, la gravedad, cómo corregirlo y un
+`fix_prompt` listo para pegar en tu agente de programación. Consulta
+`not_measured` para ver qué criterios quedan pendientes en esta auditoría.
+Ejecuta `achander route --url https://example.com` para ver qué
+comprobaciones conviene hacer después, y `achander doctor` para ver qué
+puede ejecutar esta máquina ahora mismo (sin red y sin lanzar navegador).
+La CLI escribe en UTF-8 en todas las plataformas, así que un informe enviado
+a un archivo o a otro comando (`> informe.json`) sigue siendo válido en Windows.
 
 ### Conecta tu agente de programación
 
@@ -136,7 +141,14 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 
 Para usar el lanzador de npm, ejecuta
 `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`. Incluye el motor y
-utiliza un intérprete local de Python 3.9+. [Opciones de instalación](llms-install.md)
+utiliza un intérprete local de Python 3.9+. Para Gemini CLI, instala el
+repo como extensión: `gemini extensions install
+https://github.com/kinti/achander` (incluye `gemini-extension.json`). Para
+Claude Code, instala el plugin directo desde este repo:
+`/plugin marketplace add kinti/achander` y luego
+`/plugin install a11y-toolkit@achander` (incluye
+`.claude-plugin/marketplace.json`).
+[Opciones de instalación](llms-install.md)
 
 La publicación en npm usa OIDC de GitHub. La ficha oficial de MCP se
 registra cuando PyPI y npm sirven esa versión. [Publicación de versiones](docs/ARCHITECTURE.md#release-workflow)
@@ -407,6 +419,21 @@ región), una región oculta, inerte o en `aria-live="off"` nunca lo satisface,
 una región aún `aria-busy` queda sin concluir y `document.ariaNotify()` queda
 grabado como anuncio de documento. [Ejemplos de CI y
 teclado](docs/cookbook.md)
+
+### Audita el HTML en staging antes del commit (pre-commit)
+
+El motor trae un hook de [pre-commit](https://pre-commit.com). Se añade una
+vez y cada archivo HTML en staging se audita antes de entrar en Git; el hook
+bloquea cuando hay hallazgos que alcanzan el umbral de severidad (medium por
+defecto, se cambia con `args: [--fail-severity, high]`).
+
+```yaml
+repos:
+  - repo: https://github.com/kinti/achander
+    rev: v5.81.2
+    hooks:
+      - id: achander-audit
+```
 
 En VS Code, **a11y: Audit what changed** muestra los hallazgos por archivo en
 el panel Problemas e indica si la comprobación pasó. [Extensión de VS Code](vscode/README.md)

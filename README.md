@@ -11,7 +11,7 @@
 Audit websites, HTML, documents and interactive workflows from your
 terminal, coding agent or CI pipeline.
 
-Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English and Spanish output
+Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English, Spanish and Brazilian Portuguese output
 
 [Quickstart](#-quickstart) · [MCP setup](docs/clients.md) · [Choose a check](#-choose-the-right-check) · [Validation](#-coverage-and-validation) · [Documentation](docs/) · [Español](README.es.md) · [Galego](README.gl.md)
 
@@ -59,7 +59,7 @@ GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 
 | Capability | What you can check |
 |---|---|
-| **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English and Spanish. |
+| **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English, Spanish and Brazilian Portuguese. |
 | **Keyboard as a first-class check** | Focus order, traps, screen-reader transcripts and blindfolded task verdicts — not just static HTML scanning. |
 | **Verifiable evidence** | Snapshot diffs across deploys, finding re-verification and sealed oracle records: every claim you show can be reproduced. |
 | **Regression prevention** | Structural budgets, engine matrices and a write-time guard stop new findings before release. |
@@ -96,7 +96,10 @@ achander audit --url https://example.com
 If Python reports a TLS certificate verification error, check the site's
 certificate chain and the trust store used by that interpreter. With `uvx`,
 choose an installed Python configured to trust the site's certificate chain.
-Replace the example path with the path to your Python executable.
+Replace the example path with the path to your Python executable. Installing
+`certifi` into the same environment also works: on a TLS verification
+failure the engine retries once with its CA bundle (optional aid, never a
+dependency).
 
 ```sh
 uvx --python /path/to/python3 --from a11y-toolkit achander audit --url https://example.com
@@ -118,9 +121,12 @@ Already using a11y-toolkit? Your installations, MCP configurations and
 </details>
 
 
-Each finding includes a WCAG criterion, severity and remediation. Check
-`not_measured` for the criteria that this audit did not measure. Run
-`achander route --url https://example.com` to see what to check next.
+Each finding includes a WCAG criterion, severity and remediation, plus a
+ready-to-paste `fix_prompt` for your coding agent. Check `not_measured` for
+the criteria that this audit did not measure. Run
+`achander route --url https://example.com` to see what to check next, and
+`achander doctor` to see what this machine can run right now (no network, no
+browser launch).
 The CLI writes UTF-8 on every platform, so a report sent to a file or a pipe
 (`> report.json`) is a valid file on Windows too.
 
@@ -137,7 +143,13 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 ```
 
 For the npm launcher, use `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`.
-It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md)
+It bundles the engine and uses a local Python 3.9+ interpreter. For Gemini
+CLI, install the repo as an extension: `gemini extensions install
+https://github.com/kinti/achander` (ships `gemini-extension.json`). For
+Claude Code, install the plugin straight from this repo:
+`/plugin marketplace add kinti/achander` then
+`/plugin install a11y-toolkit@achander` (ships `.claude-plugin/marketplace.json`).
+[Install options](llms-install.md)
 
 npm releases use GitHub OIDC. The official MCP registry entry is published
 once PyPI and npm serve the version. [Release workflow](docs/ARCHITECTURE.md#release-workflow)
@@ -400,6 +412,21 @@ hidden, inert or `aria-live="off"` region can never satisfy it, a region still
 `aria-busy` stays inconclusive, and `document.ariaNotify()` is recorded as a
 document announcement. [CI and
 keyboard recipes](docs/cookbook.md)
+
+### Audit staged HTML before commit (pre-commit)
+
+The engine ships a [pre-commit](https://pre-commit.com) hook. Add it once and
+every staged HTML file is audited before it enters Git; the hook blocks when
+findings meet the severity gate (medium by default, override with
+`args: [--fail-severity, high]`).
+
+```yaml
+repos:
+  - repo: https://github.com/kinti/achander
+    rev: v5.81.2
+    hooks:
+      - id: achander-audit
+```
 
 In VS Code, **a11y: Audit what changed** shows findings by file in the Problems
 panel and reports whether the audit gate passed. [VS Code extension](vscode/README.md)

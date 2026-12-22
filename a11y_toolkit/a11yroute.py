@@ -363,7 +363,7 @@ def main(argv):
     ap.add_argument('--goal', default='', help='the task in plain language')
     ap.add_argument('--url', help='diagnosis mode: read the page, order the exams')
     ap.add_argument('--file', help='diagnosis mode: local HTML file')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     a = ap.parse_args(argv)
     html = None
     if a.file:

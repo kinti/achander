@@ -36,7 +36,8 @@ _hallazgo = {k for k in es
               'rendered_reason', 'overlay_widgets_note', 'statement_note',
               'err_unparseable', 'err_too_big', 'err_incomplete_html', 'err_not_html',
               'err_redirect_blocked', 'err_tls_certificate', 'err_invalid_links',
-              'waf_blocked_note')}   # diagnostic, not a finding
+              'waf_blocked_note',   # diagnostic, not a finding
+              'fix_prompt', 'fix_prompt_element')}   # derived templates (issue+rem+path), not findings
 sin_rem = sorted(k for k in _hallazgo if f'{k}_rem' not in es)
 assert not sin_rem, f"findings sin _rem (KeyError al emitir): {sin_rem}"
 assert set(CRIT['es']) == set(CRIT['en']), 'CRIT desparejo es/en'

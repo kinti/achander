@@ -127,7 +127,7 @@ def main(argv):
                     help='verify this patch-set against the HTML instead')
     ap.add_argument('--fixed', dest='fixed_out',
                     help='write the fixed html here (build)')
-    ap.add_argument('--lang', default='en', choices=['es', 'en'])
+    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'])
     a = ap.parse_args(argv)
     path = a.html_file or a.html_opt
     if not path:

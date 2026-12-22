@@ -11,7 +11,7 @@
 Audita sitios web, HTML, documentos e fluxos interactivos desde o teu
 terminal, o teu axente de programación ou o teu pipeline de CI.
 
-Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en español e inglés
+Python 3.9+ · MIT · Cero dependencias no núcleo · Cero telemetría · Resultados en español, inglés e portugués do Brasil
 
 [Comezo rápido](#-comezo-rápido) · [Configurar MCP](docs/clients.md) · [Elixe unha comprobación](#-elixe-a-comprobación-adecuada) · [Validación](#-cobertura-e-validación) · [Documentación](docs/) · [English](README.md) · [Español](README.es.md)
 
@@ -61,7 +61,7 @@ Cursor, Codex CLI, GitHub Copilot, Windsurf, Cline, OpenCode e Zed.
 
 | Función | Que podes comprobar |
 |---|---|
-| **Cobertura WCAG 2.2** | Sinais automatizados en 50 de 55 criterios A/AA (91 %), cada un coa súa corrección en español e inglés. |
+| **Cobertura WCAG 2.2** | Sinais automatizados en 50 de 55 criterios A/AA (91 %), cada un coa súa corrección en español, inglés e portugués do Brasil. |
 | **O teclado como comprobación de primeira** | Orde de foco, trampas, transcricións de lector de pantalla e veredictos de tarefas ás cegas: non só escaneo estático de HTML. |
 | **Evidencia verificable** | Diffs de snapshot entre despregamentos, reverificación de achados e rexistros selados do oráculo: cada afirmación que amoses pódese reproducir. |
 | **Prevención de regresións** | Orzamentos estruturais, matrices de motores e un guard de escritura frean os achados novos antes da release. |
@@ -86,7 +86,7 @@ cada nota deste motor dillo xunto ao número.
 Instala a CLI con `uv tool install a11y-toolkit` ou executa
 `python -m pip install a11y-toolkit` no entorno Python do teu proxecto.
 Despois, audita unha páxina pública ou engade `--file page.html` para
-auditar un ficheiro HTML local. Os informes están dispoñibles en español e inglés.
+auditar un ficheiro HTML local. Os informes están dispoñibles en español, inglés e portugués do Brasil.
 
 ```sh
 achander audit --url https://example.com
@@ -96,12 +96,14 @@ Na 5.80.1, busca no informe un encabezado principal tardío (`h1_not_first`), co
 
 Na versión en desenvolvemento, as preguntas sobre datos repetidos agrupan os campos por formulario, incluídos os externos. Consulta `redundant_questions_truncated` para saber cantas preguntas superan as cinco amosadas. A análise no navegador distingue as animacións CSS en pausa das activas.
 
-Cada achado inclúe o criterio WCAG, a gravidade e como corrixilo. Consulta
+Cada achado inclúe o criterio WCAG, a gravidade, como corrixilo e un
+`fix_prompt` listo para pegar no teu axente de programación. Consulta
 `not_measured` para ver que criterios quedan pendentes nesta auditoría.
 Executa `achander route --url https://example.com` para ver que
-comprobacións convén facer despois. A CLI escribe en UTF-8 en todas as
-plataformas, así que un informe enviado a un ficheiro ou a outro comando é
-un ficheiro válido tamén en Windows.
+comprobacións convén facer despois, e `achander doctor` para ver que pode
+executar esta máquina agora mesmo (sen rede e sen lanzar navegador).
+A CLI escribe en UTF-8 en todas as plataformas, así que un informe enviado
+a un ficheiro ou a outro comando é un ficheiro válido tamén en Windows.
 
 Se xa usas a11y-toolkit, as túas instalacións, configuracións MCP e
 scripts con `a11ytoolkit` seguen funcionando. O comando `achander`
@@ -122,7 +124,14 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 
 Para usar o lanzador de npm, executa
 `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`. Inclúe o motor e
-utiliza un intérprete local de Python 3.9+. [Opcións de instalación](llms-install.md)
+utiliza un intérprete local de Python 3.9+. Para Gemini CLI, instala o
+repo como extensión: `gemini extensions install
+https://github.com/kinti/achander` (inclúe `gemini-extension.json`). Para
+Claude Code, instala o plugin directo desde este repo:
+`/plugin marketplace add kinti/achander` e despois
+`/plugin install a11y-toolkit@achander` (inclúe
+`.claude-plugin/marketplace.json`).
+[Opcións de instalación](llms-install.md)
 
 
 ### Activa as comprobacións con navegador
@@ -261,6 +270,21 @@ resultado co orzamento gardado. O guard de escritura valida cada gardado
 contra o HEAD de Git: os achados novos de gravidade alta ou media refusan
 o gardado coa corrección alí mesmo, e unha comprobación de nomes
 incompleta detén o gardado. [Contratos de auditoría](docs/AUDIT-2026-12.md)
+
+### Audita o HTML en staging antes do commit (pre-commit)
+
+O motor trae un hook de [pre-commit](https://pre-commit.com). Engádese unha
+vez e cada ficheiro HTML en staging audítase antes de entrar en Git; o hook
+bloquea cando hai achados que acadan o umbral de gravidade (medium por
+defecto, cámbiase con `args: [--fail-severity, high]`).
+
+```yaml
+repos:
+  - repo: https://github.com/kinti/achander
+    rev: v5.81.2
+    hooks:
+      - id: achander-audit
+```
 
 `a11y_badge` mostra a data, a puntuación e o alcance do cribado:
 

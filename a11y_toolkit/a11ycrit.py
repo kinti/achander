@@ -1262,7 +1262,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('code', nargs='?')
     ap.add_argument('--signal', help='engine signal id (e.g. kbd_trap) instead of a criterion code')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--level', choices=['A', 'AA', 'AAA'],
                     help='--list: filter by conformance level')

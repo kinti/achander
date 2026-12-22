@@ -78,6 +78,7 @@ from . import a11ypatches
 from . import a11ygate
 from . import a11yengines
 from . import a11ytrace
+from . import a11ydoctor
 from . import a11ypatterns
 from . import a11ywiz
 
@@ -130,6 +131,7 @@ SUBCOMMANDS = {
     'annotate': (a11yannotate, None),
     'locate': (a11ylocate, None),
     'patches': (a11ypatches, None),
+    'doctor': (a11ydoctor, 'doctor_main'),
     'guard': (a11ygate, None),
     'guard-hook': (a11ygate, 'hook_main'),   # the command `init` installs
     'engines': (a11yengines, None),

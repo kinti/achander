@@ -92,7 +92,7 @@ def main(argv):
     ap.add_argument('--score', type=float, required=True)
     ap.add_argument('--date', default=None)
     ap.add_argument('--scope', default=None)
-    ap.add_argument('--lang', default='en', choices=['es', 'en'])
+    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'])
     ap.add_argument('--out', default=None)
     a = ap.parse_args(argv)
     svg = badge(a.score, date=a.date, scope=a.scope, lang=a.lang)

@@ -223,7 +223,7 @@ def main(argv):
     ap.add_argument('--url', required=True, help='URL to audit and disprove')
     ap.add_argument('--file', help='existing report JSON (optional; if absent, audits first)')
     ap.add_argument('--auth-state', help='local Playwright session for the original capture')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=30)
     ap.add_argument('-o', '--out', help='save result JSON here')
     a = ap.parse_args(argv)

@@ -452,7 +452,7 @@ def pdf_screen(path_or_bytes, lang='en'):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('pdf', help='local PDF file')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     a = ap.parse_args(argv)
     result = pdf_screen(a.pdf, lang=a.lang)
     print(json.dumps(result, ensure_ascii=False, indent=1))

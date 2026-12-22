@@ -397,7 +397,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('log', help='JSON friction log: {task, steps, outcome, url?, lang?}')
     ap.add_argument('-o', '--out', help='escribe el veredicto en fichero')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     a = ap.parse_args(argv)
     try:
         with open(a.log, encoding='utf-8') as f:

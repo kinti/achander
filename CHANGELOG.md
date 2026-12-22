@@ -2,6 +2,92 @@
 
 ## main — pendiente
 
+- Claude Code plugin installable straight from the repository: a
+  `.claude-plugin/marketplace.json` plus a `.claude-plugin/plugin.json`
+  (manifest with the inline stdio `mcpServers` declaration) make
+  `/plugin marketplace add kinti/achander` and
+  `/plugin install a11y-toolkit@achander` work with no directory signup.
+  The frozen identifier `a11y-toolkit` stays the plugin slug with
+  `displayName: Achander`; both manifests travel versioned (the versioner
+  now also bumps `.claude-plugin/plugin.json` and `gemini-extension.json`).
+  What it does NOT do: it does not replace the Agent Plugins v1.0.0 root
+  `plugin.json` (other ecosystems read that one), and it does not publish
+  anything to Anthropic's paid directory.
+- `achander doctor`: environment readiness in one command. Pure checks, no
+  network and no browser launch: interpreter and engine version, locale
+  packs (the promised es pack is checked), optional extras (Pillow for
+  pixel contrast, certifi for the TLS fallback), the launchers (uv, node,
+  git) and whether a Chromium build exists for the rendered lane. Exit 0
+  ready, 1 degraded, 2 critical pieces missing, each non-ok row carrying
+  its remedy. Pattern source: machine-readiness doctors common in CLI
+  tooling. What it does NOT do: it audits nothing, it launches nothing, and
+  a READY verdict says nothing about any website.
+- Ready-to-paste `fix_prompt` on every finding: a derived field composed
+  from the localized issue and remediation (plus the first element path
+  when the finding carries paths), so a developer can hand any coding agent
+  the exact instruction without re-reading the report. New catalog keys
+  `fix_prompt` and `fix_prompt_element` in the es/en/pt-BR packs; findings
+  from every emission path (including the site-level navigation and help
+  consistency checks) carry it. What it does NOT do: it is not a new
+  signal, it is never counted or scored, and it does not replace the
+  remediation text.
+- Gemini CLI extension: the repo root ships `gemini-extension.json`
+  (manifest version follows the release), so
+  `gemini extensions install https://github.com/kinti/achander` registers
+  the same stdio server inside Gemini CLI. The client setup guide was
+  refreshed against current vendor docs: OpenCode's v2 `mcp.servers` shape
+  plus the `opencode mcp add` one-liner (the old nested shape and the
+  nonexistent `enabled` field are gone), Zed's top-level `context_servers`
+  (the nested `context.servers` shape no longer matches the docs), and a
+  dedicated Continue section with the `config.yaml` `mcpServers` block
+  (`config.json` is deprecated). What it does NOT do: the manifest does not
+  bundle the engine (uv or `pip install a11y-toolkit` provides the
+  command), and no Gemini-specific tooling exists beyond the MCP server.
+- Open VSX distribution lane: the tagged `publish vscode` workflow now also
+  publishes the tested VSIX to Open VSX (pinned `ovsx@1.5.0`) behind a
+  second guarded secret, `OVSX_PAT` (open-vsx.org PAT with access to the
+  kinti namespace). Same guard doctrine as the Marketplace step: without the
+  credential the run explains, archives the VSIX as an artifact and exits
+  green. What it does NOT do: it cannot create the Open VSX namespace or the
+  PAT, and nothing is published until those credentials exist.
+- pre-commit hook (`achander-audit`): a `.pre-commit-hooks.yaml` at the repo
+  root plus the new `achander-precommit` entry point let any project audit
+  its staged HTML files before the commit lands. The hook runs the static
+  engine per file, prints the score, the finding counts and every finding at
+  or above the severity gate, and exits non-zero when the gate is breached
+  (medium by default, the same threshold as the documented write-time guard;
+  a project can pass `args: [--fail-severity, high]` in its pre-commit
+  config). It follows the standard pre-commit distribution pattern
+  (repo: https://github.com/kinti/achander). What it does NOT do: it audits
+  static HTML only (no browser checks, no rendered contrast), it holds no
+  ratchet (use `achander budget` in CI for the only-new-findings gate), and
+  it never modifies files.
+- TLS fallback with certifi: when the local Python has no usable trust
+  store (uv-managed or python.org builds on macOS) and `certifi` happens to
+  be installed in the same environment, the fetcher retries once with its
+  CA bundle instead of failing. certifi stays optional (import guard, same
+  policy as Pillow) and the zero-dependency core stands; a second TLS
+  failure keeps the honest error with the `--python` remedy, and the TLS
+  message in both catalogs now names the `pip install certifi` path. Found
+  by timing the documented first-audit commands: plain `uvx` on macOS hits
+  this wall before the first finding; with the workaround or certifi
+  present, the documented first audit runs in under a second cold
+  (0.55 MB wheel) and ~0.2 s warm.
+- Display-name alignment across distribution surfaces: the PyPI and npm
+  package descriptions now open with "Achander:" and the MCP registry
+  server.json description reads "audit, fix and watch" (the document step
+  retired in 5.81.0). Identity names stay frozen per the 5.57 doctrine.
+  The official registry title was already "Achander".
+- Brazilian Portuguese is a first-class output language: `locales/pt-BR.json`
+  (661 messages, 22 sections, key-for-key with English, mechanical
+  validation green) joins Spanish and English. Locale selection now derives
+  from the packs present — dropping a `<lang>.json` file is the whole
+  mechanism, the CLDR plural rules and the English fallback apply to any
+  community pack. The `lang` parameter of every MCP tool and CLI command
+  accepts `pt-BR`, and the trilingual claims travel across the READMEs,
+  the llms.txt tagline, the server instructions and the package
+  descriptions. Community packs keep degrading gracefully to English for
+  any message they do not carry.
 - Cluster-bootstrap intervals for the bench rates (`bench/intervals.py`):
   the three published rates (alert recall, control alert rate, alert
   precision) can now travel with paired 95% intervals resampled by

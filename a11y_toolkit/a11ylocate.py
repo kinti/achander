@@ -226,7 +226,7 @@ def main(argv):
     ap.add_argument('--role', help='filter: button, link, textbox, heading, h1, image…')
     ap.add_argument('--multiple', action='store_true',
                     help='allow multiple exact matches with up to ten previews')
-    ap.add_argument('--lang', default='en', choices=['es', 'en'])
+    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'])
     ap.add_argument('-o', '--out', help='write the result JSON here')
     a = ap.parse_args(argv)
     path = a.html_file or a.html_opt

@@ -19,7 +19,7 @@ Express WCAG 2.2 audit of a URL or raw HTML: 20+ automated signals with a weight
 
 - `pages`: light same-domain crawl: audit up to N pages, aggregated by score and recurring signals (default 1, max 20).
 
-- `lang` — one of ['es', 'en']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
 
 - `timeout`: fetch timeout seconds (30 default).
 
@@ -38,7 +38,7 @@ Rendered WCAG 2.2 audit with local Playwright. Checks computed and pixel-sampled
 
 - `url` *(required)*: Page URL to load in Chromium (http/https or file:// for local fixtures).
 
-- `lang` — one of ['es', 'en']: Output language for findings and remediation (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language for findings and remediation (default en).
 
 - `timeout`: page load timeout seconds (45 default).
 
@@ -63,7 +63,7 @@ PDF accessibility screening, the space axe and Lighthouse do not cover: zero-dep
 
 - `path` *(required)*: local PDF file path (never fetched remotely — download it yourself first).
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 #### `a11y_docx_screen`
 
@@ -76,7 +76,7 @@ DOCX accessibility screening — the other half of enterprise paperwork. Zero-de
 
 - `path` *(required)*: local .docx file path.
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 ## Locate
 
@@ -97,7 +97,7 @@ Find an element by its accessible name and get its deterministic route selector 
 
 - `multiple`: allow multiple exact matches with up to ten previews (default false).
 
-- `lang` — one of ['es', 'en']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
 
 ## Blindfold testing
 
@@ -118,7 +118,7 @@ Blindfold journey verdict: after a real keyboard and accessibility-tree attempt 
 
 - `url`: page(s) where the journey ran.
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 - `output_path`: write the full verdict JSON here instead of returning it inline.
 
@@ -162,7 +162,7 @@ Build a11y-patches/2 with source and corrected HTML SHA-256 digests. Verify by r
 
 - `patch_set`: a11y-patches/2 or legacy /1 artifact (verify only).
 
-- `lang` — one of ['es', 'en']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
 
 - `title`: title for the fixed copy (build only).
 
@@ -179,7 +179,7 @@ WCAG contrast for an 8-bit sRGB pair: per-criterion verdicts 1.4.3 (AA), 1.4.6 (
 
 - `bg` *(required)*: Background color: same formats; alpha composites over white.
 
-- `lang` — one of ['es', 'en']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
 
 #### `a11y_contrast_image`
 
@@ -198,7 +198,7 @@ TEXT OVER IMAGE contrast: pixel-level sampling of the real background behind the
 
 - `sample`: Pixel step: 4 samples every 4px (auto-raised for huge regions).
 
-- `lang` — one of ['es', 'en']: Output language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (default en).
 
 #### `a11y_contrast_dom`
 
@@ -217,7 +217,7 @@ Real contrast of an element against whatever is behind it (image, gradient, vide
 
 - `sample`: Pixel step (default 4).
 
-- `lang` — one of ['es', 'en']: Output language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (default en).
 
 - `timeout`: Page load timeout seconds (default 45).
 
@@ -255,7 +255,7 @@ Returns an HONEST accessibility badge as accessible SVG: score, date and scope (
 
 - `date`: ISO date (today by default).
 
-- `lang` — one of ['es', 'en']: Badge language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Badge language (default en).
 
 ## Watch (regressions)
 
@@ -309,7 +309,7 @@ Returns injectable JavaScript for an aria-live announcement monitor (bookmarklet
 
 **Arguments**
 
-- `lang` — one of ['es', 'en']: monitor panel language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: monitor panel language (en default).
 
 ## Knowledge & context
 
@@ -326,7 +326,7 @@ Explains a WCAG 2.2 criterion in plain language: what it requires, typical failu
 
 - `signal`: engine signal id from a finding (e.g. img_no_alt, kbd_trap) — resolves criterion + ACT rules with w3.org links.
 
-- `lang` — one of ['es', 'en']: Explanation language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Explanation language (default en).
 
 #### `a11y_html_validate`
 
@@ -343,7 +343,7 @@ The W3C's own parser as a toolkit mode: checks a URL or raw HTML against the Nu 
 
 - `base_url`: Base URL of a self-hosted vnu instance (docker ghcr.io/validator/validator) instead of the public W3C service.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 ## Interactions
 
@@ -358,7 +358,7 @@ Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspec
 
 - `url` *(required)*: Page URL to Tab-walk (http/https or file://).
 
-- `lang` — one of ['es', 'en']: Output language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (default en).
 
 - `max_steps`: max steps per direction and phase (60 default).
 
@@ -377,7 +377,7 @@ Form error testing (3.3.1, 3.3.3). Really submits test data on eligible forms. U
 
 - `url` *(required)*: Page URL with the form(s) to test.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 - `timeout`: Page load timeout seconds (45 default).
 
@@ -396,7 +396,7 @@ Content on Hover or Focus (1.4.13): finds tooltip/overlay candidates, hovers eac
 
 - `url` *(required)*: Page URL to test.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 - `timeout`: Page load timeout (45 default).
 
@@ -417,7 +417,7 @@ Layout perturbation probes. mode="reflow" (default): 320px reflow (1.4.10), the 
 
 - `mode` — one of ['reflow', 'text-spacing']: reflow (default): 320px horizontal scroll (1.4.10). text-spacing: WCAG 1.4.12 overrides injected into the real layout; only NEW clipping and NEW text overlap are reported (pre-existing ignored).
 
-- `lang` — one of ['es', 'en']: Output language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (default en).
 
 - `timeout`: Page load timeout in seconds (default 45).
 
@@ -436,7 +436,7 @@ Infinite-scroll audit (2.4.3, 4.1.3, 2.2.2): real scrolling batches in Chromium 
 
 - `url` *(required)*: Feed URL to audit (best on feeds you own or can authenticate into).
 
-- `lang` — one of ['es', 'en']: Output language (default en).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (default en).
 
 - `max_batches`: scroll batches (5 default).
 
@@ -459,7 +459,7 @@ Screen reader transcript: what a blind user hears on the page. Walks the accessi
 
 - `url` *(required)*: Page URL to transcribe.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 - `timeout`: Page load timeout (45 default).
 
@@ -482,7 +482,7 @@ Does the site HONOR prefers-reduced-motion? Loads the page normally, counts loop
 
 - `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 - `timeout`: page load timeout seconds (45 default).
 
@@ -501,7 +501,7 @@ Review hardcoded SVG fills and focus shadows in forced colors. Compares up to ei
 
 - `browser` — one of ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree']: Browser engine (auto = detect the first available).
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 - `timeout`: page load timeout seconds (45 default).
 
@@ -518,7 +518,7 @@ WebVTT caption quality (1.2.2), not just presence: downloads and parses the .vtt
 
 - `duration`: media duration in seconds — enables the coverage check (1.2.2 completeness).
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 ## Coverage & evidence
 
@@ -537,7 +537,7 @@ Re-audits the original live page and returns its current findings, score and cov
 
 - `auth_state`: Local Playwright session for the original authenticated capture.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 - `timeout`: Timeout seconds (30 default).
 
@@ -558,7 +558,7 @@ Coverage ledger (from Cloudflare's security-audit-skill): persistent record of w
 
 - `ledger_path`: ledger file path (default: a11y-ledger.json).
 
-- `lang` — one of ['en', 'es']: Notes language (en default).
+- `lang` — one of ['en', 'es', 'pt-BR']: Notes language (en default).
 
 #### `a11y_wcag3_preview`
 
@@ -571,7 +571,7 @@ Regroups WCAG 2.2 audit findings under the outcomes of the WCAG 3 Working Draft.
 
 - `report` *(required)*: audit report object with a findings list (from a11y_audit_url, a11y_audit_dom, a11y_disprove, …).
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).
 
 #### `a11y_scope`
 
@@ -592,7 +592,7 @@ Semi-automatic applicability scoping between audit and conformance claim (Govern
 
 - `answers`: human confirmations keyed by criterion code: status in-scope|proposed-excluded|excluded.
 
-- `lang` — one of ['es', 'en']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
 
 #### `a11y_oracle`
 
@@ -611,7 +611,7 @@ Semi-automatic oracle for three approved ACT rules (qt1vmo image name descriptiv
 
 - `resource_digests`: optional: {resource URL: sha256} of the remote bytes the reviewer actually saw (image files); live verification (a11yoracle.verify_record_live) re-fetches and reports drift.
 
-- `lang` — one of ['en', 'es']: output language.
+- `lang` — one of ['en', 'es', 'pt-BR']: output language.
 
 ## Routing
 
@@ -630,4 +630,4 @@ Start here when unsure which tool solves the task: state the goal in plain langu
 
 - `html`: optional diagnosis mode: inline HTML instead of a URL.
 
-- `lang` — one of ['es', 'en']: Output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: Output language (en default).

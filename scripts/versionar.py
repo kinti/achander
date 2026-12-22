@@ -103,6 +103,24 @@ def main():
                 json.dump(d, open(pv, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
                 open(pv, 'a', encoding='utf-8').write('\n')
                 print('  ✓ vscode/package.json: versión')
+        # manifiesto del plugin de Claude Code (.claude-plugin/plugin.json) viaja versionado
+        ccp = os.path.join(AQUI, '.claude-plugin', 'plugin.json')
+        if os.path.exists(ccp):
+            d = json.load(open(ccp, encoding='utf-8'))
+            if d.get('version') != nueva:
+                d['version'] = nueva
+                json.dump(d, open(ccp, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+                open(ccp, 'a', encoding='utf-8').write('\n')
+                print('  ✓ .claude-plugin/plugin.json: versión (Claude Code)')
+        # manifiesto de la extensión de Gemini CLI viaja versionado
+        gex = os.path.join(AQUI, 'gemini-extension.json')
+        if os.path.exists(gex):
+            d = json.load(open(gex, encoding='utf-8'))
+            if d.get('version') != nueva:
+                d['version'] = nueva
+                json.dump(d, open(gex, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+                open(gex, 'a', encoding='utf-8').write('\n')
+                print('  ✓ gemini-extension.json: versión (Gemini CLI)')
     # test_mcp derives its version assertion from server.VERSION: nothing to bump there.
 
     if con_tag:

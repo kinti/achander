@@ -552,7 +552,7 @@ def _star_nudge_once():
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--file', required=True)
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])  # packs que existen
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])  # packs que existen
     ap.add_argument('--title')
     ap.add_argument('-o', '--out')
     a = ap.parse_args(argv)

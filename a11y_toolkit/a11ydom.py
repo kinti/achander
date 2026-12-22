@@ -6189,7 +6189,7 @@ def contrast_dom_main(argv):
     ap.add_argument('--dark', action='store_true', help='add a second pass under prefers-color-scheme: dark + delta')
     ap.add_argument('--text', help='text color (default: computed from the element)')
     ap.add_argument('--sample', type=int, default=4)
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=45)
     a = ap.parse_args(argv)
     try:
@@ -6218,7 +6218,7 @@ def contrast_dom_main(argv):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('url')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
                     choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'],
@@ -6244,7 +6244,7 @@ def reflow_main(argv):
     ap.add_argument('url')
     ap.add_argument('--mode', default='reflow', choices=['reflow', 'text-spacing'],
                     help='reflow (default): 320px horizontal scroll. text-spacing: inject the WCAG 1.4.12 overrides and report only NEW clipping and NEW text overlap')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
                     choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
@@ -6267,7 +6267,7 @@ def reflow_main(argv):
 def forms_main(argv):
     ap = argparse.ArgumentParser(description='Form errors: fill invalid + submit + judge (3.3.1/3.3.3)')
     ap.add_argument('url')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
                     choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
@@ -6287,7 +6287,7 @@ def forms_main(argv):
 def kbd_main(argv):
     ap = argparse.ArgumentParser(description='Trampas de teclado (2.1.2) con Tab real')
     ap.add_argument('url')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--max-steps', type=int, default=60)
     ap.add_argument('--browser', default='auto',
                     choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])
@@ -6309,7 +6309,7 @@ def hover_main(argv):
     # 1.4.13 Content on Hover or Focus: do tooltips dismiss on Escape?
     ap = argparse.ArgumentParser(description='Tooltip dismissibility (1.4.13): hover + Escape, real browser')
     ap.add_argument('url')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--browser', default='auto',
                     choices=['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'])

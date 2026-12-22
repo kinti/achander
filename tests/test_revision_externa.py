@@ -68,7 +68,11 @@ for esquema in ('file:///etc/passwd', 'ftp://x/y'):
 print('8. _fetch rechaza esquemas no http(s) ✓')
 
 tls_error = URLError(ssl.SSLCertVerificationError('certificate chain rejected'))
-with patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as network:
+# el reintento con certifi es OPCIONAL y depende del entorno: el pin del
+# error fija el entorno sin certifi (guard behavior idéntico en cualquier
+# máquina, con o sin certifi instalado)
+with patch.object(a11yaudit, '_certifi_context', return_value=None), \
+     patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as network:
     for language, phrase in (('en', 'could not verify'), ('es', 'no pudo verificar')):
         for pages in ('1', '2'):
             with redirect_stdout(StringIO()) as output:
@@ -82,6 +86,79 @@ with patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as network:
                        vtt_check('https://test.example/captions.vtt', lang=language)):
             assert result['error'] == report['error'], result
     assert network.call_count == 8
+# 8b. reintento TLS con certifi PRESENTE: primero falla la verificación, el
+# contexto de certifi entra y el segundo intento sirve la página — la
+# auditoría prospera sin que el usuario toque nada
+class _FakeResponse:
+    headers = {'Content-Type': 'text/html'}
+    length = 0
+
+    def __init__(self, body):
+        self._body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, n=-1):
+        out, self._body = self._body[:n], b''
+        return out
+
+    def geturl(self):
+        return 'https://test.example'
+
+
+_BODY = b'<html lang="en"><title>t</title><body><main><h1>ok</h1></main></body></html>'
+
+
+class _ScriptedCertifiOpener:
+    def __init__(self):
+        self.contexts, self.calls = [], []
+
+    def __call__(self, ctx):
+        self.contexts.append(ctx)
+        return self
+
+    def open(self, req, timeout=30):
+        # the scripted opener serves ONLY the retry (the first attempt is the
+        # real _OPENER, patched separately), so it must succeed at once
+        self.calls.append(req.full_url)
+        return _FakeResponse(_BODY)
+
+
+scripted = _ScriptedCertifiOpener()
+with patch.object(a11yaudit, '_certifi_context', return_value='ctx-sentinel'), \
+     patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as first, \
+     patch.object(a11yaudit, '_certifi_opener', scripted):
+    with redirect_stdout(StringIO()) as output:
+        assert a11yaudit.main(['--url', 'https://test.example', '--lang', 'en']) == 0
+    report = json.loads(output.getvalue())
+    assert 'score' in report, report
+    assert first.call_count == 1, first.call_count
+    assert scripted.calls == ['https://test.example'], scripted.calls
+    assert scripted.contexts == ['ctx-sentinel'], scripted.contexts
+# el reintento solo CUELA una vez: si la segunda llamada también falla por
+# TLS, el error honesto gana (sin bucle infinito)
+class _AlwaysTLS(_ScriptedCertifiOpener):
+    def open(self, req, timeout=30):
+        self.calls.append(req.full_url)
+        raise tls_error
+
+
+always = _AlwaysTLS()
+with patch.object(a11yaudit, '_certifi_context', return_value='ctx'), \
+     patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as first, \
+     patch.object(a11yaudit, '_certifi_opener', always):
+    with redirect_stdout(StringIO()) as output:
+        assert a11yaudit.main(['--url', 'https://test.example', '--lang', 'en']) == 1
+    report = json.loads(output.getvalue())
+    assert 'could not verify' in report['error'], report
+    assert first.call_count == 1, first.call_count
+    assert always.calls == ['https://test.example'], always.calls
+print('8b. reintento TLS con certifi: un intento extra, sin bucle ✓')
+
 with patch.object(a11yaudit._OPENER, 'open', side_effect=URLError('network unavailable')):
     error = a11yaudit.audit_url('https://test.example')['error']
     assert error.startswith('could not download:') and 'network unavailable' in error, error

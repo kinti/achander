@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "a11y-toolkit"
-version = "5.81.2"
-description = "The accessibility layer for AI coding agents — MCP server + CLI for WCAG 2.2: express static audit, rendered audit (contrast, 2.5.8 target size, focus), contrast math (pairs, CSS names, hsl/rgba, text-over-image pixel sampling), applicability scoping, snapshot regression diffs, aria-live monitor. Zero dependencies at core; es/en."
+version = "5.82.0"
+description = "Achander: the accessibility layer for AI coding agents — MCP server + CLI for WCAG 2.2: express static audit, rendered audit (contrast, 2.5.8 target size, focus), contrast math (pairs, CSS names, hsl/rgba, text-over-image pixel sampling), applicability scoping, snapshot regression diffs, aria-live monitor. Zero dependencies at core; es/en/pt-BR."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -31,6 +31,7 @@ Changelog = "https://github.com/kinti/achander/blob/main/CHANGELOG.md"
 
 [project.scripts]
 achander = "a11y_toolkit.a11y:main"
+achander-precommit = "a11y_toolkit.precommit:main"
 a11y-toolkit-mcp = "a11y_toolkit.server:main"
 a11ytoolkit = "a11y_toolkit.a11y:main"
 

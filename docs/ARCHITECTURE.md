@@ -121,6 +121,8 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ysarif.py` | SARIF 2.1.0 export for GitHub code scanning. Incomplete and failed source reports return errors. |
 | `a11ybadge.py` | Honest SVG badge (score + date + scope, XML-escaped). |
 | `a11yfix.py` | Deterministic autofix (zoom, autocomplete, lang/title, form-error layer). |
+| `precommit.py` | pre-commit hook body (`achander-precommit`): audits each staged HTML path with the static engine and exits non-zero when findings meet the severity gate (medium default). `.pre-commit-hooks.yaml` at the repo root exposes it; no browser, no ratchet, never modifies files. |
+| `a11ydoctor.py` | `achander doctor`: pure environment readiness check (interpreter, engine, locale packs, optional extras Pillow/certifi, launchers uv/node/git, Chromium presence for the rendered lane). No network, no browser launch; verdict 0 ready / 1 degraded / 2 critical. Diagnosis, not an audit. |
 | `contrast.py` | Literal sRGB parsing, alpha compositing and contrast. Image sampling reuses a 256-entry linear-light lookup table. |
 | `arialive_js.py` | Embedded aria-live monitor JS (`ARIALIVE_JS` string). |
 | `arialive.js` | The raw monitor script (package-data; regenerate `arialive_js.py` from it). |

@@ -298,7 +298,7 @@ def main(argv):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--from-audit', help='audit report JSON file (or - for stdin)')
     p.add_argument('--url', help='audit this URL first, then preview')
-    p.add_argument('--lang', default='en', choices=['en', 'es'])
+    p.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     p.add_argument('-o', '--output', help='write the JSON result here')
     a = p.parse_args(argv)
     if not a.from_audit and not a.url:

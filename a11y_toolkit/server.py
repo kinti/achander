@@ -107,7 +107,7 @@ PARAM_ALIASES = {
 }
 
 INSTRUCTIONS = (
-    'Accessibility toolkit (WCAG 2.2), multilanguage es/en. '
+    'Accessibility toolkit (WCAG 2.2), multilanguage es/en/pt-BR. '
     'Loop: AUDIT (a11y_audit_url for a fast static pass with a 0-100 score; '
     'a11y_audit_dom for a rendered audit with real computed contrast, 2.5.8 target '
     'size and focus indicator — needs local Playwright) → FIX (a11y_contrast_pair, '
@@ -137,7 +137,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'URL to fetch and audit'},
             'html': {'type': 'string', 'description': 'raw HTML to audit directly (overrides url)'},
             'pages': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'description': 'light same-domain crawl: audit up to N pages, aggregated by score and recurring signals (default 1, max 20)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
             'timeout': {'type': 'number', 'description': 'fetch timeout seconds (30 default)'},
             'standard': {'type': 'string', 'enum': ['en301549', 'rgaa'], 'description': 'en301549: EN clause per finding (EAA procurement, Canada ICT) · rgaa: French RGAA criterion per finding'},
             'target': {'type': 'string', 'enum': ['web', 'documents', 'software'], 'description': 'EN 301 549 target: web=9.x clauses (default), documents=10.x, software=11.x'},
@@ -157,7 +157,7 @@ TOOLS = [
             'query': {'type': 'string', 'description': 'accessible name to find (e.g. "Submit")'},
             'role': {'type': 'string', 'description': 'filter by role: button, link, textbox, checkbox, radio, combobox, heading, h1-h6, image…'},
             'multiple': {'type': 'boolean', 'description': 'allow multiple exact matches with up to ten previews (default false)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
         }, 'required': ['html', 'query']},
     },
     {
@@ -171,7 +171,7 @@ TOOLS = [
             'html': {'type': 'string', 'description': 'raw HTML'},
             'action': {'type': 'string', 'enum': ['build', 'verify'], 'description': 'build: run autofix and seal the record (default); verify: check patch_set against this html'},
             'patch_set': {'type': 'object', 'description': 'a11y-patches/2 or legacy /1 artifact (verify only)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
             'title': {'type': 'string', 'description': 'title for the fixed copy (build only)'},
         }, 'required': ['html']},
     },
@@ -187,7 +187,7 @@ TOOLS = [
                         'For static checks use a11y_audit_url. Recheck with a11y_disprove.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
             'timeout': {'type': 'number', 'description': 'page load timeout seconds (45 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to audit behind login — local file, never uploaded'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -205,7 +205,7 @@ TOOLS = [
                         'For a custom threshold — use a11y_suggest_color.'),
         'inputSchema': {'type': 'object', 'properties': {
             'fg': {'type': 'string'}, 'bg': {'type': 'string'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
         }, 'required': ['fg', 'bg']},
     },
     {
@@ -218,7 +218,7 @@ TOOLS = [
             'path': {'type': 'string'}, 'text_color': {'type': 'string'},
             'region': {'type': 'string'},
             'sample': {'type': 'integer'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
         }, 'required': ['path', 'text_color']},
     },
     {
@@ -270,7 +270,7 @@ TOOLS = [
                         'announcement with time, politeness, role and text — what a screen '
                         'reader would say, visible on screen.'),
         'inputSchema': {'type': 'object', 'properties': {
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'monitor panel language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'monitor panel language (en default)'},
         }},
     },
     {
@@ -282,7 +282,7 @@ TOOLS = [
         'inputSchema': {'type': 'object', 'properties': {
             'score': {'type': 'number', 'description': '0-100 (from an audit result)'},
             'date': {'type': 'string', 'description': 'ISO date (today by default)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
         }, 'required': ['score']},
     },
     {
@@ -302,7 +302,7 @@ TOOLS = [
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'mode': {'type': 'string', 'enum': ['reflow', 'text-spacing'], 'description': 'reflow (default): 320px horizontal scroll (1.4.10). text-spacing: WCAG 1.4.12 overrides injected into the real layout; only NEW clipping and NEW text overlap are reported (pre-existing ignored)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
             'timeout': {'type': 'number'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to test behind login'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -314,7 +314,7 @@ TOOLS = [
         'description': 'Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspected cycles with Shift+Tab and Escape. Unresolved walks appear in act_skipped. Check alternate exits manually. Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
             'max_steps': {'type': 'integer', 'description': 'max steps per direction and phase (60 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to Tab-walk behind login'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -326,7 +326,7 @@ TOOLS = [
         'description': 'Infinite-scroll audit (2.4.3, 4.1.3, 2.2.2): real scrolling batches in Chromium with a live-region observer. Checks whether the focused element survives each batch (a re-render destroys it), whether new content is announced, and whether the feed ends or offers a load-more alternative. Passive by default (scroll only); interactive=true also clicks the load-more control you name with load_more. — for paginated feeds only; the general page audit is a11y_audit_url / a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
             'max_batches': {'type': 'integer', 'description': 'scroll batches (5 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to audit an authenticated feed'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -345,7 +345,7 @@ TOOLS = [
             'target': {'type': 'string', 'enum': ['web', 'documents', 'software'], 'description': 'ICT target: web=9.x clauses (default), documents=10.x, software=11.x'},
             'targets': {'type': 'array', 'items': {'type': 'string', 'enum': ['web', 'documents', 'software']}, 'description': 'combined scope across ICT targets (like GSA ART multi-item); rows carry a clauses dict per target'},
             'answers': {'type': 'object', 'description': 'human confirmations keyed by criterion code: status in-scope|proposed-excluded|excluded'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
         }, 'required': ['reports']},
     },
     {
@@ -358,7 +358,7 @@ TOOLS = [
                         '— For missing labels use a11y_audit_url or a11y_audit_dom.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL with the form(s) to test'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
             'timeout': {'type': 'number', 'description': 'Page load timeout seconds (45 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON to test forms behind login'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -378,7 +378,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'Page URL to validate (shares the URL with the W3C service)'},
             'html': {'type': 'string', 'description': 'Raw HTML to validate — POSTs the content to validator.w3.org/nu; use url or a self-hosted instance for sensitive pages'},
             'base_url': {'type': 'string', 'description': 'Base URL of a self-hosted vnu instance (docker ghcr.io/validator/validator) instead of the public W3C service'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
         }},
     },
     {
@@ -390,7 +390,7 @@ TOOLS = [
                         'is a11y_audit_dom, keyboard traps are a11y_keyboard.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL to test'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
             'timeout': {'type': 'number', 'description': 'Page load timeout (45 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to audit behind login — stays local'},
         'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -401,7 +401,7 @@ TOOLS = [
         'description': 'Screen reader transcript: what a blind user hears on the page. Walks the accessibility tree linearly and returns announcements as a list of strings (roles and names embedded in the text), the linearized reading order, plus the raw accessibility-tree snapshot. Read-only: for structure use the snapshot, for keyboard traps use a11y_keyboard. — read-only companion of a11y_audit_dom; for structure use a11y_snapshot.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL to transcribe'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
             'timeout': {'type': 'number', 'description': 'Page load timeout (45 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to audit behind login — stays local'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -420,7 +420,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'URL to re-verify against'},
             'report': {'type': 'object', 'description': 'existing audit report (optional; if absent, audits first)'},
             'auth_state': {'type': 'string', 'description': 'Local Playwright session for the original authenticated capture'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
             'timeout': {'type': 'number', 'description': 'Timeout seconds (30 default)'},
         }, 'required': ['url']},
     },
@@ -437,7 +437,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'URL (for record/gaps)'},
             'report': {'type': 'object', 'description': 'audit report object (for record)'},
             'ledger_path': {'type': 'string', 'description': 'ledger file path (default: a11y-ledger.json)'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'Notes language (en default)'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'Notes language (en default)'},
         }, 'required': ['action']},
     },
     {
@@ -446,7 +446,7 @@ TOOLS = [
         'inputSchema': {'type': 'object', 'properties': {
             'code': {'type': 'string', 'description': 'criterion number, e.g. 1.4.3 (or give signal)'},
             'signal': {'type': 'string', 'description': 'engine signal id from a finding (e.g. img_no_alt, kbd_trap) — resolves criterion + ACT rules with w3.org links'},
-            'lang': {'type': 'string', 'enum': ['es', 'en']},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR']},
         }, 'required': []},
     },
     {
@@ -457,7 +457,7 @@ TOOLS = [
             'steps': {'type': 'array', 'items': {'type': 'object'}, 'description': 'journey steps: {action, target (accessible name), perceived, friction?} — friction is {pattern: journey_* key} or {criterion, severity, issue, remediation?}'},
             'outcome': {'type': 'object', 'description': '{"completed": bool, "gave_up": bool, "workaround_used": bool, "notes"}'},
             'url': {'type': 'string', 'description': 'page(s) where the journey ran'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
             'output_path': {'type': 'string', 'description': 'write the full verdict JSON here instead of returning it inline'},
             'seal': {'type': 'boolean', 'description': 'return the sealed a11y-journey/1 record instead: the walk + judgment + steps, sha-sealed (record_verify re-derives the verdict from the steps)'},
             'verify_record': {'type': 'object', 'description': 'an a11y-journey/1 record to verify instead of judging: returns verified or tampered (sha + deterministic re-scoring)'},
@@ -471,7 +471,7 @@ TOOLS = [
             'selector': {'type': 'string', 'description': 'CSS selector of the text element to measure'},
             'text_color': {'type': 'string', 'description': 'Text color (default: computed from the element)'},
             'sample': {'type': 'integer', 'description': 'Pixel step (default 4)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (default en)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (default en)'},
             'timeout': {'type': 'number', 'description': 'Page load timeout seconds (default 45)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON to measure behind login — stays local'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
@@ -483,7 +483,7 @@ TOOLS = [
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'URL of the .vtt caption file'},
             'duration': {'type': 'number', 'minimum': 1, 'description': 'media duration in seconds — enables the coverage check (1.2.2 completeness)'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
         }, 'required': ['url']},
     },
     {
@@ -491,7 +491,7 @@ TOOLS = [
         'description': 'PDF accessibility screening, the space axe and Lighthouse do not cover: zero-dependency structural pass on a local file (tagged tree, title, language, outline, alt entries, text layer with scanned detection, encryption, AcroForm fields without accessible labels). Full PDF/UA conformance needs a spec validator; this finds the failures that make it pointless. Local files only. — HTML counterpart: a11y_audit_url; DOCX: a11y_docx_screen.',
         'inputSchema': {'type': 'object', 'properties': {
             'path': {'type': 'string', 'description': 'local PDF file path (never fetched remotely — download it yourself first)'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
         }, 'required': ['path']},
     },
     {
@@ -505,7 +505,7 @@ TOOLS = [
                         'findings, summary, limits}.'),
         'inputSchema': {'type': 'object', 'properties': {
             'path': {'type': 'string', 'description': 'local .docx file path'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
         }, 'required': ['path']},
     },
     {
@@ -521,7 +521,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'Page URL to test'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to test behind login — stays local'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
             'timeout': {'type': 'number', 'description': 'page load timeout seconds (45 default)'},
         }, 'required': ['url']},
     },
@@ -535,7 +535,7 @@ TOOLS = [
             'url': {'type': 'string', 'description': 'Page URL to test'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to test behind login — stays local'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'msedge-beta', 'msedge-dev', 'chromium-tip-of-tree'], 'description': 'Browser engine (auto = detect the first available)'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
             'timeout': {'type': 'number', 'description': 'page load timeout seconds (45 default)'},
         }, 'required': ['url']},
     },
@@ -544,7 +544,7 @@ TOOLS = [
         'description': "Regroups WCAG 2.2 audit findings under the outcomes of the WCAG 3 Working Draft. Informative only: WCAG 3 is not a completed standard, no official 2-to-3 mapping exists and no score is produced. Use it to show where today's findings land tomorrow; keep auditing against WCAG 2.2. Criteria with no draft provision are listed apart, never grouped under an unrelated outcome. — run it after any audit report; informative only, keep auditing against WCAG 2.2.",
         'inputSchema': {'type': 'object', 'properties': {
             'report': {'type': 'object', 'description': 'audit report object with a findings list (from a11y_audit_url, a11y_audit_dom, a11y_disprove, …)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
         }, 'required': ['report']},
     },
     {
@@ -554,7 +554,7 @@ TOOLS = [
             'goal': {'type': 'string', 'description': 'the task in plain language (es or en)'},
             'url': {'type': 'string', 'description': 'optional diagnosis mode: page URL — its cheap signals (static pass) order the next exams by expected yield'},
             'html': {'type': 'string', 'description': 'optional diagnosis mode: inline HTML instead of a URL'},
-            'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},
         }},
     },
     {
@@ -565,7 +565,7 @@ TOOLS = [
             'answers': {'type': 'array', 'items': {'type': 'object'}, 'description': 'one entry per question: {question_id (from the report), answer: yes|no, observation: what you saw that justifies it}; an answer carrying an expected key is rejected'},
             'answered_by': {'type': 'string', 'description': 'who looked at the content and answered: human (default), agent (an agent with vision must say so) or a name'},
             'resource_digests': {'type': 'object', 'description': 'optional: {resource URL: sha256} of the remote bytes the reviewer actually saw (image files); live verification (a11yoracle.verify_record_live) re-fetches and reports drift'},
-            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+            'lang': {'type': 'string', 'enum': ['en', 'es', 'pt-BR'], 'description': 'output language'},
         }, 'required': ['report']},
     },
 ]

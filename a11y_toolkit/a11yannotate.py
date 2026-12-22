@@ -160,7 +160,7 @@ def main(argv):
     ap.add_argument('--report', required=True, help='audit report JSON (must carry paths)')
     ap.add_argument('-o', '--out', default='annotated.html')
     ap.add_argument('--marks', help='write the marks list here (JSON)')
-    ap.add_argument('--lang', default='en', choices=['es', 'en'],
+    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'],
                     help='language of the mismatch note')
     a = ap.parse_args(argv)
     try:

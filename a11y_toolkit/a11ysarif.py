@@ -161,7 +161,7 @@ def main(argv):
     g.add_argument('--from-audit', help='informe JSON ya generado')
     ap.add_argument('-o', '--out', default='a11y.sarif')
     ap.add_argument('--pages', type=int, default=1)
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--standard', choices=['en301549'], default=None,
                     help='añade cláusula EN 301 549 V4.1.1 a cada regla '
                          '(properties + tags, filtrable en code scanning)')

@@ -188,7 +188,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('url', help='.vtt URL')
     ap.add_argument('--duration', type=float, help='media duration in seconds (coverage check)')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     a = ap.parse_args(argv)
     res = vtt_check(a.url, duration=a.duration, lang=a.lang)
     print(json.dumps(res, ensure_ascii=False, indent=1))

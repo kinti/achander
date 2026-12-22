@@ -5046,6 +5046,18 @@ def _zoom_restrictions(viewport):
     return disabled, maximum
 
 
+def _with_fix_prompt(lang, h):
+    """Derived, ready-to-paste agent instruction built from the localized
+    issue + remediation (+ first element path when present). No new signal:
+    same finding, one extra convenience field."""
+    fp = _t(lang, 'fix_prompt').format(issue=h.get('issue', '').rstrip('.'),
+                                       rem=h.get('remediation', '').rstrip('.'))
+    if h.get('paths'):
+        fp += ' ' + _t(lang, 'fix_prompt_element').format(path=h['paths'][0])
+    h['fix_prompt'] = fp
+    return h
+
+
 def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *, review_context=False, _http_status=None):
     """Analiza una cadena HTML y devuelve el informe de hallazgos (es/en)."""
     if isinstance(html_text, str) and len(html_text) > MAX_HTML:
@@ -5381,7 +5393,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 h['stable_paths'] = anchors
         if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing'):
             h['requires_review'] = True
-        findings.append(h)
+        findings.append(_with_fix_prompt(lang, h))
 
     def add_ej(severity, code, key_msg, examples, **fmt):
         add(severity, code, key_msg, **fmt)
@@ -6213,6 +6225,23 @@ class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_CheckedRedirect)
 
 
+def _certifi_context():
+    """ssl context over certifi's CA bundle, or None when certifi is not
+    installed. Import-guarded: certifi is an optional aid, never a
+    dependency (same policy as Pillow)."""
+    try:
+        import certifi  # noqa: PLC0415 — optional, import on TLS failure only
+    except ImportError:
+        return None
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    return ctx
+
+
+def _certifi_opener(ctx):
+    return urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ctx), _CheckedRedirect)
+
+
 def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, require_complete=False):
     scheme = url.split(':', 1)[0].lower() if ':' in url else ''
     if scheme not in ('http', 'https'):
@@ -6227,9 +6256,23 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
     try:
         response = _OPENER.open(req, timeout=timeout)
     except urllib.error.URLError as error:
-        if isinstance(error.reason, ssl.SSLCertVerificationError):
-            raise _FetchError('err_tls_certificate', detail=str(error.reason)) from error
-        raise
+        if not isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise
+        # Python without a usable trust store (uv-managed or python.org
+        # builds on macOS). certifi is an OPTIONAL aid, exactly like Pillow:
+        # when it happens to be installed in the same environment, ONE retry
+        # with its CA bundle runs; the engine itself never requires it
+        # (zero dependencies stand). A second TLS failure keeps the honest
+        # error — never a loop.
+        ctx = _certifi_context()
+        if ctx is None:
+            raise _FetchError('err_tls_certificate',
+                              detail=str(error.reason)) from error
+        try:
+            response = _certifi_opener(ctx).open(req, timeout=timeout)
+        except urllib.error.URLError:
+            raise _FetchError('err_tls_certificate',
+                              detail=str(error.reason)) from error
     with response as r:
         # verdad de navegación (4ª pasada): seguir una redirección en
         # silencio hacía puntuar 100 la pantalla de acceso BAJO la URL pedida
@@ -6514,12 +6557,12 @@ def evaluate_site(parsers, lang='en'):
                 compared += len(group)
                 reordered_pairs += _reordered(group, 'nav_hrefs')
             if reordered_pairs:
-                out.append({'severity': 'medium', 'criterion': _crit(lang, '3.2.3'),
+                out.append(_with_fix_prompt(lang, {'severity': 'medium', 'criterion': _crit(lang, '3.2.3'),
                             'signal': 'nav_inconsistent',
                             'issue': _t(lang, 'nav_inconsistent').format(
                                 example=_t(lang, 'nav_inconsistent_example_nota').format(
                                     pairs=reordered_pairs, pages=compared)),
-                            'remediation': _t(lang, 'nav_inconsistent_rem')})
+                            'remediation': _t(lang, 'nav_inconsistent_rem')}))
     # 3.2.6 Consistent Help (A, new in 2.2): el ORDEN relativo de los enlaces
     # de ayuda repetidos, dentro de cada mecanismo. Comparar CONJUNTOS acusaba
     # un enlace de ayuda insertado sin mover los demás y dejaba pasar dos
@@ -6532,12 +6575,12 @@ def evaluate_site(parsers, lang='en'):
         help_pages += len(with_help)
         help_pairs += _reordered(with_help, 'help_hrefs')
     if len(parsers) >= 3 and help_pairs:
-        out.append({'severity': 'medium', 'criterion': _crit(lang, '3.2.6'),
+        out.append(_with_fix_prompt(lang, {'severity': 'medium', 'criterion': _crit(lang, '3.2.6'),
                     'signal': 'help_inconsistent',
                     'issue': _t(lang, 'help_inconsistent').format(
                         example=_t(lang, 'help_inconsistent_example_nota').format(
                             pairs=help_pairs, pages=help_pages)),
-                    'remediation': _t(lang, 'help_inconsistent_rem')})
+                    'remediation': _t(lang, 'help_inconsistent_rem')}))
     # 2.4.5 exige múltiples formas de encontrar PÁGINAS: con una muestra de
     # una sola página no hay proceso multi-página que reclamarlo (FP en
     # sitios de una página — la excepción del propio criterio)
@@ -6800,7 +6843,7 @@ def main(argv):
                    help='audit ONLY files changed since --base (default HEAD) — CI gate')
     ap.add_argument('--base', default='HEAD',
                     help='git ref for --changed (default HEAD; e.g. origin/main)')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     ap.add_argument('--pages', type=int, default=1,
                     help='crawl ligero mismo dominio (1 = solo la página)')
     ap.add_argument('--no-sitemap', action='store_true',

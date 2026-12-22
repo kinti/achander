@@ -97,8 +97,8 @@ def build():
              f'Python engine (MCP server, {len(server.TOOLS)} tools + '
              f'{len(server._PROMPTS)} prompts, CLI `achander`, '
              'MIT) that audits, fixes and watches WCAG 2.2 — and never '
-             'signs conformance: the machine finds, the human signs. Bilingual '
-             'es/en output. Runs anywhere MCP runs.')
+             'signs conformance: the machine finds, the human signs. Output in '
+             'es/en/pt-BR. Runs anywhere MCP runs.')
     L.append('')
     L.append('## What is verifiably true (no marketing)')
     L.extend(_cifras_act())

@@ -1,0 +1,20 @@
+# Achander hooks for pre-commit (https://pre-commit.com).
+#
+# Install in your .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/kinti/achander
+#       rev: v5.81.2
+#       hooks:
+#         - id: achander-audit
+#
+# The hook audits staged HTML files with the static engine (no browser) and
+# blocks the commit when findings meet the severity gate (medium by default;
+# override with args: [--fail-severity, high]). Automated checks are a
+# filter, not conformance.
+- id: achander-audit
+  name: achander audit
+  description: WCAG 2.2 audit of staged HTML files. Blocks when findings reach the severity gate (medium by default). A filter, not conformance.
+  entry: achander-precommit
+  language: python
+  types: [html]

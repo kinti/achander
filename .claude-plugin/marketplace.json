@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "achander",
+  "description": "Achander: WCAG 2.2 accessibility audits for coding agents, straight from the engine repository.",
+  "owner": {
+    "name": "kinti",
+    "url": "https://github.com/kinti"
+  },
+  "plugins": [
+    {
+      "name": "a11y-toolkit",
+      "source": "./",
+      "description": "Achander: 34 MCP tools + skill for the WCAG 2.2 audit-fix-watch loop: static and rendered audits, pixel-sampled contrast, keyboard traps, reflow, SARIF and regression budgets."
+    }
+  ]
+}
