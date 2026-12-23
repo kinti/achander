@@ -25,6 +25,28 @@ Python 3.9+ · MIT · Zero core dependencies · Zero telemetry · English, Spani
 
 </div>
 
+## Why Achander?
+
+| Capability | What you can check |
+|---|---|
+| **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English, Spanish and Brazilian Portuguese. |
+| **Keyboard as a first-class check** | Focus order, traps, screen-reader transcripts and blindfolded task verdicts — not just static HTML scanning. |
+| **Verifiable evidence** | Snapshot diffs across deploys, finding re-verification and sealed oracle records: every claim you show can be reproduced. |
+| **Regression prevention** | Structural budgets, engine matrices and a write-time guard stop new findings before release. |
+| **Provenance on every report** | Engine, version and the browser that actually ran, stamped on every audit. |
+| **Transparent validation** | Public benchmarks against the W3C corpus and axe-core, reproducible tests, documented limitations, honest scores. |
+
+### Tested against the W3C ACT Rules
+
+| Validation | Result |
+|---|---|
+| Automatic run | **34 of 37** approved rules complete |
+| With assisted review | **[37 of 37](docs/act-oracle-review.md)** · The review agent could see expected outcomes in 11 cases. |
+
+Automated testing cannot establish full WCAG conformance — every score in
+this engine says so next to the number.
+[Results](docs/act-report-summary.md) · [Methodology and limitations](docs/act-oracle-review.md) · [Benchmarks and accuracy](#-coverage-and-validation)
+
 ## Check text contrast locally
 
 Run these two checks with [uv](https://docs.astral.sh/uv/). The first run downloads Achander.
@@ -55,27 +77,7 @@ agents, and runs anywhere MCP runs: Claude Code, Cursor, Codex CLI,
 GitHub Copilot, Windsurf, Cline, OpenCode and Zed.
 [Client setup guide](docs/clients.md) · [Install options](llms-install.md)
 
-## Why Achander?
 
-| Capability | What you can check |
-|---|---|
-| **WCAG 2.2 coverage** | Automated signals across 50 of 55 A/AA criteria (91%), every one with its remediation in English, Spanish and Brazilian Portuguese. |
-| **Keyboard as a first-class check** | Focus order, traps, screen-reader transcripts and blindfolded task verdicts — not just static HTML scanning. |
-| **Verifiable evidence** | Snapshot diffs across deploys, finding re-verification and sealed oracle records: every claim you show can be reproduced. |
-| **Regression prevention** | Structural budgets, engine matrices and a write-time guard stop new findings before release. |
-| **Provenance on every report** | Engine, version and the browser that actually ran, stamped on every audit. |
-| **Transparent validation** | Public benchmarks against the W3C corpus and axe-core, reproducible tests, documented limitations, honest scores. |
-
-### Tested against the W3C ACT Rules
-
-| Validation | Result |
-|---|---|
-| Automatic run | **34 of 37** approved rules complete |
-| With assisted review | **[37 of 37](docs/act-oracle-review.md)** · The review agent could see expected outcomes in 11 cases. |
-
-Automated testing cannot establish full WCAG conformance — every score in
-this engine says so next to the number.
-[Results](docs/act-report-summary.md) · [Methodology and limitations](docs/act-oracle-review.md) · [Benchmarks and accuracy](#-coverage-and-validation)
 
 ## ⚡ Quickstart
 
