@@ -5,7 +5,7 @@
 Use **GitHub's private vulnerability reporting** (Security tab → Report a
 vulnerability): no public issue, no disclosure until we ship the fix.
 
-You can also write to **hola@a11y.es** (subject: `[security]`) if you prefer
+You can also write to **hola@achander.com** (subject: `[security]`) if you prefer
 email. Either channel reaches the maintainer directly.
 
 ## What counts
@@ -51,6 +51,12 @@ selected URL or document HTML to the configured endpoint, by default
 https://validator.w3.org/nu/. Use a trusted self-hosted validator for
 sensitive documents or leave validation disabled. Local OCR uses only
 explicitly supplied files. Do not send session files in bug reports.
+
+Network egress policy: redirect hops to private networks are always
+blocked. The URL the user typed is explicit intent and is never blocked by
+default; operators running the engine behind untrusted prompts (public MCP
+endpoints) can set `A11Y_FORBID_PRIVATE_ORIGIN=1` to reject initial URLs
+that resolve to private, loopback or metadata networks too.
 
 ### Releases
 

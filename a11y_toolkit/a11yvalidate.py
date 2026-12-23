@@ -113,7 +113,8 @@ def main(argv):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument('--url')
     g.add_argument('--file')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    from .a11yi18n import available as _locales   # F06: los packs presentes,
+    ap.add_argument('--lang', default='en', choices=_locales())  # no una lista fija
     ap.add_argument('--self-hosted', help='base URL of a self-hosted vnu instance')
     a = ap.parse_args(argv)
     try:

@@ -36,6 +36,7 @@ _hallazgo = {k for k in es
               'rendered_reason', 'overlay_widgets_note', 'statement_note',
               'err_unparseable', 'err_too_big', 'err_incomplete_html', 'err_not_html',
               'err_redirect_blocked', 'err_tls_certificate', 'err_invalid_links',
+              'err_http_status', 'err_origin_blocked',   # fetch diagnostics, no findings
               'waf_blocked_note',   # diagnostic, not a finding
               'fix_prompt', 'fix_prompt_element')}   # derived templates (issue+rem+path), not findings
 sin_rem = sorted(k for k in _hallazgo if f'{k}_rem' not in es)
@@ -520,9 +521,29 @@ assert _revs[_rev_ficheros[0]] == _rev_esperada, \
     f'ejemplo pre-commit apunta a {_revs[_rev_ficheros[0]]}, no al release actual {_rev_esperada} (actualízalo en cada release)'
 print(f'  rev de pre-commit consistente en los 4 ficheros = {_rev_esperada} ✓')
 _chg = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
-assert any(_l.startswith(f'## {pp} ') for _l in _chg.splitlines()), \
-    f'CHANGELOG sin sección del release actual (## {pp}): versionar debe cerrar "main — pendiente" en cada release'
-print(f'  CHANGELOG: sección del release actual (## {pp}) presente ✓')
+# ---------- 5d. CHANGELOG bien CERRADO (F08, revisión externa 2026-12-23):
+# la sección del release actual existe Y tiene contenido, "main — pendiente"
+# es UNA cabecera (nunca una segunda escondida) y ninguna sección queda vacía
+# — el fallo original era una sección 5.82.1 vacía con los bullets aún dentro
+# de la pendiente, y el check anterior (una línea que empieza por "## 5.82.1")
+# pasaba en falso
+_secciones, _actual_sec = [], None
+for _l2 in _chg.splitlines():
+    if _l2.startswith('## '):
+        _actual_sec = _l2[3:].strip()
+        _secciones.append([_actual_sec, False])
+    elif _actual_sec is not None and _l2.strip():
+        _secciones[-1][1] = True
+_pendientes = [s for s in _secciones if s[0] == 'main — pendiente']
+assert len(_pendientes) == 1, \
+    f'CHANGELOG: "main — pendiente" debe ser UNA cabecera, hay {len(_pendientes)}'
+_vacias = [s[0] for s in _secciones if not s[1] and s[0] != 'main — pendiente']
+assert not _vacias, \
+    f'secciones PUBLICADAS del CHANGELOG vacías (cierre de release a medias): {_vacias} ' \
+    '(la pendiente puede estar vacía entre releases; una versión no)'
+assert any(s[0].startswith(f'{pp} ') and s[1] for s in _secciones), \
+    f'CHANGELOG sin sección con contenido del release actual (## {pp}): versionar debe cerrar "main — pendiente" en cada release'
+print(f'  CHANGELOG: sección del release actual (## {pp}) con contenido, cero secciones vacías ✓')
 
 print('INVARIANTES OK ✓ (catálogo parejo, _rem completo, versiones alineadas, '
       f'conteos = {len(server.TOOLS)}+{len(server._PROMPTS)} en todas las superficies, '

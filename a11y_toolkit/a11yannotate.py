@@ -95,12 +95,21 @@ def annotate(html_text, report, lang='en'):
     rutas). Si el informe sella un source_sha256 y no casa con este html, NO
     se inyecta nada — todo el informe cae a unplaced con source_mismatch True
     (los paths pueden colisionar por accidente en otro documento y la marca
-    caería en el elemento equivocado).
+    caería en el elemento equivocado). `origin_verified` dice si hubo sello Y
+    coincidió: un informe SIN source_sha256 se aplica, pero queda marcado
+    origin_verified False — aceptar sus paths es decisión del que llama.
+    El convenio de hash: sha256 del texto decodificado TAL CUAL (fidelidad de
+    bytes: un CRLF en el fichero es un CRLF en el hash y en la salida — el
+    CLI lee y escribe con newline='', F10 revisión 2026-12-23).
     """
     import hashlib
+    if not isinstance(report, dict):
+        return {'error': 'report must be a JSON object (an audit report), '
+                         'got ' + type(report).__name__}
     src_hash = report.get('source_sha256')
     mismatch = bool(src_hash) and src_hash != hashlib.sha256(
         html_text.encode('utf-8', 'replace')).hexdigest()
+    verified = bool(src_hash) and not mismatch
 
     findings = [h for h in report.get('findings', []) if isinstance(h, dict)]
     if mismatch:
@@ -108,13 +117,14 @@ def annotate(html_text, report, lang='en'):
         return {'annotated_html': html_text, 'marks': [],
                 'unplaced': [{'criterion': h.get('criterion'), 'signal': h.get('signal')}
                              for h in findings],
-                'source_mismatch': True,
+                'source_mismatch': True, 'origin_verified': False,
                 'note': _NOTES.get(lang, _NOTES['en'])}
 
     try:
         loc = _Locator(html_text)
     except Exception:   # noqa: BLE001  — html hostil: sin marcas, sin caída
         return {'annotated_html': html_text, 'marks': [],
+                'origin_verified': verified,
                 'unplaced': [{'criterion': h.get('criterion'), 'signal': h.get('signal')}
                              for h in findings]}
 
@@ -150,7 +160,8 @@ def annotate(html_text, report, lang='en'):
         start = off
     parts.append(html_text[start:])
     return {'annotated_html': ''.join(parts), 'marks': marks,
-               'unplaced': unplaced, 'source_mismatch': mismatch}
+               'unplaced': unplaced, 'source_mismatch': mismatch,
+               'origin_verified': verified}
 
 
 def main(argv):
@@ -164,7 +175,11 @@ def main(argv):
                     help='language of the mismatch note')
     a = ap.parse_args(argv)
     try:
-        html_text = open(a.html_file, encoding='utf-8', errors='replace').read()
+        # newline='' (F10): el documento se lee TAL CUAL — el hash del informe
+        # se calcula sobre el texto fiel en bytes y la copia marcada conserva
+        # los CRLF originales en vez de normalizarlos a LF
+        html_text = open(a.html_file, encoding='utf-8', errors='replace',
+                         newline='').read()
     except OSError as e:
         print(json.dumps({'error': f'could not read {a.html_file}: {e}'}))
         return 1
@@ -176,15 +191,31 @@ def main(argv):
     except json.JSONDecodeError as e:
         print(json.dumps({'error': f'invalid JSON in {a.report}: {e}'}))
         return 1
+    if not isinstance(report, dict):   # F05: `[]` era AttributeError
+        print(json.dumps({'error': f'{a.report}: expected a JSON object '
+                                   '(an audit report), got ' + type(report).__name__}))
+        return 1
     res = annotate(html_text, report, lang=a.lang)
-    with open(a.out, 'w', encoding='utf-8') as f:
-        f.write(res['annotated_html'])
+    if res.get('error'):
+        print(json.dumps(res, ensure_ascii=False))
+        return 1
+    try:
+        with open(a.out, 'w', encoding='utf-8', newline='') as f:
+            f.write(res['annotated_html'])
+    except OSError as e:
+        print(json.dumps({'error': f'could not write {a.out}: {e}'}))
+        return 1
     if a.marks:
-        with open(a.marks, 'w', encoding='utf-8') as f:
-            json.dump(res['marks'], f, ensure_ascii=False, indent=1)
+        try:
+            with open(a.marks, 'w', encoding='utf-8') as f:
+                json.dump(res['marks'], f, ensure_ascii=False, indent=1)
+        except OSError as e:
+            print(json.dumps({'error': f'could not write {a.marks}: {e}'}))
+            return 1
     print(json.dumps({'out': a.out, 'marks': len(res['marks']),
                       'unplaced': len(res['unplaced']),
-                      'source_mismatch': res['source_mismatch']},
+                      'source_mismatch': res['source_mismatch'],
+                      'origin_verified': res.get('origin_verified', False)},
                      ensure_ascii=False))
     return 0
 

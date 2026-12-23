@@ -186,8 +186,12 @@ def main(argv):
     if 'error' in sarif:
         print(json.dumps(sarif, ensure_ascii=False))
         return 1
-    with open(a.out, 'w', encoding='utf-8') as f:
-        json.dump(sarif, f, ensure_ascii=False, indent=1)
+    try:
+        with open(a.out, 'w', encoding='utf-8') as f:
+            json.dump(sarif, f, ensure_ascii=False, indent=1)
+    except OSError as e:   # F05: directorio inexistente era traceback
+        print(json.dumps({'error': f'could not write {a.out}: {e}'}))
+        return 1
     summary = report.get('summary', {'high': 0, 'medium': 0, 'low': 0})
     print(json.dumps({'sarif': a.out,
                       'results': len(sarif['runs'][0]['results']),

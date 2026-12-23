@@ -1,6 +1,6 @@
 {
   "name": "achander",
-  "version": "5.82.1",
+  "version": "5.82.2",
   "description": "Achander: WCAG 2.2 accessibility audits for Gemini CLI (34 MCP tools + CLI).",
   "mcpServers": {
     "achander": {

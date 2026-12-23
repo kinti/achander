@@ -1,13 +1,13 @@
 {
   "name": "a11y-toolkit",
   "displayName": "Achander",
-  "version": "5.82.1",
+  "version": "5.82.2",
   "description": "Achander: WCAG 2.2 accessibility audits for Claude Code: 34 MCP tools (static and rendered audits, contrast math and pixel sampling, keyboard traps, reflow, SARIF, regression budgets) plus a skill that routes the full audit-fix-watch loop.",
   "author": {
     "name": "Jesús Quintana",
     "url": "https://jquin.net"
   },
-  "homepage": "https://a11y.es",
+  "homepage": "https://achander.com",
   "repository": "https://github.com/kinti/achander",
   "license": "MIT",
   "keywords": [

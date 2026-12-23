@@ -1,6 +1,6 @@
 # Tools reference
 
-Every tool, complete — description, arguments, and behavior annotations, generated from the server itself by `scripts/gen_readme.py` (`server.TOOLS` is the source of truth). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Auto-generated — edit `server.TOOLS` and rerun `scripts/gen_readme.py`, never this file by hand.
+Every tool, complete — description, arguments, and behavior annotations, generated from the server itself by `scripts/gen_readme.py` (`server.TOOLS` is the source of truth). All tools accept `lang` (`en|es|pt-BR`) unless noted; a few auxiliary texts fall back to English when untranslated; output is JSON unless noted. Auto-generated — edit `server.TOOLS` and rerun `scripts/gen_readme.py`, never this file by hand.
 
 ## Audit
 
@@ -143,7 +143,7 @@ Deterministic safe auto-fixes on HTML: a short closed list of fixes where the co
 
 - `form_errors`: inject the accessible form-error layer into forms without their own handling (default true).
 
-- `lang`: only if provided and <html> lacks lang.
+- `lang`: document language to set on <html> when the page lacks one (this tool has no separate message language: its applied/not_applied messages are always English).
 
 - `title`: only if provided and <title> is empty.
 
@@ -231,7 +231,7 @@ Real contrast of an element against whatever is behind it (image, gradient, vide
 
 <sub>read-only</sub>
 
-Nearest opaque color (RGB distance) to fg that reaches the target ratio against bg (4.5 default). Returns the color, its ratio and whether it lightens or darkens. — The fixer companion to a11y_contrast_pair failures. Returns JSON: {color, ratio, action} — the nearest opaque color reaching the target.
+Opaque color that reaches the target ratio against bg (4.5 default): the search walks the straight line from fg towards white and towards black (400 steps each) and keeps the closer passing step — an honest two-ray heuristic, not an exhaustive nearest-color search of the RGB cube. Returns the color, its ratio and whether it lightens or darkens. — The fixer companion to a11y_contrast_pair failures; two-ray search, not exhaustive. Returns JSON: {color, ratio, action} — a passing opaque color from the white/black two-ray search.
 
 
 **Arguments**

@@ -425,7 +425,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.1
+    rev: v5.82.2
     hooks:
       - id: achander-audit
 ```
@@ -477,10 +477,13 @@ achander audit --file page.html
 # Rendered MCP checks reuse a live fallback for the same browser preference.
 # Check hidden label text, image alternatives and the first matching ID.
 # Review zoom_no and zoom_max together on the last active viewport.
-achander fix --file page.html -o proposed.html
+achander fix --file page.html --page-lang en -o proposed.html
+# --page-lang sets the DOCUMENT language when <html> lacks one (3.1.1);
+# --lang stays the language of the messages. An invalid tag is a visible
+# error, never a silent skip.
 achander audit --file proposed.html
 achander guard --file page.html
-achander patches --file page.html -o changes.json --fixed review.html
+achander patches --file page.html --page-lang en -o changes.json --fixed review.html
 achander patches --file page.html --verify changes.json --fixed replay.html
 ```
 
@@ -669,7 +672,7 @@ audits and review. The CLI also includes regression and corpus commands.
 <!-- TOOLS:BEGIN -->
 ## The tools (34)
 
-Full reference: descriptions, arguments, return shapes and behavior in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
+Full reference: descriptions, arguments, return shapes and behavior in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en|es|pt-BR`) unless noted; a few auxiliary texts fall back to English when untranslated; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
 
 | Tool | Category | What it does |
 |---|---|---|
@@ -684,7 +687,7 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 | [`a11y_contrast_pair`](docs/tools.md#a11y_contrast_pair) | Fix & contrast | Contrast ratio + verdicts |
 | [`a11y_contrast_image`](docs/tools.md#a11y_contrast_image) | Fix & contrast | Text-over-image contrast |
 | [`a11y_contrast_dom`](docs/tools.md#a11y_contrast_dom) | Fix & contrast | Live-element contrast sampling |
-| [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Fix & contrast | Nearest passing color |
+| [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Fix & contrast | Passing color (two-ray search) |
 | [`a11y_badge`](docs/tools.md#a11y_badge) | Document | Honest SVG badge |
 | [`a11y_snapshot`](docs/tools.md#a11y_snapshot) | Watch (regressions) | A11y snapshot + tab order |
 | [`a11y_diff`](docs/tools.md#a11y_diff) | Watch (regressions) | Snapshot regression diff |

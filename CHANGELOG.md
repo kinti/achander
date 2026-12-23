@@ -1,8 +1,97 @@
 # Changelog
 
-## 5.82.1 — 2026-12-23
+## 5.82.2 — 2026-12-23
+
+- The project home is achander.com, everywhere (found live in the Claude
+  plugin card): the four launcher manifests that still declared
+  `homepage: https://a11y.es` (Agent Plugins, Claude Code, npm, VS Code)
+  now point at https://achander.com — server.json (the MCP registry card)
+  already did — and the same correction travels through the copy surfaces:
+  the CLI terminal signature reads `Achander · achander.com`, llms.txt
+  credits "the engine behind achander.com", SUPPORT/SECURITY point at the
+  achander.com service and the hola@achander.com mailbox, the GitHub
+  Action README alt text names the Achander symbol, and AGENTS.md names the
+  vendoring product achander.com (repo a11y.es). Historical CHANGELOG
+  entries keep the domain that was true when they shipped. What it does
+  NOT do: the legacy a11y.es badge endpoints (/b/, /v/) keep working and
+  stay referenced only where they are the live contract.
+- The CLI never shows a bare traceback again (F05 of the external review of
+  2026-12-23, all reproductions re-run): a last-resort catch in the
+  dispatcher turns any unhandled exception into `{"error": ...}` with exit
+  1 (argparse's exit 2 and KeyboardInterrupt pass through untouched), and
+  `wcag3`, `scope`, `annotate` and `sarif` validate their file reads, JSON
+  shapes and output writes up front with the same error contract.
+  What it does NOT do: it does not turn a red audit green — error paths
+  fail louder, not softer.
+- Invalid arguments follow one contract (F04, same review): `image
+  --sample abc` returns a controlled error dict instead of a ValueError,
+  `badge --score nan/inf` exit 2, `badge` JSON now reports the same clamped
+  score the SVG draws (101 no longer prints as 101 while the badge shows
+  100), and `mutants --n 0` is rejected as "not an exam".
+- The CHANGELOG closes for real on every release (F08, same review): the
+  5.82.1 section was empty with its bullets still under "main — pendiente"
+  because versionar inserted the new header ABOVE the marker; the rotation
+  is now a pure, unit-tested function (`rotar_pendiente`) that renames the
+  pending section and opens the fresh empty one after its bullets, the rev
+  updater replaces ANY stale `rev:` (not just the previous version), and
+  test_solido requires the current-version section to have content and no
+  published section to be empty. The 5.82.1 entry itself is repaired in
+  this same commit. What it does NOT do: it does not reconstruct the
+  pre-5.82 historical grouping.
+- Every `--lang` accepts every shipped locale pack (F06, same review): the
+  eight modules still hardcoded to es/en (mutants, fingerprints, validate,
+  scope, patterns, wiz, scroll, trace) now derive their choices from
+  `a11yi18n.available()`, so `--lang pt-BR` works across the whole CLI
+  exactly as the MCP tools already advertised; a static test pins that no
+  `--lang` regresses to a fixed list. Honest limit, now documented in the
+  READMEs: a few auxiliary texts still fall back to English when
+  untranslated.
+- Patch-set `params` keep their format contract (F13, new in this review):
+  the F01 relaxation that accepted any subset is closed — non-legacy sets
+  must carry the three base keys (`lang`, `title`, `form_errors`) and may
+  add `page_lang`; `params: {}` or `{"lang": null}` verify as mismatch
+  (bad format) again, and tests pin all four shapes.
+- `page_lang` is validated, not silently dropped (F14, same review): an
+  invalid or hostile tag is a visible error (argparse exit 2 on the CLI, an
+  error result over MCP), `patches --verify` rejects the option it used to
+  silently ignore, the MCP `a11y_autofix` schema now says its messages are
+  always English, and the English and Galician READMEs document
+  `--page-lang` in their example blocks like the Spanish one already did.
+- `annotate` is byte-faithful (F10, same review): it reads and writes with
+  `newline=''`, so CRLF line endings survive the annotated copy and the
+  source hash is computed over the document exactly as decoded (the
+  audit file lane reads the same raw way, aligning file and URL hashing);
+  reports without `source_sha256` are still applied but the result now
+  carries `origin_verified: false` so accepting their paths is a visible
+  decision. Tests cover CRLF preservation, hash coherence and the
+  no-hash/mismatch paths.
+- Fetch errors carry structure, subtitles read locally, operators can
+  close the origin (F11, same review): HTTP failures return `http_status`
+  alongside the localized message, `vtt` accepts a local file path with
+  the same 2 MB limit (URLs remain the MCP contract), and the new
+  `A11Y_FORBID_PRIVATE_ORIGIN` environment variable lets MCP operators
+  reject initial URLs that resolve to private networks — documented in
+  SECURITY.md. The engine is ruff-clean (16 warnings fixed, among them two
+  dead imports and an ambiguous-variable rename) and VALIDATION.md now
+  cross-links its exact-node wording with the README's dated figures.
+- `a11y_suggest_color` says what it does (F12, same review): the docs and
+  the tool description no longer claim the "nearest" color — the search
+  walks the fg→white and fg→black lines (400 steps each) and keeps the
+  closer passing step, and every surface (schema, README tables in es/en,
+  tools.md, llms.txt) describes the two-ray heuristic as such. The
+  algorithm itself is unchanged.
+- First test suite for the W3C Nu integration (F09, same review):
+  `tests/test_validate.py` drives `a11yvalidate` with a network double
+  (no real calls), pinning the message→criterion mapping, the POST-no-URL
+  privacy shape, self-hosted bases and the pt-BR acceptance; the tautological
+  message-language assertion in test_page_lang now really checks es vs en,
+  the XSS test exercises the `page_lang` defense, test_mcp covers `page_lang`
+  valid and hostile over stdio, and the A/AA counts are derived from
+  MODES_BY_CRITERION instead of stale literals.
 
 ## main — pendiente
+
+## 5.82.1 — 2026-12-23
 
 - Document language and report language are two separate parameters in the
   safe autofix (F01 of the external review published 2026-12-23, reproduced

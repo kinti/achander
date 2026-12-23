@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.1
+    rev: v5.82.2
     hooks:
       - id: achander-audit
 ```
@@ -687,7 +687,8 @@ comprobar regresiones y evaluar entregas sobre el corpus.
 
 La referencia completa incluye las descripciones, los argumentos y el
 formato de respuesta. Salvo que se indique lo contrario, las herramientas
-aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
+aceptan `lang` (`en`, `es` o `pt-BR`; algún texto auxiliar sin traducir cae
+al inglés) y devuelven JSON. [Referencia MCP](docs/tools.md)
 
 | Herramienta | Categoría | Qué hace |
 |---|---|---|
@@ -702,7 +703,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_contrast_pair`](docs/tools.md#a11y_contrast_pair) | Corrección y contraste | Relación de contraste y resultado por criterio |
 | [`a11y_contrast_image`](docs/tools.md#a11y_contrast_image) | Corrección y contraste | Contraste de texto sobre imagen |
 | [`a11y_contrast_dom`](docs/tools.md#a11y_contrast_dom) | Corrección y contraste | Mide el contraste del elemento renderizado |
-| [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Corrección y contraste | Color más cercano que cumple el contraste |
+| [`a11y_suggest_color`](docs/tools.md#a11y_suggest_color) | Corrección y contraste | Color que cumple el contraste por dos rectas (blanco/negro) |
 | [`a11y_badge`](docs/tools.md#a11y_badge) | Documentar | Insignia SVG con la puntuación y su alcance |
 | [`a11y_snapshot`](docs/tools.md#a11y_snapshot) | Regresiones | Captura de accesibilidad y orden de tabulación |
 | [`a11y_diff`](docs/tools.md#a11y_diff) | Regresiones | Compara dos capturas de accesibilidad |

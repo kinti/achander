@@ -25,7 +25,7 @@ import argparse
 import json
 import sys
 
-from .a11yaudit import CRIT, T, compute_score
+from .a11yaudit import CRIT, compute_score
 
 from . import a11yi18n
 _TD = a11yi18n.pair('scroll')  # locales/<lang>.json — community-editable
@@ -232,7 +232,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('url')
     ap.add_argument('--max-batches', type=int, default=5)
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=a11yi18n.available())
     ap.add_argument('--timeout', type=int, default=45)
     a = ap.parse_args(argv)
     try:

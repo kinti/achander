@@ -6216,7 +6216,8 @@ class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
                 _same = (_us(newurl).netloc.lower() == (req.host or '').lower())
             except Exception:  # noqa: BLE001
                 _same = False
-            _guard = (lambda _u: _same or not _redirect_to_private(_u))
+            def _guard(_u):  # noqa: E731 salió del lambda (ruff)
+                return _same or not _redirect_to_private(_u)
         if _guard is not True and not _guard(newurl):
             raise _FetchError('err_redirect_blocked', url=newurl[:96])
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -6248,6 +6249,13 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
         # política única para TODAS las rutas de descarga (audit_url la
         # comprobaba; audit_site y el crawl pasaban por aquí sin frontera)
         return {'error': f'scheme not allowed: {scheme or url[:24]!r} (http/https only)'}
+    if os.environ.get('A11Y_FORBID_PRIVATE_ORIGIN'):
+        # OPT-IN de servidor (F11, revisión 2026-12-23): la URL inicial del
+        # usuario es intención explícita y por defecto NUNCA se bloquea; quien
+        # corre el motor tras prompts no confiables (MCP público) puede cerrar
+        # también la ventana del origen con esta variable
+        if _redirect_to_private(url):
+            raise _FetchError('err_origin_blocked', url=url[:96])
     req = urllib.request.Request(url, headers={
         'User-Agent': 'Mozilla/5.0 (compatible; a11y-toolkit/3.2; WCAG audit)',
         'Accept': 'text/html,application/xhtml+xml',
@@ -6255,6 +6263,10 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
     })
     try:
         response = _OPENER.open(req, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        # 404 y compañía: el estado viaja ESTRUCTURADO, no solo dentro del
+        # texto (F11) — el consumidor programático lee http_status
+        raise _FetchError('err_http_status', status=error.code) from error
     except urllib.error.URLError as error:
         if not isinstance(error.reason, ssl.SSLCertVerificationError):
             raise
@@ -6361,7 +6373,11 @@ def audit_url(url, timeout=30, lang='en', standard=None, target=None):
     try:
         html_text = _fetch(url, timeout=timeout, _meta=_meta)
     except _FetchError as e:
-        return {'error': e.message(lang)}
+        # F11: el estado HTTP viaja estructurado además del texto localizado
+        out = {'error': e.message(lang)}
+        if e.key == 'err_http_status':
+            out['http_status'] = e.fmt.get('status')
+        return out
     except ValueError as e:
         return {'error': str(e)}
     except Exception as e:  # noqa: BLE001
@@ -6777,7 +6793,8 @@ def audit_changed(base='HEAD', lang='en', cwd='.'):
         filepath = os.path.join(cwd, f)
         if not os.path.exists(filepath):
             continue  # renombrado/eliminado entre el diff y ahora
-        with open(filepath, encoding='utf-8', errors='replace') as fh:
+        # newline='': hash fiel en bytes (F10) — mismo convenio que annotate
+        with open(filepath, encoding='utf-8', errors='replace', newline='') as fh:
             report = audit_html(fh.read(MAX_HTML + 1), f, lang=lang)
         if report.get('error'):
             return report
@@ -6875,7 +6892,9 @@ def main(argv):
             return 1
     else:
         try:
-            with open(a.file, encoding='utf-8', errors='replace') as f:
+            # newline='': hash fiel en bytes (F10) — un CRLF del fichero es un
+            # CRLF en source_sha256 y en annotate, no una normalización oculta
+            with open(a.file, encoding='utf-8', errors='replace', newline='') as f:
                 res = audit_html(f.read(MAX_HTML + 1), a.file, lang=a.lang,
                                  standard=a.standard, target=a.target)
         except OSError as e:

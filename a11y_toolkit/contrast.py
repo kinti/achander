@@ -67,13 +67,13 @@ wheat:f5deb3 white:ffffff whitesmoke:f5f5f5 yellow:ffff00 yellowgreen:9acd32
 COLOR_NAMES = {n: h for n, h in (par.split(':') for par in _NAMES.split())}
 
 
-def _hsl_a_rgb(h, s, l):
+def _hsl_a_rgb(h, s, light):
     """h [0,360), s/l [0,1] → (r,g,b) 0-255."""
     h = (h % 360) / 360.0
     def f(n):
         k = (n + h * 12) % 12
-        a = s * min(l, 1 - l)
-        return int(255 * (l - a * max(-1, min(k - 3, 9 - k, 1))) + 0.5)
+        a = s * min(light, 1 - light)
+        return int(255 * (light - a * max(-1, min(k - 3, 9 - k, 1))) + 0.5)
     return f(0), f(8), f(4)
 
 
@@ -213,10 +213,13 @@ def verdicts(r, lang='en'):
 
 
 def suggest(fg, bg, target=4.5, lang='en'):
-    """Color opaco más cercano (distancia RGB) al original que cumple el objetivo.
+    """Color opaco que cumple el objetivo por el camino más corto de DOS rectas.
 
-    Prueba mezclas hacia blanco y hacia negro y elige la de menor distancia real,
-    con búsqueda fina de 400 pasos."""
+    Recorre la recta fg→blanco y la recta fg→negro (400 pasos cada una), se
+    queda con el primer paso que cumple en cada una y elige la de menor
+    distancia real. Es una heurística honesta de dos rectas, NO una búsqueda
+    exhaustiva del color más cercano del cubo RGB (F12, revisión 2026-12-23:
+    la documentación anterior decía «más cercano» y el algoritmo no lo es)."""
     t9 = _t(lang)
     if bg.get('a', 1) < 1:
         bg = composite(bg, WHITE)
@@ -527,7 +530,10 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
     else:
         x, y, rw, rh = 0, 0, w, h
 
-    sample = max(1, int(sample))
+    try:
+        sample = max(1, int(sample))   # F04: 'abc'/1.5 eran traceback, no error
+    except (TypeError, ValueError):
+        return {'error': t9['invalid_sample']}
     # Guardián de rendimiento: regiones gigantes aumentan el paso automáticamente.
     budget = 2_000_000
     if (rw // sample) * (rh // sample) > budget:

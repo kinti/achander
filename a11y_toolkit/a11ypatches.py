@@ -33,7 +33,7 @@ import hashlib
 import json
 import sys
 
-from .a11yfix import autofix as _autofix
+from .a11yfix import autofix as _autofix, _PAGE_LANG_RE
 from . import a11yi18n
 
 FORMAT = 'a11y-patches/2'
@@ -94,7 +94,8 @@ def apply_patches(html_text, patch_set, lang='en'):
     legacy = patch_set['format'] == LEGACY_FORMAT
     params = patch_set.get('params', {} if legacy else None)
     if (not isinstance(params, dict)
-            or (not legacy and not set(params) <= {'lang', 'title', 'form_errors', 'page_lang'})
+            or (not legacy and not {'lang', 'title', 'form_errors'} <= set(params)
+                                       <= {'lang', 'title', 'form_errors', 'page_lang'})
             or (legacy and 'fixed_sha256' in patch_set)
             or any(params.get(k) is not None and not isinstance(params[k], str)
                    for k in ('lang', 'title', 'page_lang'))
@@ -134,6 +135,11 @@ def main(argv):
     ap.add_argument('--page-lang', dest='page_lang',
                     help='document language to set on <html> when the page lacks one (3.1.1); only if provided')
     a = ap.parse_args(argv)
+    if a.verify and a.page_lang is not None:
+        # F14: en verify la opción es mentira — solo se construye en build
+        ap.error('--page-lang applies to build mode only (it is sealed into the patch set)')
+    if not a.verify and a.page_lang and not _PAGE_LANG_RE.fullmatch(a.page_lang.strip()):
+        ap.error(f"--page-lang must be a BCP-47 style tag (es, pt-BR, gl-ES): {a.page_lang[:32]!r}")
     path = a.html_file or a.html_opt
     if not path:
         ap.error('an HTML file is required (positional or --file)')

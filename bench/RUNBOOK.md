@@ -15,7 +15,7 @@ the human half: publish the month's honest reading. This is that loop.
 4. **Commit direct to main**: `bench: YYYY-MM` (docs-only precedent; this
    isn't release-gated).
 5. **(Optional, recommended)** mutant cross-check — see below.
-6. **(Optional, human)** a short note on dev.to / a11y.es — Jesús's call,
+6. **(Optional, human)** a short note on dev.to / achander.com — Jesús's call,
    never automatic.
 
 ## The rules (what makes it credible)

@@ -234,7 +234,7 @@ def _blank_unwarned(html, rng):
                         f'<p>See the <a href="https://example.org/data/{k}" '
                         f'target="_blank">open data set</a> behind these '
                         f'numbers.</p>\n</main>', 1), \
-        f'target=_blank link without new-window warning'
+        'target=_blank link without new-window warning'
 
 
 def _autocomplete_removed(html, rng):
@@ -413,12 +413,13 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--seed', type=int, default=7, help='exam id (same seed, same exam)')
     ap.add_argument('--n', type=int, default=12, help='number of mutants')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    from .a11yi18n import available as _locales   # F06: los packs presentes,
+    ap.add_argument('--lang', default='en', choices=_locales())  # no una lista fija
     ap.add_argument('--out', help='directory: writes each page + answers.json '
                                   '(sealed log) for external examiners')
     a = ap.parse_args(argv)
-    if a.n < 0:
-        ap.error('--n must be non-negative')
+    if a.n < 1:
+        ap.error('--n must be a positive integer (0 mutants is not an exam)')
     report = run_exam(a.seed, a.n, lang=a.lang)
     if a.out:
         exam = generate(a.seed, a.n)

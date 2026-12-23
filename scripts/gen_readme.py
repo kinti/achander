@@ -80,10 +80,13 @@ def _titulo(name):
 def tabla():
     """Sección compacta del README: tabla tool | categoría | qué hace."""
     _validar_categorias()
+    from a11y_toolkit import a11yi18n as _i18n
+    _langs = '|'.join(_i18n.available())
     lineas = [f'## The tools ({len(server.TOOLS)})', '',
               'Full reference: descriptions, arguments, return shapes and '
               'behavior in [docs/tools.md](docs/tools.md). All tools accept '
-              '`lang` (`en`|`es`) unless noted; output is JSON unless noted. '
+              f'`lang` (`{_langs}`) unless noted; a few auxiliary texts fall '
+              'back to English when untranslated; output is JSON unless noted. '
               'Generated from `server.TOOLS` by `scripts/gen_readme.py`.', '',
               '| Tool | Category | What it does |',
               '|---|---|---|']
@@ -111,13 +114,16 @@ def _entrada(t):
 def seccion():
     """Referencia completa para docs/tools.md."""
     _validar_categorias()
+    from a11y_toolkit import a11yi18n as _i18n
+    _langs = '|'.join(_i18n.available())
     lineas = ['# Tools reference', '',
               'Every tool, complete — description, arguments, and behavior '
               'annotations, generated from the server itself by '
               '`scripts/gen_readme.py` (`server.TOOLS` is the source of truth). '
-              'All tools accept `lang` (`en`|`es`) unless noted; output is JSON '
-              'unless noted. Auto-generated — edit `server.TOOLS` and rerun '
-              '`scripts/gen_readme.py`, never this file by hand.', '']
+              f'All tools accept `lang` (`{_langs}`) unless noted; a few '
+              'auxiliary texts fall back to English when untranslated; output '
+              'is JSON unless noted. Auto-generated — edit `server.TOOLS` and '
+              'rerun `scripts/gen_readme.py`, never this file by hand.', '']
     for cat, names in CATEGORIAS:
         lineas.append(f'## {cat}')
         lineas.append('')

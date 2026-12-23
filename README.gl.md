@@ -230,6 +230,8 @@ achander locate --file page.html --query "Save" --role button
 # Compara o redondeo de HSL e RGB
 achander pair "hsl(0 0% 30%)" "rgb(30% 30% 30%)"
 achander annotate page.html --report audit.json -o annotated.html --marks marks.json
+# Corrixe e pecha a lingua do documento só se falta (a lingua dos mensaxes vai en --lang)
+achander fix --file page.html --page-lang gl -o proposta.html
 ```
 
 ![O campo de correo da demo aparece enmarcado coa marca m1.](docs/annotated-page.png)
@@ -281,7 +283,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.1
+    rev: v5.82.2
     hooks:
       - id: achander-audit
 ```

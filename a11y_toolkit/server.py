@@ -79,7 +79,6 @@ from .a11ypdf import pdf_screen as pdf_screen_fn  # noqa: E402
 from .a11ydocx import docx_screen as docx_screen_fn  # noqa: E402
 from .a11ydom import audit_reduced_motion as reduced_motion_fn, audit_forced_colors as forced_colors_fn  # noqa: E402
 from .a11ydisprove import disprove as disprove_fn  # noqa: E402
-from .a11yledger import record as ledger_record, gaps as ledger_gaps, summary as ledger_summary  # noqa: E402
 from .a11ybadge import badge as badge_fn  # noqa: E402
 from .a11yaudit import audit_site as audit_site_fn  # noqa: E402
 from .a11ydom import contrast_dom as contrast_dom_fn  # noqa: E402
@@ -93,7 +92,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-from . import __version__ as VERSION  # fuente única: a11y_toolkit/__init__.py
+from . import __version__ as VERSION  # noqa: E402 — fuente única: __init__.py
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -224,9 +223,11 @@ TOOLS = [
     },
     {
         'name': 'a11y_suggest_color',
-        'description': ('Nearest opaque color (RGB distance) to fg that reaches the target '
-                        'ratio against bg (4.5 default). Returns the color, its ratio and '
-                        'whether it lightens or darkens.'),
+        'description': ('Opaque color that reaches the target ratio against bg (4.5 default): '
+                        'the search walks the straight line from fg towards white and towards '
+                        'black (400 steps each) and keeps the closer passing step — an honest '
+                        'two-ray heuristic, not an exhaustive nearest-color search of the RGB '
+                        'cube. Returns the color, its ratio and whether it lightens or darkens.'),
         'inputSchema': {'type': 'object', 'properties': {
             'fg': {'type': 'string'}, 'bg': {'type': 'string'},
             'target': {'type': 'number'},
@@ -293,7 +294,7 @@ TOOLS = [
             'html': {'type': 'string', 'description': 'raw HTML to fix'},
             'url': {'type': 'string', 'description': 'URL context for the report metadata (default: "(html)")'},
             'form_errors': {'type': 'boolean', 'description': 'inject the accessible form-error layer into forms without their own handling (default true)'},
-            'lang': {'type': 'string', 'description': 'only if provided and <html> lacks lang'},
+            'lang': {'type': 'string', 'description': 'document language to set on <html> when the page lacks one (this tool has no separate message language: its applied/not_applied messages are always English)'},
             'title': {'type': 'string', 'description': 'only if provided and <title> is empty'},
         }, 'required': ['html']},
     },
@@ -808,7 +809,7 @@ _ROUTING = {
  'a11y_scroll': 'For paginated feeds only; general page audit is a11y_audit_url/dom.',
  'a11y_contrast_pair': 'For flat pairs; text over images needs a11y_contrast_image.',
  'a11y_contrast_image': 'Use instead of a11y_contrast_pair whenever the background is a photo/gradient.',
- 'a11y_suggest_color': 'The fixer companion to a11y_contrast_pair failures.',
+ 'a11y_suggest_color': 'The fixer companion to a11y_contrast_pair failures; two-ray search, not exhaustive.',
  'a11y_snapshot': 'Capture half of the watch loop; compare with a11y_diff (or a11y_diff_urls for two live URLs).',
  'a11y_diff': 'Compares two existing snapshots; a11y_diff_urls snapshots both for you.',
  'a11y_diff_urls': 'Convenience for staging-vs-production; manual control is snapshot + a11y_diff.',
@@ -845,7 +846,7 @@ _ANN = {
     'a11y_diff_urls':        ('Staging vs production diff', True, True),
     'a11y_contrast_pair':    ('Contrast ratio + verdicts', True, False),
     'a11y_contrast_image':   ('Text-over-image contrast', True, False),
-    'a11y_suggest_color':    ('Nearest passing color', True, False),
+    'a11y_suggest_color':    ('Passing color (two-ray search)', True, False),
     'a11y_autofix':          ('Deterministic safe auto-fixes', True, False),
     'a11y_aria_live_snippet': ('aria-live monitor snippet', True, False),
     'a11y_badge':            ('Honest SVG badge', True, False),
@@ -881,7 +882,7 @@ _RETURNS = {
     'a11y_audit_dom': 'Returns JSON: {mode, url, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary, score_note} — same shape as the static audit.',
     'a11y_contrast_pair': 'Returns JSON: {text, background, ratio, verdicts [{criterion, level, threshold, passes}], aa_suggestion?}.',
     'a11y_contrast_image': 'Returns JSON: {worst_ratio, median_ratio, p95_ratio, area_passes_aa_normal_text_4_5, worst_zone, sampled_pixels}.',
-    'a11y_suggest_color': 'Returns JSON: {color, ratio, action} — the nearest opaque color reaching the target.',
+    'a11y_suggest_color': 'Returns JSON: {color, ratio, action} — a passing opaque color from the white/black two-ray search.',
     'a11y_forced_colors': 'Returns JSON with mode, url, normal, forced, coverage, optional coverage_truncated, score, findings, summary and limits.',
     'a11y_snapshot': 'Returns JSON with url, ts, elements, focus_order, focus_coverage and optional accessibility_tree.',
     'a11y_diff': 'Returns JSON with ok, summary, added, removed, renamed, focus, tree and optional focus_inconclusive.',

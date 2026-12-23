@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "a11y-toolkit",
-  "version": "5.82.1",
+  "version": "5.82.2",
   "description": "Achander is a WCAG 2.2 accessibility engine for agents: 34 MCP tools + CLI. Audits, contrast fixing, SARIF, EARL/ACT, and a CI ratchet where only NEW findings block.",
   "author": {
     "name": "Jesús Quintana",
     "url": "https://jquin.net"
   },
-  "homepage": "https://a11y.es",
+  "homepage": "https://achander.com",
   "repository": "https://github.com/kinti/achander",
   "license": "MIT",
   "keywords": [

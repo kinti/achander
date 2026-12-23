@@ -67,7 +67,8 @@ def main(argv):
                     'and tender annex. Also non-interactive commands exist.')
     ap.add_argument('--url', help='page to audit (skipped from the questions if given)')
     ap.add_argument('--file', help='local html to audit')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    from .a11yi18n import available as _locales   # F06: los packs presentes,
+    ap.add_argument('--lang', default='en', choices=_locales())  # no una lista fija
     ap.add_argument('-o', '--out', default='scope.json',
                     help='where the scope artifact is written (default scope.json)')
     a = ap.parse_args(argv)

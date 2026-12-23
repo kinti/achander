@@ -753,7 +753,7 @@ def main(argv):
                                      'region that must announce after it (4.1.3)')
     s1.add_argument('--auth-state', help='Playwright storage_state JSON (session)')
     s1.add_argument('--timeout', type=int, default=45)
-    s1.add_argument('--lang', choices=('en', 'es'), default='en')
+    s1.add_argument('--lang', choices=a11yi18n.available(), default='en')
     s1.add_argument('--capture-dialog-state', action='store_true',
                     help='record minimal dialog state per step (open modal '
                          'count + focus inside) for diff --gate-dialog-state')
@@ -764,9 +764,9 @@ def main(argv):
     s2.add_argument('--gate-dialog-state', action='store_true',
                     help='opt-in: compare captured dialog state (focus stays '
                          'the only default gate; missing evidence = INCONCLUSIVE)')
-    s2.add_argument('--lang', choices=('en', 'es'), default='en')
+    s2.add_argument('--lang', choices=a11yi18n.available(), default='en')
     a = p.parse_args(argv)
-    messages = _TRACE_MESSAGES[a.lang]
+    messages = _TRACE_MESSAGES.get(a.lang, _TRACE_MESSAGES['en'])
 
     if a.cmd == 'trace':
         script = None

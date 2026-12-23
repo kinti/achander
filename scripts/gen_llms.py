@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Genera llms.txt — el índice del repo para agentes (convención llmstxt.org).
 
-El patrón se inventó en a11y.es (/llms.txt); aquí se porta al repo del motor.
+El patrón se inventó en el servicio (hoy achander.com, /llms.txt); aquí se
+porta al repo del motor.
 Generado desde server.TOOLS + las categorías de gen_readme (fuente única):
 añadir una tool y correr este script actualiza el índice. --check falla si
 el fichero está desincronizado (apt para CI, ya cableado en el Makefile).
@@ -110,8 +111,8 @@ def build():
              'remainder per criterion.')
     L.append('- Zero telemetry, zero core dependencies (Playwright/Pillow optional '
              'behind import guards). Python 3.9+.')
-    L.append('- The engine behind a11y.es (a separate Spanish-market service; this '
-             'repository is the engine).')
+    L.append('- The engine behind achander.com (a separate Spanish-market service; '
+             'this repository is the engine).')
     L.append('')
     L.append('## Quickstart')
     L.append('```bash')

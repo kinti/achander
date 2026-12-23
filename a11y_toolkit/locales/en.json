@@ -284,6 +284,8 @@
     },
     "err_too_big": "HTML larger than {mb} MB",
     "err_incomplete_html": "Incomplete HTTP response body; audit cancelled",
+    "err_http_status": "the server answered HTTP {status}",
+    "err_origin_blocked": "origin disallowed: A11Y_FORBID_PRIVATE_ORIGIN is set and the URL resolves to a private network ({url})",
     "err_tls_certificate": "Python could not verify the site's TLS certificate. Check the site's certificate chain and the certificate store for the Python used by Achander. With uvx, use --python to select an interpreter with the appropriate trusted certificates. TLS error: {detail} Installing certifi into the same environment (pip install certifi) lets Achander retry automatically with its CA store.",
     "err_not_html": "the URL does not return HTML (Content-Type: {ct})",
     "role_no_tabindex": {
@@ -399,6 +401,7 @@
     "interp": "Text contrast must be evaluated against the REAL background behind it: use worst_ratio to find the most hostile area and area_passes_aa_normal_text_4_5 to know how much surface is safe. If area_passes_aa_normal_text_4_5 < 100% for text over image, you need an overlay/scrim or repositioned alternative text.",
     "invalid_color": "invalid color (use #rgb, #rrggbb or rgb(r,g,b))",
     "invalid_region": "region must be x,y,width,height (comma-separated numbers)",
+    "invalid_sample": "sample must be a positive integer step in pixels (e.g. 4)",
     "lightening": "lightening",
     "load_error": "could not load image",
     "no_box": "the element matched by {s} has no visible box to sample",
@@ -555,7 +558,8 @@
     "autocomplete": "{n} inputs with their autocomplete token (1.3.5)",
     "lang": "<html lang=\"{code}\"> added (3.1.1)",
     "title": "<title> added (2.4.2)",
-    "form_errors": "accessible error layer on {forms} form(s), {fields} field(s): 3.3.1 identification + 3.3.3 attribute-derived suggestions"
+    "form_errors": "accessible error layer on {forms} form(s), {fields} field(s): 3.3.1 identification + 3.3.3 attribute-derived suggestions",
+    "page_lang_invalid": "invalid page language {value!r}: expected a BCP-47 style tag such as es, pt-BR or gl-ES; nothing was written"
   },
   "journey": {
     "journey_dialog_trap": [

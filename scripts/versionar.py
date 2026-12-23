@@ -28,6 +28,24 @@ def bump_fichero(ruta, ancla, nuevo_valor, etiqueta):
     print(f'  ✓ {ruta}: {etiqueta}')
 
 
+def rotar_pendiente(texto, nueva, hoy):
+    """Cierra la sección "main — pendiente" como la versión que se publica y
+    abre una pendiente nueva VACÍA después de sus bullets (F08, revisión
+    externa 2026-12-23: el replace anterior insertaba la cabecera nueva
+    ENCIMA del marcador y los bullets quedaban dentro de la pendiente,
+    publicando una sección vacía). Devuelve el texto rotado, o None si no
+    hay marcador. Función pura: testable sin tocar el fichero real."""
+    marcador = '## main — pendiente'
+    if marcador not in texto:
+        return None
+    texto = texto.replace(marcador, f'## {nueva} — {hoy}', 1)
+    pos = texto.find(f'## {nueva} — {hoy}')
+    fin = texto.find('\n## ', pos)
+    if fin == -1:
+        return texto.rstrip('\n') + '\n\n## main — pendiente\n'
+    return texto[:fin] + '\n## main — pendiente\n' + texto[fin:]
+
+
 def main():
     if len(sys.argv) < 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1] or ''):
         print(__doc__)
@@ -72,13 +90,10 @@ def main():
         import datetime as _dt
         _chg = os.path.join(AQUI, 'CHANGELOG.md')
         _texto = open(_chg, encoding='utf-8').read()
-        _marcador = '## main — pendiente'
-        if _marcador in _texto:
-            _hoy = _dt.date.today().isoformat()
-            _texto = _texto.replace(
-                _marcador, f'## {nueva} — {_hoy}\n\n## main — pendiente', 1)
-            open(_chg, 'w', encoding='utf-8').write(_texto)
-            print(f'  ✓ CHANGELOG: sección {nueva} — {_hoy} cerrada, pendiente nueva abierta')
+        _rotado = rotar_pendiente(_texto, nueva, _dt.date.today().isoformat())
+        if _rotado is not None:
+            open(_chg, 'w', encoding='utf-8').write(_rotado)
+            print(f'  ✓ CHANGELOG: sección {nueva} — {_dt.date.today().isoformat()} cerrada, pendiente nueva abierta')
         else:
             print('  ⚠ CHANGELOG sin sección "main — pendiente": sin rotar')
         # la rev del ejemplo pre-commit viaja con el release (test_solido la
@@ -87,10 +102,13 @@ def main():
             _p = os.path.join(AQUI, _rf)
             if os.path.exists(_p):
                 _t2 = open(_p, encoding='utf-8').read()
-                _vieja = f'rev: v{actual}'
-                if _vieja in _t2:
-                    open(_p, 'w', encoding='utf-8').write(_t2.replace(_vieja, f'rev: v{nueva}'))
-                    print(f'  ✓ {_rf}: rev de pre-commit → v{nueva}')
+                # CUALQUIER rev anterior cuenta (F07, proceso): anclar al
+                # reemplazo de la versión actual hacía depender el arreglo de
+                # que el README citara exactamente la versión previa
+                _t3, _nrev = re.subn(r'rev: v\d+\.\d+\.\d+', f'rev: v{nueva}', _t2)
+                if _nrev:
+                    open(_p, 'w', encoding='utf-8').write(_t3)
+                    print(f'  ✓ {_rf}: rev de pre-commit → v{nueva} ({_nrev})')
         package = 'name = "a11y-toolkit"\nversion = '
         bump_fichero('uv.lock', f'{package}"{actual}"', f'{package}"{nueva}"', 'uv.lock')
         bump_fichero('pyproject.toml', f'version = "{actual}"', f'version = "{nueva}"', 'versión')

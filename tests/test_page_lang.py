@@ -37,8 +37,15 @@ check('default: no <html lang> injected on a Spanish page',
 r = autofix(ES_PAGE, lang='es', page_lang='pt-BR')
 check('explicit page_lang sets the document language',
       '<html lang="pt-BR">' in r['fixed_html'])
-check('messages stay in the report language',
-      any('añadido' in a['fix'] or 'Corrección' in a['fix'] or a['fix'] for a in r['applied']))
+check('messages stay in the report language (es)',
+      any('añadido' in a['fix'] for a in r['applied'] if a['signal'] == 'lang_missing'))
+r_en = autofix(ES_PAGE, lang='en', page_lang='pt-BR')
+check('messages stay in the report language (en, never es)',
+      any('added' in a['fix'] and 'añadido' not in a['fix']
+          for a in r_en['applied'] if a['signal'] == 'lang_missing'))
+r_bad = autofix(ES_PAGE, page_lang='es" onclick="evil')
+check('invalid page_lang is a visible error, not silence',
+      'error' in r_bad and 'onclick' not in r_bad.get('fixed_html', ''))
 check('lang_missing signal recorded once',
       sum(1 for a in r['applied'] if a['signal'] == 'lang_missing') == 1)
 

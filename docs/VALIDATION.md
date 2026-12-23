@@ -99,7 +99,9 @@ reports and changed replay HTML block a complete comparison. Read the exit
 status and complete flag before using totals. Errors can stop a run before
 a report is written. Use fresh output filenames. Even a complete replay
 uses separate loads and cannot prove identical runtime state. No current
-exact-node total is published here.
+exact-node total is published here (the historical exact-node figures
+463/731 and 405/731 quoted in the README belong to their dated
+measurements; this document reports the live protocol, not those runs).
 
 ## Reserved evaluation protocol v1
 

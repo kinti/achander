@@ -6,8 +6,8 @@ Rules for coding agents (and humans) contributing to this repository.
 
 A zero-dependency (stdlib-only) WCAG 2.2 accessibility engine + MCP server
 (34 tools) + CLI. Python 3.9+. The engine runs as an MCP server, a CLI
-(`a11ytoolkit`), and is vendored by a11y.es (production). Zero telemetry is a
-product promise — never add phone-home code.
+(`a11ytoolkit`), and is vendored by achander.com (production; repo
+`a11y.es`). Zero telemetry is a product promise — never add phone-home code.
 
 ## The constellation (who consumes this engine)
 
@@ -18,8 +18,9 @@ private `a11y-toolkit-pro/ARCHITECTURE.md`):
   tender annexes, WCAG-EM sampling, remediation planning), extracted from
   this repo on 2026-11-04 by founder decision. Depends on this engine,
   never the reverse. Nothing from those modules comes back here.
-- **a11y.es** (private product) — vendors this engine into its Docker
-  image; changes here ship to production via their sync ritual.
+- **achander.com** (private product; repo `a11y.es`) — vendors this engine
+  into its Docker image; changes here ship to production via their sync
+  ritual. The public home of the project is https://achander.com.
 - **Lince/cpa11y** (private product) — pins this engine by commit.
 
 Implications for ANY change here: keep the engine runnable with the pro

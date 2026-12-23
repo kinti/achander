@@ -38,7 +38,7 @@ from .a11yaudit import (audit_conditions, audit_conditions_match, completed_repo
 # 2026-10) — schedulers and interactive writers coexist here.
 _LOCKS = {}
 
-from contextlib import contextmanager
+from contextlib import contextmanager  # noqa: E402 (tras _LOCKS)
 
 
 @contextmanager

@@ -82,7 +82,7 @@ from . import a11ydoctor
 from . import a11ypatterns
 from . import a11ywiz
 
-_TERMINAL_SIGNATURE = 'Achander by a11y.es'
+_TERMINAL_SIGNATURE = 'Achander · achander.com'
 _TERMINAL_ART = """ ###   #### #   #  ###  #   # ####  ##### ####
 #   # #     #   # #   # ##  # #   # #     #   #
 #   # #     #   # #   # # # # #   # #     #   #
@@ -192,6 +192,14 @@ def main(argv=None):
         return modulo.main(args)
     except a11ydom.BrowserLaunchBlocked as exc:
         print(json.dumps(exc.report(), ensure_ascii=False))
+        return 1
+    except Exception as exc:  # noqa: BLE001 — último recurso (F05, revisión
+        # externa 2026-12-23): un bug de manejo de ficheros/JSON en cualquier
+        # subcomando entrega {"error": ...} + rc 1, JAMÁS un traceback desnudo.
+        # SystemExit (argparse rc 2) y KeyboardInterrupt son BaseException y
+        # pasan intactos.
+        print(json.dumps({'error': f'{type(exc).__name__}: {exc}'},
+                         ensure_ascii=False))
         return 1
 
 

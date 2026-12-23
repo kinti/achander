@@ -506,7 +506,7 @@ def audit_patterns(url, timeout=45, lang='en', auth_state=None, browser='auto'):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('url')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    ap.add_argument('--lang', default='en', choices=a11yi18n.available())
     ap.add_argument('--timeout', type=int, default=45)
     ap.add_argument('--auth-state', help='Playwright storage_state JSON (session)')
     ap.add_argument('-o', '--out', help='write the report here (default: stdout)')

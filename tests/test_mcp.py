@@ -43,6 +43,15 @@ REQ = [
     {'jsonrpc': '2.0', 'id': 16, 'method': 'tools/call',
      'params': {'name': 'a11y_autofix',
                 'arguments': {'html': '<html><head><meta name="viewport" content="width=device-width, user-scalable=no"><title></title></head><body><input type="email" name="correo"></body></html>', 'lang': 'es', 'title': 'T'}}},
+    # F14 (revisión 2026-12-23): page_lang por MCP — válido sella, hostil es error
+    {'jsonrpc': '2.0', 'id': 17, 'method': 'tools/call',
+     'params': {'name': 'a11y_patches',
+                'arguments': {'html': '<html><head><title>t</title></head><body></body></html>',
+                              'page_lang': 'es" onclick="evil'}}},
+    {'jsonrpc': '2.0', 'id': 18, 'method': 'tools/call',
+     'params': {'name': 'a11y_patches',
+                'arguments': {'html': '<html><head><title>t</title></head><body></body></html>',
+                              'page_lang': 'gl'}}},
 ]
 
 p = subprocess.run([sys.executable, '-m', 'a11y_toolkit.server'], cwd=ROOT,
@@ -90,6 +99,15 @@ c14 = json.loads(por_id[14]['result']['content'][0]['text'])
 assert c14['criterion'].startswith('2.5.8') and '24×24' in c14['requires'] and c14['level'] == 'AA'
 d2 = json.loads(por_id[10]['result']['content'][0]['text'])
 assert d2['text'] == '#999999' and abs(d2['ratio'] - 2.85) < 0.02  # hsl + name CSS
+
+# page_lang por MCP (F14): el valor hostil es ERROR visible, jamás silencio
+# (el mensaje cita el valor rechazado — truncado a 32 y escapado por JSON)
+err17 = por_id[17]['result']
+assert err17.get('isError') is True and 'page language' in err17['content'][0]['text'], err17
+ps18 = json.loads(por_id[18]['result']['content'][0]['text'])
+assert ps18['patch_set']['params'].get('page_lang') == 'gl', ps18['patch_set']['params']
+assert '<html lang="gl">' in ps18['result']['fixed_html'] and any(
+    a['signal'] == 'lang_missing' for a in ps18['result']['applied'])
 
 print('TESTS MCP PASAN ✓ (handshake+instructions, tools EN, 4 prompts, criterion 2.5.8, audit html inline, hsl/nombres)')
 

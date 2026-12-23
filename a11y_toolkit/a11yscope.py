@@ -369,19 +369,32 @@ def main(argv):
                     help='ICT target: web (9.x), documents (10.x), software (11.x)')
     ap.add_argument('--answers', help='JSON file: human confirmations keyed by code '
                     '{"1.2.4": {"status": "excluded", "reason": "…"}}')
-    ap.add_argument('--lang', default='en', choices=('es', 'en'))
+    from .a11yi18n import available as _locales   # F06: los packs presentes,
+    ap.add_argument('--lang', default='en', choices=_locales())  # no una lista fija
     ap.add_argument('-o', '--out', default='scope.json')
     ap.add_argument('--targets', default=None,
                     help='comma-separated ICT targets for combined scope (e.g. web,documents)')
     # (--solicitation se retiró: el generador de anexos vive en a11y-toolkit-pro)
     a = ap.parse_args(argv)
-    reports = [json.load(open(r, encoding='utf-8')) for r in a.reports]
-    answers = json.load(open(a.answers, encoding='utf-8')) if a.answers else None
+    # F05: fichero ausente o JSON roto eran traceback — error JSON + rc 1
+    try:
+        reports = [json.load(open(r, encoding='utf-8')) for r in a.reports]
+        answers = json.load(open(a.answers, encoding='utf-8')) if a.answers else None
+    except (OSError, UnicodeDecodeError) as e:
+        print(json.dumps({'error': f'could not read report file: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in a report file: {e}'}))
+        return 1
     tgts = [t.strip() for t in a.targets.split(',')] if a.targets else None
     scope = build_scope(reports, standard=a.standard, target=a.target,
                         answers=answers, lang=a.lang, targets=tgts)
-    with open(a.out, 'w', encoding='utf-8') as f:
-        json.dump(scope, f, ensure_ascii=False, indent=1)
+    try:
+        with open(a.out, 'w', encoding='utf-8') as f:
+            json.dump(scope, f, ensure_ascii=False, indent=1)
+    except OSError as e:
+        print(json.dumps({'error': f'could not write {a.out}: {e}'}))
+        return 1
     print(json.dumps({'scope': a.out, 'sha256': scope['sha256'],
                       'counters': scope['counters']}, ensure_ascii=False))
     return 0

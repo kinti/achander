@@ -243,7 +243,8 @@ def main(argv):
     ap.add_argument('pages', nargs='*', help='HTML pages to fingerprint')
     ap.add_argument('--dir', help='also read every *.html/*.htm in this '
                                   'directory (sorted)')
-    ap.add_argument('--lang', default='en', choices=['en', 'es'])
+    from .a11yi18n import available as _locales   # F06: los packs presentes,
+    ap.add_argument('--lang', default='en', choices=_locales())  # no una lista fija
     ap.add_argument('-o', '--out', help='also write the report to this file')
     a = ap.parse_args(argv)
 

@@ -19,7 +19,6 @@ CLI:
 import argparse
 import asyncio
 import json
-import re
 import sys
 
 from . import __version__ as _ENGINE_VERSION
@@ -27,7 +26,7 @@ from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBI
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
-from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio, composite
+from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, composite
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
 # carga y limits): bilingües aquí, igual que el catálogo (invariante es/en)
@@ -138,8 +137,8 @@ _LIMITS_MOTION = {
            'JS/WebGL animations or scroll parallax — manual review.'),
 }
 
-from . import a11yi18n
-import atexit
+from . import a11yi18n  # noqa: E402 (tras la lectura de arialive.js)
+import atexit  # noqa: E402
 
 # browser pool: Chromium reutilizable entre llamadas consecutivas. El pool ES
 # el dueño del driver — browser y Playwright nacen y mueren JUNTOS (la lección

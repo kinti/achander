@@ -43,7 +43,7 @@ for columns, no_color in (('80', ''), ('80', '1'), ('40', '')):
         assert main(['pair', '#767676', '#ffffff']) == 0
     assert abs(json.loads(stdout.getvalue())['ratio'] - 4.54) < 0.02
     banner = stderr.getvalue()
-    assert banner.count('Achander by a11y.es') == 1
+    assert banner.count('Achander · achander.com') == 1
     assert (_TERMINAL_ART in banner) == (columns == '80')
     assert banner.startswith('\x1b[1;32m') == (not no_color)
     if not no_color:
@@ -164,23 +164,31 @@ from a11y_toolkit.a11ybadge import badge  # noqa: E402
 mal = autofix('<html><head><title></title></head><body></body></html>',
               title='x</title><script>alert(1)</script>')
 assert '<script>' not in mal['fixed_html'], 'XSS vía title'
+# F14: la defensa real vive en page_lang (lang ya no toca el HTML); una
+# etiqueta hostil se RECHAZA con error visible, no se escapa en silencio
 mal2 = autofix('<html><head><title>t</title></head><body></body></html>',
-               lang='es" onclick="evil')
-assert 'onclick' not in mal2['fixed_html'], 'rompe atributo vía lang'
+               page_lang='es" onclick="evil')
+assert 'error' in mal2 and 'onclick' not in mal2['fixed_html'], 'rompe atributo vía page_lang'
+mal3 = autofix('<html><head><title>t</title></head><body></body></html>',
+               page_lang='gl')
+assert '<html lang="gl">' in mal3['fixed_html'], 'page_lang válido se aplica'
 b = badge(90, date='2026"><script>x</script>')
 assert '<script>' not in b and '<' not in b[b.find('2026'):b.find('2026') + 20], 'inyección SVG vía fecha'
 
-# 4. la afirmación del README («51 de 55 A/AA») queda clavada CONTRA el catálogo
+# 4. cobertura A/AA clavada CONTRA las dos fuentes, derivada (no literales
+# sueltos): MODES_BY_CRITERION sostiene el claim «50 de 55 con señal» del
+# README (verificado a fondo en test_criteria_signal) y CRIT es el mapa de
+# EMISIÓN (52: incluye 3 AAA bonus y no coincide con el claim de señal —
+# números distintos a propósito, no una deriva)
 from a11y_toolkit.a11yaudit import CRIT  # noqa: E402
-from a11y_toolkit.a11ycrit import _C  # noqa: E402
-# 18-nov (lección del release): CRIT lleva 52 criterios PERO 3.2.5 es AAA (el
-# bonus blank_no_warning): el claim del README cuenta SOLO A/AA. Se clava la
-# partición real, no len(): los rangos compactos del README escondieron un
-# 1.4.12 fantasma (listado sin señal) durante semanas.
+from a11y_toolkit.a11ycrit import _C, MODES_BY_CRITERION  # noqa: E402
 _aa = {k for k, v in _C.items() if v[0] in ('A', 'AA')}
+_con_senal = {k for k in MODES_BY_CRITERION if k in _aa}
 _cubiertos = set(CRIT['es']) & _aa
-assert len(_aa) == 55 and len(_cubiertos) == 52 and len(_aa - _cubiertos) == 3, \
-    f'partición A/AA: 55={len(_aa)}, cubiertos={len(_cubiertos)}, faltan={sorted(_aa - _cubiertos)}'
+assert len(_aa) == 55, f'A/AA del catálogo: {len(_aa)}'
+assert len(_con_senal) == 50, f'claim README 50/55 con señal: {len(_con_senal)}'
+assert len(_cubiertos) == 52 and len(_aa - _cubiertos) == 3, \
+    f'emisión CRIT: 52 cubiertos={len(_cubiertos)}, faltan={sorted(_aa - _cubiertos)}'
 assert len(CRIT['es']) == 54, f'CRIT perdió el bonus AAA (3.2.5 + 2.3.3): {len(CRIT["es"])}'
 
 print('CLI SMOKE OK ✓ (todos los subcomandos, inyección bloqueada, 26 criterios verificados)')

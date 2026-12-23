@@ -111,6 +111,10 @@ _JS_PHRASES = """<script>
 
 _RE_INPUT = re.compile(r'<input(?=[\s/>])' + _RE_TAG_Q + r'>', re.I)
 _RE_HTML_TAG = re.compile(r'<html\b(' + _RE_TAG_Q + r')>', re.I)
+# etiqueta de idioma de página tipo BCP-47 (F14): el valor se valida ANTES de
+# tocar el HTML — el rechazo silencioso dejaba al usuario sin saber que su
+# etiqueta nunca se aplicó
+_PAGE_LANG_RE = re.compile(r'[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*')
 _RE_TITLE = re.compile(r'<title>\s*</title>', re.I)
 
 
@@ -272,8 +276,15 @@ def _attrs(tag_html):
 
 
 def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, page_lang=None):
-    """Aplica los arreglos seguros. Devuelve fixed_html + aplicados + no_aplicados."""
+    """Aplica los arreglos seguros. Devuelve fixed_html + aplicados + no-aplicados."""
     applied = []
+    if page_lang:
+        page_lang = page_lang.strip()
+        if not _PAGE_LANG_RE.fullmatch(page_lang):
+            # F14: una etiqueta inválida es un ERROR visible, no un silencio —
+            # el usuario tiene que saber que su idioma de página no se aplicó
+            return {'fixed_html': html_text, 'applied': [], 'not_applied': [],
+                    'error': _label(lang, 'page_lang_invalid', value=page_lang[:32])}
     report = audit_html(html_text, url, lang=lang)
     if report.get('error'):
         return {'fixed_html': html_text, 'applied': [], 'not_applied': [], 'error': report['error']}
@@ -338,9 +349,9 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, pa
         applied.append({'signal': 'autocomplete',
                           'fix': _label(lang, 'autocomplete', n=n_ac)})
 
-    # 3. lang de <html> (solo si falta y lo dan); BCP-47 validado y escapado:
-    #    este toolkit ESCRIBE HTML, no puede ser vector de inyección
-    if page_lang and re.fullmatch(r'[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*', page_lang.strip()):
+    # 3. lang de <html> (solo si falta y lo dan); BCP-47 validado ARRIBA y
+    #    escapado: este toolkit ESCRIBE HTML, no puede ser vector de inyección
+    if page_lang:
         m = _RE_HTML_TAG.search(fixed)
         if m:
             # atributo lang REAL (límite de atributo vía lookbehind: xml:lang=,
@@ -350,7 +361,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, pa
                            m.group(1), re.I)
             lval = next((g for g in (lm.groups() if lm else ()) if g is not None), '')
             if not lval.strip():
-                new_lang = _html.escape(page_lang.strip())
+                new_lang = _html.escape(page_lang)
                 if lm is None:   # no hay lang: se antepone
                     fixed = (fixed[:m.start()] + f'<html lang="{new_lang}"' + m.group(1) + '>'
                              + fixed[m.end():])
@@ -358,7 +369,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, pa
                     attrs = m.group(1)[:lm.start()] + f'lang="{new_lang}"' + m.group(1)[lm.end():]
                     fixed = fixed[:m.start()] + '<html' + attrs + '>' + fixed[m.end():]
                 applied.append({'signal': 'lang_missing',
-                                  'fix': _label(lang, 'lang', code=page_lang.strip())})
+                                  'fix': _label(lang, 'lang', code=page_lang)})
 
     # 4. title (solo si vacío y lo dan); escapado por la misma razón
     if title and _RE_TITLE.search(fixed):
@@ -559,6 +570,8 @@ def main(argv):
     ap.add_argument('--title')
     ap.add_argument('-o', '--out')
     a = ap.parse_args(argv)
+    if a.page_lang and not _PAGE_LANG_RE.fullmatch(a.page_lang.strip()):
+        ap.error(f"--page-lang must be a BCP-47 style tag (es, pt-BR, gl-ES): {a.page_lang[:32]!r}")
     try:
         with open(a.file, encoding='utf-8', newline='') as f:
             html_text = f.read()

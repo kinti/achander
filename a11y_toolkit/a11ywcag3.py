@@ -312,13 +312,30 @@ def main(argv):
                   file=sys.stderr)
             return 1
     else:
-        raw = sys.stdin.read() if a.from_audit == '-' else open(a.from_audit, encoding='utf-8').read()
-        report = json.loads(raw)
+        # F05: fichero ausente o JSON roto eran traceback desnudo — ahora son
+        # error JSON controlado con rc 1 (el contrato del resto del CLI)
+        try:
+            raw = sys.stdin.read() if a.from_audit == '-' else open(a.from_audit, encoding='utf-8').read()
+            report = json.loads(raw)
+        except (OSError, UnicodeDecodeError) as e:
+            print(json.dumps({'error': f'could not read {a.from_audit}: {e}'}))
+            return 1
+        except json.JSONDecodeError as e:
+            print(json.dumps({'error': f'invalid JSON in {a.from_audit}: {e}'}))
+            return 1
+        if not isinstance(report, dict):
+            print(json.dumps({'error': f'{a.from_audit}: expected a JSON object '
+                                       '(an audit report), got ' + type(report).__name__}))
+            return 1
     res = preview(report, lang=a.lang)
     out = json.dumps(res, ensure_ascii=False, indent=1)
     if a.output:
-        with open(a.output, 'w', encoding='utf-8') as f:
-            f.write(out)
+        try:
+            with open(a.output, 'w', encoding='utf-8') as f:
+                f.write(out)
+        except OSError as e:
+            print(json.dumps({'error': f'could not write {a.output}: {e}'}))
+            return 1
     else:
         print(out)
     return 0 if 'error' not in res else 1

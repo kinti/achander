@@ -15,6 +15,7 @@ CLI:
 import argparse
 import datetime
 import json
+import math
 import sys
 from xml.sax.saxutils import escape as _xesc
 from . import a11yi18n
@@ -40,6 +41,8 @@ def badge(score, date=None, scope=None, lang='en', brand=None, palette=None, hei
     [(threshold, '#hex'), …] (measure your contrast with a11y_contrast_pair —
     a WCAG tool's own badge must pass 1.4.3); `height` scales the SVG (default 20).
     """
+    if not math.isfinite(score):   # F04: nan/inf eran ValueError/OverflowError
+        raise ValueError('score must be a finite number between 0 and 100')
     score = max(0, min(100, int(round(score))))
     t = dict(_TEXTS.get(lang, _TEXTS['en']))
     if brand:
@@ -95,11 +98,15 @@ def main(argv):
     ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'])
     ap.add_argument('--out', default=None)
     a = ap.parse_args(argv)
+    if not math.isfinite(a.score):
+        ap.error('--score must be a finite number between 0 and 100')
     svg = badge(a.score, date=a.date, scope=a.scope, lang=a.lang)
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f:
             f.write(svg)
-        print(json.dumps({'badge': a.out, 'score': int(a.score)}))
+        # el JSON cuenta lo MISMO que el SVG (F04): 101 no puede salir como 101
+        print(json.dumps({'badge': a.out,
+                          'score': max(0, min(100, int(round(a.score))))}))
     else:
         print(svg)
     return 0

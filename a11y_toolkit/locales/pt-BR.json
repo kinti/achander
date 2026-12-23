@@ -284,6 +284,8 @@
     },
     "err_too_big": "HTML maior que {mb} MB",
     "err_incomplete_html": "Corpo da resposta HTTP incompleto; auditoria cancelada",
+    "err_http_status": "o servidor respondeu HTTP {status}",
+    "err_origin_blocked": "origem bloqueada: A11Y_FORBID_PRIVATE_ORIGIN está ativa e a URL resolve para uma rede privada ({url})",
     "err_tls_certificate": "O Python não conseguiu verificar o certificado TLS do site. Confira a cadeia de certificados do site e o armazenamento de certificados do Python usado pelo Achander. Com uvx, use --python para escolher um interpretador com os certificados confiáveis adequados. Erro TLS: {detail} Instalar certifi no mesmo ambiente (pip install certifi) permite que o Achander tente novamente automaticamente com seu repositório de CAs.",
     "err_not_html": "a URL não retorna HTML (Content-Type: {ct})",
     "role_no_tabindex": {
@@ -399,6 +401,7 @@
     "interp": "O contraste do texto deve ser avaliado contra o fundo REAL atrás dele: use worst_ratio para encontrar a área mais hostil e area_passes_aa_normal_text_4_5 para saber quanta superfície está segura. Se area_passes_aa_normal_text_4_5 < 100% para texto sobre imagem, é necessário um overlay/scrim ou um texto alternativo reposicionado.",
     "invalid_color": "cor inválida (use #rgb, #rrggbb ou rgb(r,g,b))",
     "invalid_region": "region deve ser x,y,width,height (números separados por vírgula)",
+    "invalid_sample": "sample deve ser um passo inteiro positivo em pixels (ex.: 4)",
     "lightening": "clareamento",
     "load_error": "não foi possível carregar a imagem",
     "no_box": "o elemento correspondente a {s} não tem caixa visível para amostrar",
@@ -555,7 +558,8 @@
     "autocomplete": "{n} inputs com seu token de autocomplete (1.3.5)",
     "lang": "<html lang=\"{code}\"> adicionado (3.1.1)",
     "title": "<title> adicionado (2.4.2)",
-    "form_errors": "camada de erros acessível em {forms} formulário(s), {fields} campo(s): identificação 3.3.1 + sugestões derivadas de atributos 3.3.3"
+    "form_errors": "camada de erros acessível em {forms} formulário(s), {fields} campo(s): identificação 3.3.1 + sugestões derivadas de atributos 3.3.3",
+    "page_lang_invalid": "idioma de página inválido {value!r}: espera-se uma etiqueta BCP-47 como pt-BR, es ou gl-ES; nada foi escrito"
   },
   "journey": {
     "journey_dialog_trap": [

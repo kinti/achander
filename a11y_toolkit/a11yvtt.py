@@ -15,6 +15,7 @@ CLI:
 
 import argparse
 import json
+import os
 import re
 import sys
 from http.client import HTTPException
@@ -42,7 +43,11 @@ def _seconds(h, m, s, ms):
 
 
 def vtt_check(url, duration=None, lang='en'):
-    """Descarga y juzga un .vtt — el contenido de 1.2.2, no su mera presencia."""
+    """Descarga (o lee en local) y juzga un .vtt — el contenido de 1.2.2.
+
+    Una ruta local sin esquema http(s) se lee del disco con el mismo límite
+    de 2 MB (F11, revisión 2026-12-23): los subtítulos de un vídeo que ya
+    tienes no necesitan servidor. Una URL sigue siendo el contrato MCP."""
     from .a11yaudit import _fetch, _FetchError, CRIT
     # text/vtt es EL MIME del formato (WebVTT spec): el filtro anti-no-HTML
     # del descargador lo rechazaba con err_not_html servido correctamente
@@ -51,20 +56,26 @@ def vtt_check(url, duration=None, lang='en'):
     def error(message):
         return {'error': message, 'mode': 'vtt', 'url': url}
 
-    try:
-        data = _fetch(url, timeout=30, truncate_at=_MAX_BYTES, accept_ct=('text/vtt',),
-                      require_complete=True)
-    except _FetchError as failure:
-        if failure.key == 'err_too_big':
+    if url.split(':', 1)[0].lower() not in ('http', 'https') and os.path.isfile(url):
+        data = open(url, 'rb').read(_MAX_BYTES + 1)
+        if len(data) > _MAX_BYTES:
             return error('WebVTT supera el límite de 2 MB' if lang == 'es'
                          else 'WebVTT exceeds the 2 MB limit')
-        if failure.key == 'err_incomplete_html':
-            return error('Descarga de WebVTT incompleta' if lang == 'es'
-                         else 'Incomplete WebVTT download')
-        return error(failure.message(lang))
-    except (OSError, HTTPException, ValueError) as failure:
-        message = 'No se pudo descargar el WebVTT' if lang == 'es' else 'Could not fetch WebVTT'
-        return error(f'{message}: {failure}')
+    else:
+        try:
+            data = _fetch(url, timeout=30, truncate_at=_MAX_BYTES, accept_ct=('text/vtt',),
+                          require_complete=True)
+        except _FetchError as failure:
+            if failure.key == 'err_too_big':
+                return error('WebVTT supera el límite de 2 MB' if lang == 'es'
+                             else 'WebVTT exceeds the 2 MB limit')
+            if failure.key == 'err_incomplete_html':
+                return error('Descarga de WebVTT incompleta' if lang == 'es'
+                             else 'Incomplete WebVTT download')
+            return error(failure.message(lang))
+        except (OSError, HTTPException, ValueError) as failure:
+            message = 'No se pudo descargar el WebVTT' if lang == 'es' else 'Could not fetch WebVTT'
+            return error(f'{message}: {failure}')
     if isinstance(data, dict) and 'error' in data:
         return error(data['error'])
     if isinstance(data, bytes):
@@ -87,7 +98,7 @@ def vtt_check(url, duration=None, lang='en'):
     blocks = [b for b in re.split(r'\n\s*\n', text) if b.strip()]
     cues, malformed = [], []
     for b in blocks[1:]:  # el primero es la cabecera
-        lines = [l for l in b.splitlines() if l.strip()]
+        lines = [ln for ln in b.splitlines() if ln.strip()]
         if (lines[0] in ('NOTE', 'STYLE', 'REGION') or lines[0].startswith(('NOTE ', 'NOTE\t'))):
             continue
         timing = 0 if '-->' in lines[0] else 1
