@@ -313,7 +313,7 @@ environment where submissions are expected. [Examples and command options](docs/
 
 ## 🔧 From a finding to a verified fix
 <details>
-<summary>Locate, recheck, contrast, photo contrast and CI regression blocks</summary>
+<summary>Locate, recheck, contrast, photo contrast, CI regression blocks and the repair loop</summary>
 
 
 ### Locate the issue and recheck it
@@ -425,7 +425,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.2
+    rev: v5.82.3
     hooks:
       - id: achander-audit
 ```
@@ -516,6 +516,29 @@ text, and after applying the rest of the demo fixes.
 
 
 </details>
+
+### Verify a repair end to end
+
+The chain `a11y_autofix` → `a11y_patches` → `a11y_diff_urls` → `a11y_disprove`
+proves a fix instead of recounting findings: what was applied, what the sealed
+patch contains, what changed around it, and which earlier findings the live
+page still proves after the deploy.
+
+- `a11y_autofix` applies only the closed list of provably safe fixes
+  (unblock zoom, exact autocomplete token, missing html lang, empty title)
+  and returns every judgment fix as `not_applied` with its remediation.
+- `a11y_patches` seals the SHA-256 digests of the source and fixed HTML.
+  `action: "verify"` replays the recorded patch set against any copy of the
+  same source; a different source fails as stale.
+- `a11y_diff_urls` snapshots two live URLs (staging vs production, or before
+  and after a repair) and reports added, removed and renamed controls plus
+  focus order changes. Incomplete walks return `ok: false` and
+  `focus_inconclusive`, never a green.
+- `a11y_disprove` re-audits the original live page and returns each earlier
+  finding as confirmed or rejected, with the fresh score alongside
+  `score_original`.
+
+[MCP reference](docs/tools.md)
 
 ## 🙈 Test a real task blindfolded
 <details>

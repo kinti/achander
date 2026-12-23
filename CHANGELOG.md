@@ -89,6 +89,21 @@
   valid and hostile over stdio, and the A/AA counts are derived from
   MODES_BY_CRITERION instead of stale literals.
 
+## 5.82.3 — 2026-12-24
+
+- The README documents the repair verification chain in one place: the new
+  "Verify a repair end to end" subsection under "From a finding to a
+  verified fix" sequences the four existing tools:
+  `a11y_autofix` (closed-list safe fixes, judgment fixes returned as
+  `not_applied` with remediation), `a11y_patches` (sealed SHA-256 digests of
+  source and fixed HTML; `verify` replays the patch set against any copy of
+  the same source and rejects a stale one), `a11y_diff_urls` (added,
+  removed and renamed controls plus focus order changes across two live
+  URLs; incomplete walks stay inconclusive) and `a11y_disprove` (live
+  re-audit marking each earlier finding confirmed or rejected).
+  What it does NOT do: no new tool and no behavior change in the engine;
+  every tool keeps the behavior it already shipped with.
+
 ## main — pendiente
 
 ## 5.82.1 — 2026-12-23
