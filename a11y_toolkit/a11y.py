@@ -13,7 +13,7 @@
   achander sarif --url https://web -o a11y.sarif        # GitHub code scanning
   achander badge --score 92 --lang en --out badge.svg   # honest SVG badge
   achander budget --budget budget.json --audit today.json # only NEW findings block
-  achander fix --file page.html --lang es --title "T" -o fixed.html  # safe autofix
+  achander fix --file page.html --page-lang es --title "T" -o fixed.html  # safe autofix
   achander reflow https://web                          # 320px reflow (1.4.10)
   achander reflow https://web --mode text-spacing      # WCAG 1.4.12 overrides injected: only NEW clipping/overlap
   achander kbd https://web                             # keyboard traps? (2.1.2)

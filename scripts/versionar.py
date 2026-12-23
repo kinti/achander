@@ -66,6 +66,31 @@ def main():
     else:
         print(f'versionando {actual} → {nueva}')
     if not ya_versionado:
+        # CHANGELOG: la sección "main — pendiente" se cierra como la versión
+        # que se publica (F08 de la revisión externa 2026-12-23) y se abre una
+        # pendiente nueva vacía. El histórico queda fechado por release.
+        import datetime as _dt
+        _chg = os.path.join(AQUI, 'CHANGELOG.md')
+        _texto = open(_chg, encoding='utf-8').read()
+        _marcador = '## main — pendiente'
+        if _marcador in _texto:
+            _hoy = _dt.date.today().isoformat()
+            _texto = _texto.replace(
+                _marcador, f'## {nueva} — {_hoy}\n\n## main — pendiente', 1)
+            open(_chg, 'w', encoding='utf-8').write(_texto)
+            print(f'  ✓ CHANGELOG: sección {nueva} — {_hoy} cerrada, pendiente nueva abierta')
+        else:
+            print('  ⚠ CHANGELOG sin sección "main — pendiente": sin rotar')
+        # la rev del ejemplo pre-commit viaja con el release (test_solido la
+        # pinea a la versión empaquetada): READMEs x3 + .pre-commit-hooks.yaml
+        for _rf in ('README.md', 'README.es.md', 'README.gl.md', '.pre-commit-hooks.yaml'):
+            _p = os.path.join(AQUI, _rf)
+            if os.path.exists(_p):
+                _t2 = open(_p, encoding='utf-8').read()
+                _vieja = f'rev: v{actual}'
+                if _vieja in _t2:
+                    open(_p, 'w', encoding='utf-8').write(_t2.replace(_vieja, f'rev: v{nueva}'))
+                    print(f'  ✓ {_rf}: rev de pre-commit → v{nueva}')
         package = 'name = "a11y-toolkit"\nversion = '
         bump_fichero('uv.lock', f'{package}"{actual}"', f'{package}"{nueva}"', 'uv.lock')
         bump_fichero('pyproject.toml', f'version = "{actual}"', f'version = "{nueva}"', 'versión')

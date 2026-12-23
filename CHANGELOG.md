@@ -1,6 +1,46 @@
 # Changelog
 
+## 5.82.1 — 2026-12-23
+
 ## main — pendiente
+
+- Document language and report language are two separate parameters in the
+  safe autofix (F01 of the external review published 2026-12-23, reproduced
+  and confirmed): `fix` and `patches` gain `--page-lang` and the MCP
+  `a11y_patches` gains `page_lang`, which set `<html lang>` only when the
+  page lacks one; `lang` is from now on the language of the applied /
+  not_applied messages and never writes the page language, and the old
+  default of injecting `lang="en"` is gone (a Spanish page stays Spanish
+  unless someone explicitly asks). MCP `a11y_autofix` keeps its documented
+  contract: its `lang` maps to the document language. Patch-set compat:
+  `params` carries `page_lang` only when provided (sets built without it
+  keep the exact old shape and replay identically); a set sealed with a
+  page language no longer verifies without it, which is the honest
+  engine-drift outcome. What it does NOT do: it does not guess the page
+  language from content, and old patch-sets that recorded the `lang="en"`
+  injection verify as mismatch by design.
+- The pre-commit hook fails closed (F03, same review): an engine report
+  carrying `error` (e.g. HTML larger than the 3 MB limit) or without a
+  findings list fails the hook with the real cause instead of passing as
+  "0 findings"; the read is clamped to the engine limit; `--lang` accepts
+  pt-BR. First test suite for the hook (oversized, broken, clean,
+  unreadable, gate, language).
+- `criteria --list` derives `signal` from one source of truth (F02, same
+  review): MODES_BY_CRITERION, the map the emission points are validated
+  against. The retired MANUAL_AA hand list marked 1.2.5 and 3.2.4 as
+  covered, denied 1.2.1, and flagged all 31 AAA criteria as automated;
+  now the five unmapped A/AA criteria (1.2.4, 1.2.5, 2.3.1, 3.2.4, 3.3.7)
+  list `signal: false`, AAA lists false by scope, and `--new-in` only
+  accepts 2.2. Contract test pins the listing to the map and to the 50/55
+  README claim.
+- Release hygiene from the same review (F07, F08): the pre-commit example
+  in the three READMEs and the hooks manifest cites the current release tag
+  (v5.81.2 pointed at a tree without the hook files), pinned now by
+  test_solido to the packaged version; `main — pendiente` in the CHANGELOG
+  is closed as the release section by versionar, which also seals the
+  current-version section with a solido assertion.
+
+## 5.82.0 — 2026-12-22
 
 - Claude Code plugin installable straight from the repository: a
   `.claude-plugin/marketplace.json` plus a `.claude-plugin/plugin.json`

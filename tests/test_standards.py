@@ -47,9 +47,13 @@ out2 = subprocess.run([sys.executable, '-m', 'a11y_toolkit.a11ycrit', '--list',
                        '--signal-filter', 'no', '--lang', 'en'],
                       capture_output=True, text=True)
 d2 = json.loads(out2.stdout)
-check('sin señal → los 4 manuales', d2['count'] == 4
-      and {c['code'] for c in d2['criteria']} == {'1.2.1', '1.2.4', '2.3.1', '3.3.7'},
-      str([c['code'] for c in d2['criteria']]))
+_los5 = {'1.2.4', '1.2.5', '2.3.1', '3.2.4', '3.3.7'}
+from a11y_toolkit.a11ycrit import _C as _CAT  # noqa: E402
+_aaa = {c for c, v in _CAT.items() if v[0] == 'AAA'}
+check('sin señal → 5 A/AA sin modo + 31 AAA (F02: señal única vía MODES)',
+      d2['count'] == len(_los5 | _aaa)
+      and {c['code'] for c in d2['criteria']} == _los5 | _aaa,
+      str(sorted({c['code'] for c in d2['criteria']} ^ (_los5 | _aaa))))
 out3 = subprocess.run([sys.executable, '-m', 'a11y_toolkit.a11ycrit', '--list',
                        '--level', 'AA', '--lang', 'es'], capture_output=True, text=True)
 from a11y_toolkit.a11ycrit import _C as _CAT

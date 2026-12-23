@@ -50,11 +50,11 @@ def _sha(text):
     return hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()
 
 
-def build(html_text, lang=None, title=None, form_errors=True):
+def build(html_text, lang=None, title=None, form_errors=True, page_lang=None):
     """Run the deterministic autofix once; return its sealed patch-set and
     the fixed html. The record is a fact about this run, not a promise."""
     from .server import VERSION   # lazy: server importa este módulo arriba
-    res = _autofix(html_text, lang=lang, title=title, form_errors=form_errors)
+    res = _autofix(html_text, lang=lang, title=title, form_errors=form_errors, page_lang=page_lang)
     if res.get('error'):
         # `not_applied` del registro sellado nace de la auditoría que falló:
         # sellar uno incompleto sería enunciar un hecho falso
@@ -67,7 +67,8 @@ def build(html_text, lang=None, title=None, form_errors=True):
         'created_at': datetime.datetime.now(
             datetime.timezone.utc).isoformat(timespec='seconds'),
         # params sellados: verify repite el autofix CON ESTOS argumentos
-        'params': {'lang': lang, 'title': title, 'form_errors': form_errors},
+        'params': {'lang': lang, 'title': title, 'form_errors': form_errors,
+                   **({'page_lang': page_lang} if page_lang is not None else {})},
         'count': len(res['applied']),
         'fixes': res['applied'],
         'not_applied': res['not_applied'],
@@ -93,16 +94,17 @@ def apply_patches(html_text, patch_set, lang='en'):
     legacy = patch_set['format'] == LEGACY_FORMAT
     params = patch_set.get('params', {} if legacy else None)
     if (not isinstance(params, dict)
-            or (not legacy and set(params) != {'lang', 'title', 'form_errors'})
+            or (not legacy and not set(params) <= {'lang', 'title', 'form_errors', 'page_lang'})
             or (legacy and 'fixed_sha256' in patch_set)
             or any(params.get(k) is not None and not isinstance(params[k], str)
-                   for k in ('lang', 'title'))
+                   for k in ('lang', 'title', 'page_lang'))
             or type(params.get('form_errors', True)) is not bool):
         return {'status': 'mismatch', 'note': _t(lang, 'pat_bad_format')}
     res = _autofix(html_text,
                    lang=params.get('lang'),
                    title=params.get('title'),
-                   form_errors=params.get('form_errors', True))
+                   form_errors=params.get('form_errors', True),
+                   page_lang=params.get('page_lang'))
     if (res.get('error') or res['applied'] != patch_set.get('fixes')
             or type(patch_set.get('count')) is not int or patch_set['count'] != len(res['applied'])
             or (not legacy and (patch_set.get('fixed_sha256') != _sha(res['fixed_html'])
@@ -127,7 +129,10 @@ def main(argv):
                     help='verify this patch-set against the HTML instead')
     ap.add_argument('--fixed', dest='fixed_out',
                     help='write the fixed html here (build)')
-    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'])
+    ap.add_argument('--lang', default='en', choices=['es', 'en', 'pt-BR'],
+                    help='language for applied/not_applied messages (en default)')
+    ap.add_argument('--page-lang', dest='page_lang',
+                    help='document language to set on <html> when the page lacks one (3.1.1); only if provided')
     a = ap.parse_args(argv)
     path = a.html_file or a.html_opt
     if not path:
@@ -157,7 +162,7 @@ def main(argv):
             with open(a.fixed_out, 'w', encoding='utf-8', newline='') as f:
                 f.write(res['fixed_html'])
         return {'reproduced': 0, 'mismatch': 1, 'stale': 2}[res['status']]
-    res = build(html_text, lang=a.lang)
+    res = build(html_text, lang=a.lang, page_lang=a.page_lang)
     if res.get('error'):
         # la auditoría que alimenta `not_applied` falló: nada se sella
         print(json.dumps(res, ensure_ascii=False, indent=1))

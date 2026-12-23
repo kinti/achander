@@ -243,12 +243,13 @@ PAGINA = ('<html><head><meta name="viewport" content="width=device-width, user-s
           'required><button>ok</button></form></body></html>')
 
 
-def etiquetas(lang):
-    return {a['signal']: a['fix'] for a in autofix(PAGINA, lang=lang, title='T',
+def etiquetas(lang, page_lang=None):
+    return {a['signal']: a['fix'] for a in autofix(PAGINA, lang=lang,
+                                                    page_lang=page_lang, title='T',
                                                     url='https://x/')['applied']}
 
 
-_et_en = etiquetas('en')
+_et_en = etiquetas('en', page_lang='en')
 assert _et_en == {
     'zoom_no': 'viewport without user-scalable=no, maximum-scale=1 (1.4.4: zoom no longer blocked)',
     'autocomplete': '1 inputs with their autocomplete token (1.3.5)',
@@ -256,7 +257,7 @@ assert _et_en == {
     'title_missing': '<title> added (2.4.2)',
     'form_error_missing': 'accessible error layer on 1 form(s), 1 field(s): 3.3.1 identification '
                           '+ 3.3.3 attribute-derived suggestions'}, _et_en
-_et_es = etiquetas('es')
+_et_es = etiquetas('es', page_lang='es')
 assert _et_es == {
     'zoom_no': 'viewport sin user-scalable=no, maximum-scale=1 (1.4.4: el zoom ya no está bloqueado)',
     'autocomplete': '1 campo(s) con su token de autocomplete (1.3.5)',
@@ -269,7 +270,14 @@ _codigos = sorted(c for v in _et_es.values() for c in re.findall(r'\b\d\.\d\.\d+
 assert _codigos == sorted(c for v in _et_en.values() for c in re.findall(r'\b\d\.\d\.\d+\b', v)), _et_es
 # negativo: sin idioma del informe (None, o un codigo sin etiquetas propias) sigue saliendo en ingles
 assert etiquetas(None) == {k: v for k, v in _et_en.items() if k != 'lang_missing'}
-assert etiquetas('gl') == dict(_et_en, lang_missing='<html lang="gl"> added (3.1.1)')
+assert etiquetas('gl', page_lang='gl') == dict(_et_en, lang_missing='<html lang="gl"> added (3.1.1)')
+# separacion F01: el idioma del MENSAJE y el del DOCUMENTO van por parametros
+# distintos; mezclarlos es el contrato (mensajes es, documento en)
+_mix = etiquetas('es', page_lang='en')
+assert _mix['lang_missing'] == '<html lang="en"> añadido (3.1.1)', _mix['lang_missing']
+assert not RASGO_EN.search(' '.join(_mix.values())), 'mensajes en inglés con lang=es'
+# y sin page_lang NUNCA se inyecta <html> (F01: el default no decide idiomas)
+assert 'lang_missing' not in {a['signal'] for a in autofix(PAGINA, lang='es', title='T', url='https://x/')['applied']}
 assert 'zoom no longer blocked' not in source('a11yfix'), 'a11yfix: etiqueta fija en codigo'
 print('8. autofix: applied[].fix en espanol con lang=es; en/None/otros igual que hoy ✓')
 

@@ -271,7 +271,7 @@ def _attrs(tag_html):
     return _ProtectedHTML(tag_html).inputs.get(tag_html, {})
 
 
-def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
+def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, page_lang=None):
     """Aplica los arreglos seguros. Devuelve fixed_html + aplicados + no_aplicados."""
     applied = []
     report = audit_html(html_text, url, lang=lang)
@@ -340,7 +340,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
 
     # 3. lang de <html> (solo si falta y lo dan); BCP-47 validado y escapado:
     #    este toolkit ESCRIBE HTML, no puede ser vector de inyección
-    if lang and re.fullmatch(r'[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*', lang.strip()):
+    if page_lang and re.fullmatch(r'[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*', page_lang.strip()):
         m = _RE_HTML_TAG.search(fixed)
         if m:
             # atributo lang REAL (límite de atributo vía lookbehind: xml:lang=,
@@ -350,7 +350,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                            m.group(1), re.I)
             lval = next((g for g in (lm.groups() if lm else ()) if g is not None), '')
             if not lval.strip():
-                new_lang = _html.escape(lang.strip())
+                new_lang = _html.escape(page_lang.strip())
                 if lm is None:   # no hay lang: se antepone
                     fixed = (fixed[:m.start()] + f'<html lang="{new_lang}"' + m.group(1) + '>'
                              + fixed[m.end():])
@@ -358,7 +358,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                     attrs = m.group(1)[:lm.start()] + f'lang="{new_lang}"' + m.group(1)[lm.end():]
                     fixed = fixed[:m.start()] + '<html' + attrs + '>' + fixed[m.end():]
                 applied.append({'signal': 'lang_missing',
-                                  'fix': _label(lang, 'lang', code=lang.strip())})
+                                  'fix': _label(lang, 'lang', code=page_lang.strip())})
 
     # 4. title (solo si vacío y lo dan); escapado por la misma razón
     if title and _RE_TITLE.search(fixed):
@@ -552,7 +552,10 @@ def _star_nudge_once():
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--file', required=True)
-    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])  # packs que existen
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'],
+                    help='language for applied/not_applied messages (en default)')
+    ap.add_argument('--page-lang', dest='page_lang',
+                    help='document language to set on <html> when the page lacks one (3.1.1); only if provided')
     ap.add_argument('--title')
     ap.add_argument('-o', '--out')
     a = ap.parse_args(argv)
@@ -562,7 +565,7 @@ def main(argv):
     except (OSError, UnicodeError) as e:
         print(json.dumps({'error': f'could not read {a.file}: {e}'}))
         return 1
-    res = autofix(html_text, lang=a.lang, title=a.title, url=a.file)
+    res = autofix(html_text, lang=a.lang, title=a.title, url=a.file, page_lang=a.page_lang)
     if a.out:
         with open(a.out, 'w', encoding='utf-8', newline='') as f:
             f.write(res['fixed_html'])

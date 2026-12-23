@@ -13,7 +13,7 @@ Installed as the ``achander-precommit`` console script, referenced by
 import argparse
 import sys
 
-from a11y_toolkit.a11yaudit import audit_html
+from a11y_toolkit.a11yaudit import MAX_HTML, audit_html
 
 _SEVERITY_RANK = {'low': 0, 'medium': 1, 'high': 2}
 _MAX_PRINTED = 10
@@ -27,7 +27,7 @@ def main(argv=None):
     parser.add_argument('--fail-severity', default='medium',
                         choices=['low', 'medium', 'high'],
                         help='lowest severity that fails the hook (default medium)')
-    parser.add_argument('--lang', default='en', choices=['en', 'es'],
+    parser.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'],
                         help='finding language (default en)')
     parser.add_argument('staged', nargs='+', help='HTML files staged by pre-commit')
     args = parser.parse_args(argv)
@@ -37,13 +37,18 @@ def main(argv=None):
     for path in args.staged:
         try:
             with open(path, encoding='utf-8', errors='replace') as fh:
-                text = fh.read()
+                text = fh.read(MAX_HTML + 1)
         except OSError as exc:
             print('%s: unreadable (%s)' % (path, exc))
             failed = True
             continue
         report = audit_html(text, url=path, lang=args.lang)
-        findings = report.get('findings') or []
+        if report.get('error') or not isinstance(report.get('findings'), list):
+            print('%s: %s' % (path, report.get('error')
+                              or 'the engine returned no findings list'))
+            failed = True
+            continue
+        findings = report['findings']
         summary = report.get('summary') or {}
         print('%s: score %s, %d findings (high %s / medium %s / low %s)' % (
             path, report.get('score'), len(findings),

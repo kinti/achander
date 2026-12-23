@@ -124,7 +124,7 @@ assert {page['url'] for page in _unicode['reports']} == set(_names), _unicode
 print('AUDIT --changed: Git staged and untracked paths with accents and tabs ✓')
 r = run('badge', '--score', '90', '--lang', 'en')
 assert r.returncode == 0 and r.stdout.startswith('<svg') and '90/100' in r.stdout
-r = run('fix', '--file', FIX_MAL, '--lang', 'es', '--title', 'T', '-o', os.path.join('/tmp', 'cli_fixed.html'))
+r = run('fix', '--file', FIX_MAL, '--lang', 'es', '--page-lang', 'es', '--title', 'T', '-o', os.path.join('/tmp', 'cli_fixed.html'))
 assert r.returncode == 0, r.stderr[-300:]
 fx = json.loads(r.stdout)
 assert sorted(a['signal'] for a in fx['applied']) == ['autocomplete', 'lang_missing', 'title_missing', 'zoom_no']

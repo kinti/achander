@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.81.2
+    rev: v5.82.1
     hooks:
       - id: achander-audit
 ```
@@ -485,10 +485,10 @@ achander audit --file page.html --lang es
 # Las pruebas MCP con navegador reutilizan la alternativa activa si se repite la preferencia.
 # Revisa el texto oculto de etiquetas, las alternativas de imágenes y el primer ID coincidente.
 # Comprueba zoom_no y zoom_max juntos en el último viewport activo.
-achander fix --file page.html --lang es -o propuesta.html
+achander fix --file page.html --page-lang es -o propuesta.html
 achander audit --file propuesta.html --lang es
 achander guard --file page.html --lang es
-achander patches --file page.html --lang es -o cambios.json --fixed revision.html
+achander patches --file page.html --page-lang es -o cambios.json --fixed revision.html
 achander patches --file page.html --lang es --verify cambios.json --fixed copia.html
 ```
 

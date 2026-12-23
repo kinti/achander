@@ -258,7 +258,6 @@ for _t in server.TOOLS:
 
 # ---------- 3c. conteos normativos WCAG 2.2 (fijados contra deriva) ----------
 from a11y_toolkit.a11ycrit import _C as _CAT, _EFFORT, effort  # noqa: E402
-from a11y_toolkit.a11ycrit import MANUAL_AA, _EFFORT  # noqa: E402
 from a11y_toolkit.a11yjourney import _J  # noqa: E402
 
 # el conjunto A/AA normativo (w3.org/TR/WCAG22; 4.1.1 retirado; 3.2.6 y 3.3.7 son A)
@@ -276,7 +275,6 @@ assert _aa == _NORM, f'catálogo A/AA ≠ normativo: {sorted(_aa ^ _NORM)}'
 _nivel_mal = {k: (_CAT[k][0], 'AA' if k in _NORM_AA else 'A') for k in _NORM
               if _CAT[k][0] != ('AA' if k in _NORM_AA else 'A')}
 assert not _nivel_mal, f'levels ≠ normativo: {_nivel_mal}'
-assert not ({m.split(' ')[0] for m in MANUAL_AA} - _NORM), 'MANUAL_AA removed del conjunto A/AA'
 assert set(_EFFORT) == _NORM, 'la tabla de esfuerzo debe cubrir exactamente los 55 A/AA'
 assert effort('1.4.3')['class'] == 'MAX' and effort('9.9.9') is None
 assert set(_J['es']) == set(_J['en']), 'catálogo journey desparejo'
@@ -285,7 +283,8 @@ from collections import Counter  # noqa: E402
 _dist = Counter(c for c, _ in _EFFORT.values())
 assert _dist == Counter({'MIN': 23, 'MED': 19, 'MAX': 13}), f'distribución de esfuerzo derivó: {dict(_dist)}'
 # (4ª pasada): el claim nace de las señales EMITIDAS, no de la esperanza —
-# 48 reales; los tres sin señal mapeada (1.2.5/1.4.11/3.2.4) viven en manual
+# 50 con señal mapeada; los cinco sin señal (1.2.4/1.2.5/2.3.1/3.2.4/3.3.7)
+# quedan fuera del claim y el listado los marca `signal: false` (F02)
 assert '50 of 55 A/AA criteria carry at least one automated signal (91%)' in readme, 'claim de cobertura en README'
 assert '1.2.5, 1.3.1' not in readme and '3.2.1–3.2.4' not in readme, 'la tabla vuelve a reclamar lo sin señal'
 _tools_doc = open(os.path.join(ROOT, 'docs', 'tools.md'), encoding='utf-8').read()
@@ -505,6 +504,25 @@ for _f2 in sorted(os.listdir(os.path.join(ROOT, 'a11y_toolkit'))):
 assert not _frontera, \
     f'open() con ruta absoluta/home fuera de la frontera declarada (SECURITY.md): {_frontera}'
 print('  frontera de ficheros: cero rutas absolutas/own-home en open() ✓')
+
+# ---------- 5c. rev del ejemplo pre-commit (los README y el manifiesto citan
+# la MISMA rev, y esa rev es el tag de la versión actual del motor: citar un
+# tag anterior es apuntar a un árbol sin .pre-commit-hooks.yaml)
+_rev_esperada = f'v{pp}'
+_rev_ficheros = ['README.md', 'README.es.md', 'README.gl.md', '.pre-commit-hooks.yaml']
+_revs = {}
+for _rf in _rev_ficheros:
+    _m = re.search(r'rev: (v[\w.]+)', open(os.path.join(ROOT, _rf), encoding='utf-8').read())
+    assert _m, f'{_rf} sin rev de pre-commit citada'
+    _revs[_rf] = _m.group(1)
+assert len(set(_revs.values())) == 1, f'revs de pre-commit desiguales: {_revs}'
+assert _revs[_rev_ficheros[0]] == _rev_esperada, \
+    f'ejemplo pre-commit apunta a {_revs[_rev_ficheros[0]]}, no al release actual {_rev_esperada} (actualízalo en cada release)'
+print(f'  rev de pre-commit consistente en los 4 ficheros = {_rev_esperada} ✓')
+_chg = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
+assert any(_l.startswith(f'## {pp} ') for _l in _chg.splitlines()), \
+    f'CHANGELOG sin sección del release actual (## {pp}): versionar debe cerrar "main — pendiente" en cada release'
+print(f'  CHANGELOG: sección del release actual (## {pp}) presente ✓')
 
 print('INVARIANTES OK ✓ (catálogo parejo, _rem completo, versiones alineadas, '
       f'conteos = {len(server.TOOLS)}+{len(server._PROMPTS)} en todas las superficies, '

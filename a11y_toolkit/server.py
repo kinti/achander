@@ -171,7 +171,8 @@ TOOLS = [
             'html': {'type': 'string', 'description': 'raw HTML'},
             'action': {'type': 'string', 'enum': ['build', 'verify'], 'description': 'build: run autofix and seal the record (default); verify: check patch_set against this html'},
             'patch_set': {'type': 'object', 'description': 'a11y-patches/2 or legacy /1 artifact (verify only)'},
-            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'output language (en default)'},
+            'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'language for applied/not_applied messages (en default); it never sets the page language'},
+            'page_lang': {'type': 'string', 'description': 'document language to set on <html> when the page lacks one (3.1.1); only if provided'},
             'title': {'type': 'string', 'description': 'title for the fixed copy (build only)'},
         }, 'required': ['html']},
     },
@@ -1027,9 +1028,10 @@ def invoke(name, args):
     if name == 'a11y_patches':
         if args.get('action') == 'verify':
             return _content(patches_apply_fn(args['html'], args.get('patch_set'),
-                                             lang=args.get('lang', 'en')))
-        return _content(patches_build_fn(args['html'], lang=args.get('lang', 'en'),
-                                         title=args.get('title')))
+                                             lang=args.get('lang')))
+        return _content(patches_build_fn(args['html'], lang=args.get('lang'),
+                                         title=args.get('title'),
+                                         page_lang=args.get('page_lang')))
     if name == 'a11y_diff':
         def _load(v):
             if isinstance(v, dict):
@@ -1118,7 +1120,10 @@ def invoke(name, args):
         except Exception as e:  # noqa: BLE001
             return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
     if name == 'a11y_autofix':
-        return _content(autofix_fn(args['html'], lang=args.get('lang'),
+        # el `lang` documentado de esta herramienta es el idioma DEL DOCUMENTO
+        # (solo si falta): mapea a page_lang desde la separación F01; los
+        # mensajes salen en en por defecto
+        return _content(autofix_fn(args['html'], page_lang=args.get('lang'),
                                  title=args.get('title'), url=args.get('url') or '(html)',
                                  form_errors=args.get('form_errors', True)))
     if name == 'a11y_reflow':

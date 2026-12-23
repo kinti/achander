@@ -268,10 +268,11 @@ assert any(a['signal'] == 'zoom_no' for a in r19b['applied'])
 print('19. viewport: maximum-scale=5 sin fix fantasma; <2 sigue arreglándose ✓')
 
 # 20. lang es el ATRIBUTO lang: xml:lang= / lang="" no cumplían 3.1.1 y el
-#     test de sucadena los daba por buenos; lang="es" no se toca
-r20a = autofix('<html xml:lang="es"><body>x</body></html>', lang='en')
-r20b = autofix('<html lang=""><body>x</body></html>', lang='en')
-r20c = autofix('<html lang="es"><body>x</body></html>', lang='en')
+#     test de sucadena los daba por buenos; lang="es" no se toca (la
+#     inyección vive en page_lang desde la separación F01)
+r20a = autofix('<html xml:lang="es"><body>x</body></html>', page_lang='en')
+r20b = autofix('<html lang=""><body>x</body></html>', page_lang='en')
+r20c = autofix('<html lang="es"><body>x</body></html>', page_lang='en')
 assert any(a['signal'] == 'lang_missing' for a in r20a['applied'])
 assert '<html lang="en" xml:lang="es">' in r20a['fixed_html']
 assert any(a['signal'] == 'lang_missing' for a in r20b['applied'])

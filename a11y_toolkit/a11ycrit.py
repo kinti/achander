@@ -758,15 +758,12 @@ _C = {
 
 _LEVEL = {'A': 'A', 'AA': 'AA', 'AAA': 'AAA'}
 
-# A/AA criteria with NO automated signal at all: --signal-filter/--list mark
-# them "no". Born in the evidence pack; the criterion listing is its consumer
-# since the pack builders moved to the commercial platform (5.81.0).
-MANUAL_AA = [
-    '1.2.1 Audio-only and Video-only (Prerecorded)',
-    '1.2.4 Captions (Live)',
-    '2.3.1 Three Flashes or Below Threshold',
-    '3.3.7 Redundant Entry',
-]
+# RETIRED (F02, external review 2026-12-23): MANUAL_AA was a stale 4-entry
+# hand list that contradicted MODES_BY_CRITERION (marked 1.2.5/3.2.4 as
+# covered, denied 1.2.1, and flagged every AAA criterion as automated).
+# The listing now derives `signal` from MODES_BY_CRITERION alone: A/AA with a
+# mapped emission mode are true, everything else (including all 31 AAA) is
+# false. The real no-signal A/AA set is {1.2.4, 1.2.5, 2.3.1, 3.2.4, 3.3.7}.
 
 # Human-effort class for every A/AA criterion — what the HUMAN still does after
 # the machine pass. Used by --list and the platform-side review pricing.
@@ -1266,8 +1263,8 @@ def main(argv):
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--level', choices=['A', 'AA', 'AAA'],
                     help='--list: filter by conformance level')
-    ap.add_argument('--new-in', dest='new_in', metavar='VERSION',
-                    help='--list: only criteria introduced in the given version (e.g. 2.2)')
+    ap.add_argument('--new-in', dest='new_in', choices=['2.2'], metavar='VERSION',
+                    help='--list: only criteria introduced in the given version (2.2)')
     ap.add_argument('--signal-filter', dest='signal_filter', choices=['yes', 'no'],
                     help='--list: only criteria with (yes) or without (no) an automated signal')
     ap.add_argument('--standard', choices=['en301549'],
@@ -1280,21 +1277,25 @@ def main(argv):
         # listing: --level/--new-in/--signal-filter narrow it, --standard +
         # --target add the EN clause column, --json is the (machine) shape the
         # rows already have — none of them needs another filter flag to apply
-        no_signal = {m.split(' ')[0] for m in MANUAL_AA}
+        # `signal` derives from ONE source of truth: MODES_BY_CRITERION, the
+        # map the emission points are validated against. AAA criteria carry
+        # no automated signal by scope (A/AA claim), so they list signal
+        # false — never a yes the engine cannot back.
+        has_signal = lambda code, level: level in ('A', 'AA') and code in MODES_BY_CRITERION  # noqa: E731
         rows = []
         for code, (level, loc) in sorted(_C.items()):
             if a.level and level != a.level:
                 continue
             if a.new_in and code not in NEW_IN_22:
                 continue
-            if a.signal_filter == 'yes' and code in no_signal:
+            if a.signal_filter == 'yes' and not has_signal(code, level):
                 continue
-            if a.signal_filter == 'no' and code not in no_signal:
+            if a.signal_filter == 'no' and has_signal(code, level):
                 continue
             row = {'code': code, 'level': level,
                    'name': (loc.get(a.lang) or loc['en'])[0],
                    'new_in_22': code in NEW_IN_22,
-                   'signal': code not in no_signal}
+                   'signal': has_signal(code, level)}
             if a.standard:
                 from .a11yen301549 import clause_for as _cf
                 row['clause'] = _cf(code, a.target)
