@@ -162,7 +162,9 @@ Build a11y-patches/2 with source and corrected HTML SHA-256 digests. Verify by r
 
 - `patch_set`: a11y-patches/2 or legacy /1 artifact (verify only).
 
-- `lang` — one of ['es', 'en', 'pt-BR']: output language (en default).
+- `lang` — one of ['es', 'en', 'pt-BR']: language for applied/not_applied messages (en default); it never sets the page language.
+
+- `page_lang`: document language to set on <html> when the page lacks one (3.1.1); only if provided.
 
 - `title`: title for the fixed copy (build only).
 
