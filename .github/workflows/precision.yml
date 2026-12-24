@@ -74,13 +74,18 @@ jobs:
         # fetched fresh (the same two unique requests the tool documents) and
         # the digest seal refuses a silently changed fixture. If their site is
         # unreachable, the regression declares the skip instead of failing.
+        # The enforcement signal is A11Y_ABUILD_REQUIRED, never
+        # A11Y_REQUIRED_BROWSER: the engine reads that one as a required
+        # browser channel (the v5.85.0 lesson: exporting it here crashed the
+        # gate with "Invalid A11Y_REQUIRED_BROWSER" and the Playwright lanes
+        # — which set it by contract — had no mirror and failed too).
         run: |
           mkdir -p /tmp/accessibility-build
           if curl -fsSL --max-time 60 -o /tmp/accessibility-build/fixture.html \
                "https://accessibility.build/benchmarks/tool-benchmark-fixture-2026-09.html" \
              && curl -fsSL --max-time 60 -o /tmp/accessibility-build/results.json \
                "https://accessibility.build/benchmarks/tool-benchmark-results-2026-10.json"; then
-            A11Y_REQUIRED_BROWSER=1 python tests/test_tool_benchmark.py
+            A11Y_ABUILD_REQUIRED=1 python tests/test_tool_benchmark.py
           else
             echo "::warning::accessibility.build unreachable: 30-defect regression declared-skip"
           fi

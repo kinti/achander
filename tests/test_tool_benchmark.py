@@ -7,10 +7,14 @@ protegida como NOTA BAJA: la doctrina de la casa es que 4.1.1 no existe en
 WCAG 2.2 y jamás debe volver a emitirse como violación.
 
 Sin espejo local (/tmp/accessibility-build o A11Y_ABUILD_DIR) se omite con
-aviso, como los tests del corpus ACT; bajo A11Y_REQUIRED_BROWSER, la omisión
-es un fallo (carril de precisión). El espejo se reproduce con las 2
-peticiones únicas de `bench/tool_benchmark.py --download`; los ficheros NO
-viajan en el repo (el estudio no declara licencia para redistribuirlos).
+aviso, como los tests del corpus ACT. La señal de exigencia es
+A11Y_ABUILD_REQUIRED, JAMÁS A11Y_REQUIRED_BROWSER: esa variable es
+contrato del MOTOR (a11ydom la lee como canal obligatorio) y de los
+carriles matriz de Playwright, que no tienen espejo (lección del tag
+v5.85.0: exportarla aquí cascaron los tres carriles y el gate). El espejo
+se reproduce con las 2 peticiones únicas de
+`bench/tool_benchmark.py --download`; los ficheros NO viajan en el repo
+(el estudio no declara licencia para redistribuirlos).
 """
 import json
 import os
@@ -23,8 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 carpeta = os.environ.get('A11Y_ABUILD_DIR', '/tmp/accessibility-build')
 espejo = os.path.exists(os.path.join(carpeta, 'fixture.html'))
 if not espejo:
-    if os.environ.get('A11Y_REQUIRED_BROWSER'):
-        raise SystemExit('FALLO: carril de precisión sin espejo del fixture')
+    if os.environ.get('A11Y_ABUILD_REQUIRED'):
+        raise SystemExit('FALLO: carril del benchmark sin espejo del fixture')
     print('tool benchmark: OMITIDO (sin espejo local; '
           'python3 bench/tool_benchmark.py --download lo reproduce en 2 peticiones)')
     sys.exit(0)
@@ -33,11 +37,11 @@ try:
     with sync_playwright() as _pw:
         _exe = _pw.chromium.executable_path
 except Exception as _exc:  # noqa: BLE001 — policy, not measurement
-    if os.environ.get('A11Y_REQUIRED_BROWSER'):
+    if os.environ.get('A11Y_ABUILD_REQUIRED'):
         raise
     print(f'tool benchmark: OMITIDO (sin navegador: {_exc.__class__.__name__})')
     sys.exit(0)
-if not os.path.exists(_exe) and not os.environ.get('A11Y_REQUIRED_BROWSER'):
+if not os.path.exists(_exe) and not os.environ.get('A11Y_ABUILD_REQUIRED'):
     print('tool benchmark: OMITIDO (chromium sin instalar)')
     sys.exit(0)
 
@@ -45,6 +49,9 @@ r = subprocess.run([sys.executable, os.path.join(ROOT, 'bench', 'tool_benchmark.
                    capture_output=True, text=True, timeout=600, cwd=ROOT)
 fallos = []
 print(r.stdout[-600:])
+if r.stderr.strip():
+    # jamás evidencia escondida: el stderr del tool es parte del informe
+    print('tool benchmark stderr:', r.stderr.strip()[-400:])
 
 if r.returncode == 2:
     # digest del espejo local cambiado: jamás un verde silencioso

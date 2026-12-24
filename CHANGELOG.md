@@ -2,6 +2,27 @@
 
 ## main — pendiente
 
+## 5.85.1 — 2026-12-24
+
+- The v5.85.0 tag never published: its precision gate and all three
+  Playwright lanes went red on the new benchmark step, and every store
+  gates on them (no version skew). The regression itself was sound; the
+  wiring reused the wrong environment variable. The step exported
+  `A11Y_REQUIRED_BROWSER=1` to demand the run, but the ENGINE reads that
+  variable as a required browser channel and raised
+  `ValueError: Invalid A11Y_REQUIRED_BROWSER` inside the measurement
+  (empty stdout, exit 1 — reproduced locally byte for byte); and the
+  Playwright matrix lanes set that same variable by contract with no
+  local mirror, so the test demanded a fixture they never download.
+  Fixed: the enforcement signal is now the dedicated
+  `A11Y_ABUILD_REQUIRED` (set only by the precision step; the engine
+  never reads it), the matrix lanes and any mirror-less run declare the
+  skip as designed, and the test prints the tool's stderr on failure so
+  evidence is never hidden again. All three conditions verified locally
+  before re-tagging. What it does NOT do: no engine or measurement
+  change — the 29/30 + 5/5 + F23-doctrine numbers stand as published in
+  the 5.85.0 entry; only the CI signal moved.
+
 ## 5.85.0 — 2026-12-24
 
 - The accessibility.build seeded fixture is now pinned regression evidence:
