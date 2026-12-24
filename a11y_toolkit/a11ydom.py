@@ -148,7 +148,8 @@ import atexit  # noqa: E402
 # TODAS las llamadas siguientes del servidor MCP). Las auditorías nunca cierran
 # el navegador del pool: cierran su página/contexto y lo devuelven caliente;
 # el driver muere una sola vez, al reciclar el pool o al acabar el proceso.
-_POOL = {'playwright': None, 'browser': None, 'type': None, 'requested': None}
+_POOL = {'playwright': None, 'browser': None, 'type': None, 'requested': None,
+         'version': None}
 
 class BrowserLaunchBlocked(RuntimeError):
     """A host restriction applies to every local browser channel."""
@@ -233,6 +234,15 @@ def _detect_browser(pw, preferred=None, *, required=None):
             if ('MachPortRendezvousServer' in str(exc)
                     and any(reason in str(exc).lower() for reason in ('permission denied', 'operation not permitted'))):
                 raise BrowserLaunchBlocked('macOS: mach-register denied / registro Mach denegado') from exc
+            # B-08 (auditoría 24-dic): un canal pedido EXPLÍCITAMENTE que no
+            # arranca es un ERROR, no una sustitución silenciosa — quien
+            # pide webkit y recibe chromium sin aviso no puede reproducir
+            # su medición. El fallback en cadena queda para 'auto'.
+            if preferred not in (None, 'auto') and name == preferred:
+                raise RuntimeError(
+                    f'el navegador pedido ({name!r}) no pudo arrancar: {exc}. '
+                    'Sin sustitución silenciosa: pide otro canal o instala el '
+                    'que falta (playwright install ' + name + ')') from exc
             continue
     raise RuntimeError(
         'ningún navegador disponible. Instala uno: '
@@ -293,6 +303,7 @@ def _get_browser(headless=True, preferred=None):
     _POOL['browser'] = br
     _POOL['requested'] = preferred
     _POOL['type'] = kind
+    _POOL['version'] = getattr(br, 'version', None)
     return br
 
 
@@ -368,6 +379,7 @@ class _NoPoolBrowser:
 
     def __init__(self, headless, preferred):
         self._pw, self._nav, self.kind = _start_browser(preferred)
+        self.version = getattr(self._nav, 'version', None)
 
     def new_context(self, **kw):
         return self._nav.new_context(**kw)
@@ -2904,7 +2916,7 @@ _JS = _JS.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
 
 
 def _add(findings, lang, severity, code, key, examples=None, **fmt):
-    h = {'severity': severity, 'criterion': CRIT.get(lang, CRIT['es']).get(code, code),
+    h = {'severity': severity, 'criterion': CRIT.get(lang, CRIT['en']).get(code, code),
          'signal': key,
          'issue': _t(lang, key, n=fmt.get('n')).format(**fmt),
              'remediation': _t(lang, key + '_rem').format(**fmt)}
@@ -2923,7 +2935,8 @@ def _stop_label(lang, i):
     return _t(lang, 'tab_stop_nota').format(i=i)
 
 
-def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=None):
+def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=None,
+              browser_version=None):
     """Agrega los datos JS del DOM en un informe con la misma forma que audit_html.
 
     `aaa` es una lista aparte (misma forma que un hallazgo, severidad 'info'):
@@ -3343,6 +3356,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
         'engine': 'achander',
         'engine_version': _ENGINE_VERSION,
         **({'browser': browser} if browser else {}),
+        **({'browser_version': browser_version} if browser_version else {}),
         **({'state_probe_errors': data['stateProbeErrors']} if data.get('stateProbeErrors') else {}),
         **({'review_prompts': [
             dict(item, question=_t(lang, 'review_' + item['kind']))
@@ -3589,7 +3603,7 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     findings = []
 
     def add(sev, code, key, **fmt):
-        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['es']).get(code, code),
+        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['en']).get(code, code),
                           'signal': key, 'issue': _t(lang, key, n=fmt.get('n')).format(**fmt),
                           'remediation': _t(lang, key + '_rem').format(**fmt)})
 
@@ -3791,7 +3805,7 @@ def audit_hover(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     if no_dismissibles:
         from .a11yaudit import compute_score
         findings.append({
-            'severity': 'low', 'criterion': CRIT.get(lang, CRIT['es']).get('1.4.13', '1.4.13'),
+            'severity': 'low', 'criterion': CRIT.get(lang, CRIT['en']).get('1.4.13', '1.4.13'),
             'signal': 'hover_not_dismissible',
             'issue': _t(lang, 'hover_not_dismissible').format(n=len(no_dismissibles)),
             'remediation': _t(lang, 'hover_not_dismissible_rem'),
@@ -4897,7 +4911,7 @@ def audit_text_spacing(url, timeout=45, lang='en', auth_state=None, browser='aut
     # same finding shape as the rendered audit: count always, examples capped
     def add(sev, key, examples, **fmt):
         h = {'severity': sev,
-             'criterion': CRIT.get(lang, CRIT['es']).get('1.4.12', '1.4.12'),
+             'criterion': CRIT.get(lang, CRIT['en']).get('1.4.12', '1.4.12'),
              'signal': key,
              'issue': _t(lang, key, n=fmt.get('n')).format(**fmt),
              'remediation': _t(lang, key + '_rem').format(**fmt)}
@@ -4973,7 +4987,7 @@ def audit_reflow(url, timeout=45, lang='en', auth_state=None, browser='auto', mo
     findings = []
 
     def add(sev, code, key, examples, **fmt):
-        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['es']).get(code, code),
+        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['en']).get(code, code),
                           'signal': key, 'issue': _t(lang, key, n=fmt.get('n')).format(**fmt),
                           'remediation': _t(lang, key + '_rem').format(**fmt),
                           'examples': examples[:6]})
@@ -5338,7 +5352,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
     findings = []
     if focus_navigated:
         findings.append({
-            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('3.2.1', '3.2.1'),
+            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['en']).get('3.2.1', '3.2.1'),
             'signal': 'focus_navigates',
             'issue': _t(lang, 'focus_navigates').format(example=_t(lang, 'example_an_element'), url=focus_navigated[:60]),
             'remediation': _t(lang, 'focus_navigates_rem')})
@@ -5346,14 +5360,14 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                                     if o['control'] == input_elem):
         # navegación REAL sin aviso previo asociado al control que navegó
         findings.append({
-            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('3.2.2', '3.2.2'),
+            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['en']).get('3.2.2', '3.2.2'),
             'signal': 'input_navigates',
             'issue': _t(lang, 'input_navigates').format(example=input_elem, url=input_navigated[:60]),
             'remediation': _t(lang, 'input_navigates_rem')})
     if resolved and reverse_after_escape is False:
         elems = cycle_elems
         findings.append({
-            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('2.1.2', '2.1.2'),
+            'severity': 'high', 'criterion': CRIT.get(lang, CRIT['en']).get('2.1.2', '2.1.2'),
             'signal': 'kbd_trap', 'issue': _t(lang, 'kbd_trap').format(
                 n=len(cycle), cycle=' ↔ '.join(elems)),
             'remediation': _t(lang, 'kbd_trap_rem'),
@@ -5361,14 +5375,14 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         })
     if skip['broken']:
         findings.append({
-            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.4.1', '2.4.1'),
+            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['en']).get('2.4.1', '2.4.1'),
             'signal': 'skip_target_hidden',
             'issue': _t(lang, 'skip_target_hidden').format(
                 label=skip.get('label') or 'skip link', id=', '.join(skip['broken'])),
             'remediation': _t(lang, 'skip_target_hidden_rem')})
     if hidden_stops:
         findings.append({
-            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.4.3', '2.4.3'),
+            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['en']).get('2.4.3', '2.4.3'),
             'signal': 'hidden_tab_stop',
             'issue': _t(lang, 'hidden_tab_stop').format(
                 n=len(hidden_stops), example=', '.join(hidden_stops[:3])),
@@ -5653,7 +5667,7 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
     truncated = matched != found
     if forced['coloredSvgs']:
         findings.append({
-            'severity': 'low', 'criterion': CRIT.get(lang, CRIT['es']).get('1.4.3', '1.4.3'),
+            'severity': 'low', 'criterion': CRIT.get(lang, CRIT['en']).get('1.4.3', '1.4.3'),
             'signal': 'forced_colors_svg',
             'issue': _t_audit(lang, 'forced_colors_svg').format(n=len(forced['coloredSvgs'])),
             'remediation': _t_audit(lang, 'forced_colors_svg_rem'),
@@ -5741,7 +5755,7 @@ def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='a
     findings = []
     if _n > 0 and not respects:
         findings.append({
-            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.2.2', '2.2.2'),
+            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['en']).get('2.2.2', '2.2.2'),
             'signal': 'reduced_motion_ignored',
             'issue': _t_audit(lang, 'reduced_motion_ignored').format(n=_n, nr=_r),
             'remediation': _t_audit(lang, 'reduced_motion_ignored_rem'),
@@ -5841,6 +5855,9 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
                    color_scheme='light', before_scan=None):
     nav = _get_browser(preferred=browser)
     browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
+    # B-06: la versión del canal real viaja con el informe (como snapshots)
+    browser_version = (nav.version if isinstance(nav, _NoPoolBrowser)
+                   else _POOL.get('version'))
     page, close_page = _pooled_page(nav, auth_state)
     _resp = None
     page_url_final = None
@@ -5984,7 +6001,7 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
     # /account redirigió — antes conservaba /account y solo añadía la nota
     final_url = (page_url_final or url).split('#')[0]
     report_out = audit_dom(data, final_url, lang=lang, color_scheme=color_scheme,
-                           browser=browser_kind)
+                           browser=browser_kind, browser_version=browser_version)
     report_out['authenticated'] = bool(auth_state)
     report_out['browser'] = browser_kind
     if data.get('standaloneSvg'):
@@ -6078,6 +6095,8 @@ def contrast_dom(url, selector, text_color=None, sample=4, lang='en', timeout=45
         if not m:
             return {'error': t9['no_pixels']}
         out = {'url': url, 'selector': selector, 'text_color': hexs(c),
+               # B-06: procedencia como el resto de informes
+               'engine': 'achander', 'engine_version': _ENGINE_VERSION,
                'image': f'{selector} ({round(box["width"])}×{round(box["height"])})',
                'worst_ratio': m['worst_ratio'],
                'median_ratio': m['median_ratio'],

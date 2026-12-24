@@ -49,9 +49,10 @@ jobs:
         with:
           ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
-      - name: Install mcp-publisher (pinned v1.8.9)
+      - name: Install mcp-publisher (pinned v1.8.9, sha256 verified)
         run: |
           curl -fsSL -o pub.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.9/mcp-publisher_linux_amd64.tar.gz"
+          echo "4d527ca8f1ced0394c962dc925c2a4a4addef441cbefd62501c875e9481823a8  pub.tar.gz" | shasum -a 256 -c -
           tar -xzf pub.tar.gz mcp-publisher
           chmod +x mcp-publisher && sudo mv mcp-publisher /usr/local/bin/
       - name: Wait for PyPI and npm to serve this version

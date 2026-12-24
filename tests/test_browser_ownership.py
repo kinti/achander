@@ -129,6 +129,9 @@ class BrowserOwnership(unittest.TestCase):
             api.sync_playwright.assert_not_called()
 
     def test_preference_attempted_once(self):
+        # B-08 (auditoría 24-dic): un canal EXPLÍCITO que no arranca es un
+        # error claro, jamás una sustitución silenciosa; el fallback en
+        # cadena queda solo para `auto`
         calls = []
 
         def launch(name):
@@ -142,8 +145,13 @@ class BrowserOwnership(unittest.TestCase):
         chain = [(name, launch(name)) for name in ('chromium', 'firefox', 'webkit')]
         driver = object()
         with patch.object(dom, '_CHAIN', chain):
-            self.assertEqual(dom._detect_browser(driver, 'firefox'), (driver, 'webkit'))
-        self.assertEqual(calls, ['firefox', 'chromium', 'webkit'])
+            with self.assertRaisesRegex(RuntimeError, "firefox"):
+                dom._detect_browser(driver, 'firefox')
+        self.assertEqual(calls, ['firefox'])
+        calls.clear()
+        with patch.object(dom, '_CHAIN', chain):
+            self.assertEqual(dom._detect_browser(driver, 'auto'), (driver, 'webkit'))
+        self.assertEqual(calls, ['chromium', 'firefox', 'webkit'])
 
     def test_required_browser_never_falls_back(self):
         driver = Mock()

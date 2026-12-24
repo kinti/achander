@@ -377,7 +377,12 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, pa
         applied.append({'signal': 'title_missing', 'fix': _label(lang, 'title')})
 
     # 4b. form errors: accessible error layer (3.3.1 + 3.3.3 from attributes)
-    if form_errors and '<form' in fixed.lower() and 'a11yfx' not in fixed:
+    # B-02 (auditoría 24-dic): el guard viejo buscaba la subcadena 'a11yfx'
+    # en TODO el documento — un <p>a11yfx</p> en el contenido apagaba la
+    # capa. El marcador real es el ATRIBUTO en el <form> que esta capa
+    # inyecta; el texto de página jamás cuenta.
+    if form_errors and '<form' in fixed.lower() \
+            and not re.search(r'<form\b[^>]*\ba11yfx\b', fixed, re.I):
         # el guard mira los <script> ORIGINALES (_scripts_raw): en `fixed` ya
         # están enmascarados y findall no vería nada — la capa se inyectaba
         # aunque la página ya hiciera setCustomValidity/aria-invalid
@@ -588,7 +593,9 @@ def main(argv):
                          ensure_ascii=False, indent=1))
         # human-facing thank-you goes to stderr AFTER the JSON: piped stdout
         # stays machine-parseable, and only a real fix (a file written) asks
-        _star_nudge_once()
+        # B-07: jamás sobre un resultado con error
+        if not res.get('error'):
+            _star_nudge_once()
     else:
         print(res['fixed_html'])
         if res.get('error'):

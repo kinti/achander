@@ -36,14 +36,19 @@ def run_checks():
             'Reinstall: python -m pip install a11y-toolkit')
 
     try:
-        locales_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'locales')
-        packs = sorted(f[:-5] for f in os.listdir(locales_dir) if f.endswith('.json'))
-        es_ok = 'es' in packs
-        add('locale packs (en required, es promised)', es_ok,
+        # B-05 (auditoría 24-dic): available() excluye _template por
+        # diseño, y el doctor exige los TRES idiomas prometidos (antes
+        # solo es; pt-BR se anunciaba sin comprobarse)
+        from .a11yi18n import available
+        packs = sorted(available())
+        required_packs = {'en', 'es', 'pt-BR'}
+        missing_packs = sorted(required_packs - set(packs))
+        add('locale packs (en/es/pt-BR required)', not missing_packs,
             ', '.join(packs) if packs else 'none found',
-            'Reinstall the package so a11y_toolkit/locales ships complete')
+            ('Reinstall the package so a11y_toolkit/locales ships complete'
+             + (f' (missing: {", ".join(missing_packs)})' if missing_packs else '')))
     except OSError as exc:
-        add('locale packs (en required, es promised)', False, str(exc), '')
+        add('locale packs (en/es/pt-BR required)', False, str(exc), '')
 
     try:
         import PIL  # noqa: F401

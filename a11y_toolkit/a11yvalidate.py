@@ -69,8 +69,10 @@ def _process(resp, origin, lang='en'):
             'criterion': crit or 'HTML validity (W3C Nu)',
             'signal': 'html_invalid',
             'issue': (m.get('message', '') or '')[:220],
-            'remediation': 'Fix the HTML error reported by the W3C validator'
-                           if lang == 'en' else 'Corrige el error HTML reportado por el validador W3C',
+            # A-04: pt-BR ya no cae al español
+            'remediation': ('Fix the HTML error reported by the W3C validator' if lang == 'en'
+                            else 'Corrija o erro HTML relatado pelo validador W3C' if lang == 'pt-BR'
+                            else 'Corrige el error HTML reportado por el validador W3C'),
             'line': m.get('lastLine'),
         })
     order = {'high': 0, 'medium': 1, 'low': 2}

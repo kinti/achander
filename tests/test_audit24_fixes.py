@@ -52,6 +52,24 @@ with tempfile.TemporaryDirectory(prefix='a11y-pc-') as work:
           'UnicodeEncodeError' not in (r.stderr or '') and r.returncode in (0, 1),
           'rc=%r err=%r' % (r.returncode, (r.stderr or '')[-200:]))
 
+# B-07 (resto): os.replace(tmp, spath) machaca el modo restrictivo de un
+# settings.json previo (0600 → 0644). El install debe conservar el modo
+# del fichero que actualiza.
+import stat as _stat  # noqa: E402
+with tempfile.TemporaryDirectory(prefix='a11y-init-') as work:
+    sdir = os.path.join(work, '.claude')
+    os.makedirs(sdir)
+    spath = os.path.join(sdir, 'settings.json')
+    with open(spath, 'w', encoding='utf-8') as f:
+        f.write('{"hooks": {"PreToolUse": []}}')
+    os.chmod(spath, 0o600)
+    from a11y_toolkit import a11yinit  # noqa: E402
+    res = a11yinit.install_gate(work)
+    mode = _stat.S_IMODE(os.stat(spath).st_mode)
+    check('init conserva el modo restrictivo del settings.json previo',
+          res.get('gate') == 'installed' and mode == 0o600,
+          f"gate={res.get('gate')} mode={oct(mode)}")
+
 print('\nOK test_audit24_fixes' if not failures else '')
 if failures:
     print('FALLOS:', failures)

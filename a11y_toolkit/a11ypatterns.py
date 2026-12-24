@@ -65,7 +65,9 @@ def _num_or_none(v):
 
 
 def _finding(findings, lang, severity, criterion, key, **fmt):
-    cat = _P['es' if lang == 'es' else 'en']
+    # A-04: el pack del idioma pedido, con fallback inglés — la normalización
+    # es/en anterior mandaba el pt-BR (que SÍ tiene pack) al inglés
+    cat = _P.get(lang) or _P['en']
     findings.append({'severity': severity, 'criterion': criterion,
                      'signal': key,
                      'issue': cat[key].format(**fmt),
@@ -451,7 +453,8 @@ def _test_carousels(page, findings, lang, cap=2, window_ms=2000):
 def audit_patterns(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     """One url → widget patterns found + contract findings (filter, not verdict)."""
     from .a11ydom import _get_browser, _load_error, _load_page, _pooled_page
-    lang = 'es' if lang == 'es' else 'en'
+    # A-04: preservar el idioma pedido (pt-BR tiene pack); fallback inglés
+    lang = lang if lang in _P else 'en'
     nav = _get_browser(preferred=browser)
     page, close_page = _pooled_page(nav, auth_state)
     try:

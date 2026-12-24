@@ -8,4 +8,4 @@ scripts (a11ytoolkit, a11y-toolkit-mcp) and `python3 -m a11y_toolkit.<module>`.
 # la lee (los módulos del motor no pueden importar server: sería circular).
 # Todo informe la estampa como engine_version: una medición sin versión
 # identificada no es reproducible (doctrina de la rectificación).
-__version__ = '5.83.0'
+__version__ = '5.84.0'

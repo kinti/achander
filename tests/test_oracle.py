@@ -339,7 +339,7 @@ assert falla.get('isError') is True and 'no trae preguntas' in falla['content'][
 assert server.invoke('a11y_oracle', {'report': None}).get('isError') is True
 en_ruta = server.invoke('a11y_route', {'goal': 'answer the questions of the audit'})['content'][0]['text']
 assert '"route": "oracle"' in en_ruta and 'a11y_oracle' in en_ruta
-print('7. herramienta a11y_oracle: en server.TOOLS (38), esquema, anotaciones, invoke y ruta ✓')
+print('7. herramienta a11y_oracle: en server.TOOLS (34), esquema, anotaciones, invoke y ruta ✓')
 
 # ── 8. honestidad sobre casos con campo expected: el oráculo no lo mira ─────
 def registros(casos):
@@ -613,4 +613,4 @@ print('10. deriva de recursos: huella sellada, verificación en vivo acusa el ca
       'en la misma URL, caída de red declarada y sin huellas no hay afirmación nueva ✓')
 
 print('ORACLE OK ✓ (preguntas exactas fuera de la nota, registro sellado con evidencia, '
-      'verify_record, herramienta 38, expected invertido no cambia nada, informe ACT semiautomático)')
+      'verify_record, herramienta 34, expected invertido no cambia nada, informe ACT semiautomático)')

@@ -1,6 +1,6 @@
 {
   "name": "@kinti/a11y-toolkit",
-  "version": "5.83.0",
+  "version": "5.84.0",
   "mcpName": "io.github.kinti/a11y-toolkit",
   "description": "Achander: zero-dependency WCAG 2.2 accessibility engine (34 MCP tools + CLI): audits, contrast fixing, SARIF, EARL/ACT, CI ratchet. Self-contained: the pure-stdlib Python engine ships inside and runs via python3 \u2014 no downloads, no installs.",
   "license": "MIT",
@@ -42,6 +42,6 @@
     "url": "https://github.com/kinti/achander/issues"
   },
   "scripts": {
-    "prepack": "node -e \"const fs=require('fs'),p=require('path');const src=p.join(process.cwd(),'..','a11y_toolkit');const dst=p.join(process.cwd(),'a11y_toolkit');fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true,filter:s=>!s.includes('/__pycache__')&&!s.endsWith('.pyc')});\""
+    "prepack": "node -e \"const fs=require('fs'),p=require('path');const src=p.join(process.cwd(),'..','a11y_toolkit');const dst=p.join(process.cwd(),'a11y_toolkit');fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true,filter:s=>!s.includes('/__pycache__')&&!s.endsWith('.pyc')});fs.copyFileSync(p.join(process.cwd(),'..','LICENSE'),p.join(process.cwd(),'LICENSE'));\""
   }
 }

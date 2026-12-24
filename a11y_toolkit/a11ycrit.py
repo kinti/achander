@@ -1219,7 +1219,17 @@ def criterion(code=None, lang='en', signal=None):
         return {'error': _t['unknown_criterion'].format(code=code),
                 'available': sorted(_C)}
     level, languages = _C[code]
-    name, requires, failures, how_to_check = languages.get(lang) or languages['es']
+    # A-04 (auditoría 24-dic): fallback INGLÉS (docs/i18n.md siempre lo
+    # prometió; antes caía al español y pt-BR devolvía cuerpo español +
+    # nota inglesa). El TÍTULO de pt-BR es el oficial de la traducción
+    # AUTORIZADA del W3C (WCAG22-pt-BR, Ceweb.br) vía CRIT.
+    _body_lang = lang if lang in languages else 'en'
+    name, requires, failures, how_to_check = languages[_body_lang]
+    if lang == 'pt-BR':
+        from .a11yaudit import CRIT  # lazy: a11yaudit importa este módulo
+        _official = CRIT['pt-BR'].get(code)
+        if _official:
+            name = _official.split(' ', 1)[1]
     out = {
         'criterion': f'{code} {name}',
         'level': _LEVEL[level],

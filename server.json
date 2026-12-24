@@ -8,17 +8,18 @@
     "url": "https://github.com/kinti/achander",
     "source": "github"
   },
-  "version": "5.83.0",
+  "version": "5.84.0",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "a11y-toolkit",
-      "version": "5.83.0",
+      "version": "5.84.0",
       "transport": {
         "type": "stdio"
       },
-      "packageArguments": [
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
         {
           "type": "positional",
           "value": "--from"
@@ -31,17 +32,19 @@
           "type": "positional",
           "value": "a11y-toolkit-mcp"
         }
-      ]
+      ],
+      "packageArguments": []
     },
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@kinti/a11y-toolkit",
-      "version": "5.83.0",
+      "version": "5.84.0",
       "transport": {
         "type": "stdio"
       },
-      "packageArguments": [
+      "runtimeHint": "npx",
+      "runtimeArguments": [
         {
           "type": "positional",
           "value": "-y"
@@ -58,7 +61,8 @@
           "type": "positional",
           "value": "a11y-toolkit-mcp"
         }
-      ]
+      ],
+      "packageArguments": []
     }
   ]
 }

@@ -137,6 +137,11 @@ def install_gate(path='.'):
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write('\n')
+    # B-07 (auditoría 24-dic): el replace atómico debe conservar el modo
+    # restrictivo del settings.json previo (0600 → 0644 sería una fuga)
+    if os.path.exists(spath):
+        import stat as _stat
+        os.chmod(tmp, _stat.S_IMODE(os.stat(spath).st_mode))
     os.replace(tmp, spath)   # atómico: o el fichero nuevo entero, o el viejo
     return {'gate': 'installed', 'file': spath}
 

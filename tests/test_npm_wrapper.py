@@ -31,9 +31,19 @@ def main():
           {'bin/', 'lib/_bootstrap.py', 'lib/runner.cjs'} <= files)
     check('files excluye los caches locales de lib', 'lib/' not in files)
     registry_npm = next(p for p in server['packages'] if p['registryType'] == 'npm')
-    check('registro npm selecciona el bin MCP de forma explícita',
-          [a['value'] for a in registry_npm['packageArguments']]
-          == ['-y', '-p', pkg['name'], 'a11y-toolkit-mcp'])
+    # A-03 (auditoría 24-dic): los flags del LANZADOR van en
+    # runtimeArguments (con runtimeHint), no en packageArguments — la
+    # semántica anterior construía `npx -y <id> -y -p …` que no arrancaba
+    # el servidor. packageArguments son argumentos del BINARIO del
+    # paquete: aquí ninguno.
+    check('registro npm: runtimeHint npx + runtimeArguments del lanzador',
+          registry_npm.get('runtimeHint') == 'npx'
+          and [a['value'] for a in registry_npm.get('runtimeArguments', [])]
+          == ['-y', '-p', pkg['name'], 'a11y-toolkit-mcp'],
+          str(registry_npm.get('runtimeArguments')))
+    check('registro npm: packageArguments vacío (nada que pasar al bin)',
+          registry_npm.get('packageArguments') == [],
+          str(registry_npm.get('packageArguments')))
 
     print('== 1b. autocontenido END-TO-END (empaqueta y ejecuta como el workflow)')
     import shutil, subprocess

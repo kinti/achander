@@ -491,23 +491,28 @@ assert _rr['engine'] == 'achander' and _rr['engine_version'] == _pkg.__version__
 assert _rr['browser'] == 'chromium' and _rr['measurements']['reflow_320']['scroll'] > 320
 print('procedencia reflow: engine + engine_version + browser ✓')
 
-# Canales de vigilancia de deriva (5.78.0): mismo Blink, manana. El guard es
-# el SELLO (leccion 5.77.0): si el canal no esta instalado, el pool cae y el
-# informe lo confiesa; donde SI esta (puerta de precision con chrome-beta)
-# las aserciones corren de verdad.
+# Canales de vigilancia de deriva (5.78.0): mismo Blink, manana. B-08
+# (auditoría 24-dic): un canal EXPLICITO ausente es error claro, sin
+# sustitución — se declara el salto; donde SI está (puerta de precisión
+# con chrome-beta) las aserciones corren de verdad.
 _cbfix = '/tmp/fixture_canal_prov.html'
 open(_cbfix, 'w').write('<!doctype html><html lang="en"><title>C</title>'
                         '<body><main><h1>C</h1></main></body></html>')
-_cb = audit_dom_url('file://' + _cbfix, lang='en', browser='chrome-beta')
-if _cb.get('browser') == 'chrome-beta':
+_cb = None
+try:
+    _cb = audit_dom_url('file://' + _cbfix, lang='en', browser='chrome-beta')
+except RuntimeError:
+    pass  # canal explícito ausente: B-08 lo declara con error, no lo sustituye
+if _cb and _cb.get('browser') == 'chrome-beta':
     assert _cb['engine_version'] == _pkg.__version__
+    assert _cb['browser_version'], 'B-06: la versión del canal va con el informe'
     from a11y_toolkit.a11ydiff import snapshot as _channel_snapshot
     _beta_capture = _channel_snapshot('file://' + _cbfix, engine='chrome-beta')
     assert _beta_capture['browser'] == 'chrome-beta' and _beta_capture['browser_version']
     print('canal chrome-beta vivo: informe y captura exacta con versión ✓')
 else:
-    print(f"canal chrome-beta no disponible aqui (sello: {_cb.get('browser')}): "
-          'declarado y saltado (la puerta de precision lo instala) ✓')
+    print("canal chrome-beta no disponible aqui (error claro, sin sustitución): "
+          'declarado y saltado (la puerta de precisión lo instala) ✓')
 
 # 5.80.1: h1_not_first en el renderizado (paridad F03/F30 con el estático).
 with tempfile.TemporaryDirectory() as _d3:

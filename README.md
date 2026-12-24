@@ -425,7 +425,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.83.0
+    rev: v5.84.0
     hooks:
       - id: achander-audit
 ```
@@ -611,6 +611,10 @@ criterion by criterion. [Manual review checklist](skills/a11y-toolkit/references
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
+Each finding groups every instance of one signal on a page: 100 unlabeled
+images are one finding with `count: 100`, so the score measures signal types,
+not element counts. Heuristic findings that ask for review, such as a vague
+heading, weigh like any other finding of their severity.
 It reflects what the automated checks saw; it is not a share of WCAG. Python
 callers can turn it into a level with `compute_verdict(findings, score)`: one
 of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where

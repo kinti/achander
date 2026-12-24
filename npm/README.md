@@ -1,9 +1,10 @@
 # Achander on npm (`@kinti/a11y-toolkit`)
 
 Zero-dependency WCAG 2.2 accessibility engine: **34 MCP tools + CLI**. This
-npm package is a thin Node launcher — the engine itself is Python
-(stdlib-only), run through [uv](https://docs.astral.sh/uv/) so nothing is
-installed globally.
+npm package ships the Python engine (stdlib-only) inside itself and runs it
+with the `python3` it finds; when no interpreter is available it falls back
+to [uv](https://docs.astral.sh/uv/), which downloads one on demand — nothing
+is installed globally.
 
 ## Use
 

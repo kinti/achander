@@ -72,7 +72,7 @@ _STATE = r"""() => {
 
 def _add(findings, lang, sev, code, key, **fmt):
     findings.append({
-        'severity': sev, 'criterion': CRIT.get(lang, CRIT['es']).get(code, code),
+        'severity': sev, 'criterion': CRIT.get(lang, CRIT['en']).get(code, code),
         'signal': key, 'issue': _TD.get(lang, _TD['es'])[key].format(**fmt),
         'remediation': _TD.get(lang, _TD['es'])[key + '_rem'].format(**fmt),
     })

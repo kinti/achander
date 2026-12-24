@@ -2,6 +2,55 @@
 
 ## main — pendiente
 
+## 5.84.0 — 2026-12-24
+
+- The four remaining high findings of the external audit (2026-12-24)
+  closed. `server.json` now speaks the MCP Registry schema as clients
+  read it: launcher flags live in `runtimeArguments` next to
+  `runtimeHint` (uvx/npx) and `packageArguments` is empty because the
+  binary takes no startup flags, so the command a registry client
+  derives (`npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`,
+  `uvx --from a11y-toolkit a11y-toolkit-mcp`) actually starts the
+  server — the previous shape built `npx -y <identifier> -y -p ...`,
+  which prints the CLI help and exits 2; `tests/test_registry_contract`
+  re-derives both canonical commands from server.json alone and the
+  npm wrapper keeps proving the binary boots end-to-end. Portuguese is
+  wired for real: the criterion table carries the 54 names of the
+  W3C-authorized pt-BR translation (Ceweb.br) under the same
+  `X.Y.Z name` prefix convention, `criterion()` serves them, the 14
+  internal fallbacks that silently leaned on the Spanish catalog now
+  fall back to English exactly as `docs/i18n.md` promises, patterns,
+  oracle, journey and validate consult the pt-BR packs, and `doctor`
+  verifies the three advertised locale packs instead of assuming them.
+  The three READMEs now tell the whole score arithmetic: one finding
+  groups every instance of a signal (100 unlabeled images are one
+  finding with `count: 100`, so the score measures signal types, not
+  element counts) and review heuristics weigh like any finding of
+  their severity.
+
+- The low-severity hardening batch of the same audit: `a11y_autofix`
+  only skips its form-error layer when a parsed `<form>` really
+  carries the marker attribute (the word `a11yfx` in page text no
+  longer disables it) and never prints its thank-you nudge over a
+  result with errors; `init` keeps the restrictive mode of an
+  existing `.claude/settings.json` through the atomic replace; npm
+  packaging ships `LICENSE` from `prepack` (a local
+  `npm pack ./npm` is now as complete as the workflow's) and the npm
+  README describes the real runner (embedded engine, pinned `uvx`
+  only as fallback); CI pins pillow 12.2.0 and playwright 1.59.0, and
+  the publish workflow verifies the mcp-publisher action by sha256
+  before running it; rendered reports carry full provenance
+  (`audit_dom` stamps `browser_version`, tracking the pooled browser,
+  and `contrast_dom` returns `engine`/`engine_version`); requesting an
+  explicit browser channel that cannot launch is now a loud error
+  instead of a silent hop to another engine (auto still falls back,
+  and rendered snapshots keep failing on exact channels as before).
+  What it does NOT do: the audit's VS Code finding (M-18) stays queued
+  as a product decision (engine line numbers would benefit annotate
+  too); the score is documented, not rescored — a per-instance score
+  is a public behavior change and needs its own calibration round;
+  registry re-publication rides the existing tag pipeline.
+
 ## 5.83.0 — 2026-12-24
 
 - The last protocol and corpus findings of the external audit

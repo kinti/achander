@@ -283,7 +283,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.83.0
+    rev: v5.84.0
     hooks:
       - id: achander-audit
 ```
@@ -360,6 +360,10 @@ evidencias detálao criterio a criterio.
 | [Comparación con axe-core en páxinas reais](bench/README.md) | Compáranse catro páxinas públicas mediante unha auditoría estática, unha renderizada e unha pasada de axe. As diferenzas sinalan casos para revisión manual. |
 
 A nota é 100 menos 12, 6 ou 2 puntos por cada achado alto, medio ou baixo.
+Cada achado agrupa todas as instancias dun mesmo sinal nunha páxina: 100
+imaxes sen alt son un achado con `count: 100`, así que a nota mide tipos de
+sinal, non número de elementos. Os achados heurísticos que piden revisión,
+como un encabezado vago, pesan como calquera achado da súa severidade.
 Reflexiona o que viran as comprobacións automáticas; non é unha
 porcentaxe de WCAG. O que esixe xulgar o contido sae como pregunta;
 `a11y_oracle` rexistra a resposta coa súa evidencia.

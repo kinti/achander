@@ -149,7 +149,7 @@ def oracle(report, answers, lang='en', answered_by='human', resource_digests=Non
     `answers`: [{question_id, answer: yes|no, observation}]. Cada pregunta del
     informe recibe una entrada con su resultado; `answered_by` dice quién
     miró el contenido (una persona, un agente con visión, un nombre)."""
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in ('es', 'pt-BR') else 'en'
     if not isinstance(report, dict) or not isinstance(report.get('questions'), list):
         return {'error': _note(lang, 'no_questions')}
     from .a11yaudit import unmeasured_report
@@ -214,7 +214,7 @@ def verify_record(record, lang='en'):
     significa que el sello ya no cubre el registro o que los resultados
     guardados no se desprenden de lo guardado; `invalid`, que no es un
     registro a11y-oracle/1."""
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in ('es', 'pt-BR') else 'en'
     if not isinstance(record, dict) or record.get('format') != ORACLE_FORMAT \
             or not isinstance(record.get('sha256'), str):
         return {'status': 'invalid', 'note': _note(lang, 'bad_format')}
@@ -252,7 +252,7 @@ def verify_record_live(record, lang='en', timeout=10):
     el registro deje de leerse limpio cuando lo que hay en la URL ya no es lo
     que se revisó. Lo inalcanzable se declara en `unreachable`, jamás inventado.
     Registros sin huellas: idéntico a verify_record, sin afirmaciones nuevas."""
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in ('es', 'pt-BR') else 'en'
     base = verify_record(record, lang)
     if base.get('status') != 'verified':
         return base

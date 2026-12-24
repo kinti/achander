@@ -1835,6 +1835,66 @@ CRIT = {
         '2.4.11': '2.4.11 Focus Not Obscured (Minimum)',
         '2.3.3': '2.3.3 Animation from Interactions',
     },
+    # A-04 (auditoría 24-dic): nombres oficiales de la traducción AUTORIZADA
+    # del W3C (WCAG22-pt-BR, Ceweb.br), copiados exactos — sin normalización
+    # a mano. El fallback de idioma desconocido pasa a inglés, que es lo que
+    # docs/i18n.md siempre prometió (antes caía a español en silencio).
+    'pt-BR': {
+        '1.1.1': '1.1.1 Conteúdo Não Textual',
+        '1.2.1': '1.2.1 Apenas Áudio e Apenas Vídeo (Pré-gravado)',
+        '1.2.2': '1.2.2 Legendas (Pré-Gravadas)',
+        '1.2.3': '1.2.3 Audiodescrição ou Mídia Alternativa (Pré-gravada)',
+        '1.2.5': '1.2.5 Audiodescrição (Pré-gravada)',
+        '1.3.1': '1.3.1 Informações e Relações',
+        '1.3.2': '1.3.2 Sequência com Significado',
+        '1.3.3': '1.3.3 Características Sensoriais',
+        '1.3.4': '1.3.4 Orientação',
+        '1.3.5': '1.3.5 Identificar o Propósito de Entrada',
+        '1.4.1': '1.4.1 Uso de Cores',
+        '1.4.2': '1.4.2 Controle de Áudio',
+        '1.4.3': '1.4.3 Contraste (Mínimo)',
+        '1.4.4': '1.4.4 Redimensionar Texto',
+        '1.4.5': '1.4.5 Imagens de Texto',
+        '1.4.10': '1.4.10 Realinhar',
+        '1.4.11': '1.4.11 Contraste Não textual',
+        '1.4.12': '1.4.12 Espaçamento de Texto',
+        '1.4.13': '1.4.13 Conteúdo em foco por mouse ou teclado',
+        '2.1.1': '2.1.1 Teclado',
+        '2.1.2': '2.1.2 Sem Bloqueio do Teclado',
+        '2.1.4': '2.1.4 Atalhos de teclado por caractere',
+        '2.2.1': '2.2.1 Tempo ajustável',
+        '2.2.2': '2.2.2 Colocar em Pausa, Parar, Ocultar',
+        '2.3.3': '2.3.3 Animação de Interações',
+        '2.4.1': '2.4.1 Contornar Blocos',
+        '2.4.2': '2.4.2 Página com Título',
+        '2.4.3': '2.4.3 Ordem do Foco',
+        '2.4.4': '2.4.4 Finalidade do Link (Em contexto)',
+        '2.4.5': '2.4.5 Várias Formas',
+        '2.4.6': '2.4.6 Cabeçalhos e Rótulos',
+        '2.4.7': '2.4.7 Foco Visível',
+        '2.4.11': '2.4.11 Foco não Obscurecido (Mínimo)',
+        '2.5.1': '2.5.1 Gestos de Acionamento',
+        '2.5.2': '2.5.2 Cancelamento de Acionamento',
+        '2.5.3': '2.5.3 Rótulo em Nome',
+        '2.5.4': '2.5.4 Atuação por Movimento',
+        '2.5.7': '2.5.7 Movimentos de arrastar',
+        '2.5.8': '2.5.8 Tamanho do Alvo (Mínimo)',
+        '3.1.1': '3.1.1 Idioma da Página',
+        '3.1.2': '3.1.2 Idioma das Partes',
+        '3.2.1': '3.2.1 Em Foco',
+        '3.2.2': '3.2.2 Em Entrada',
+        '3.2.3': '3.2.3 Navegação Consistente',
+        '3.2.4': '3.2.4 Identificação Consistente',
+        '3.2.5': '3.2.5 Mudança Mediante Solicitação',
+        '3.2.6': '3.2.6 Ajuda Consistente',
+        '3.3.1': '3.3.1 Identificação do Erro',
+        '3.3.2': '3.3.2 Rótulos ou Instruções',
+        '3.3.3': '3.3.3 Sugestão de Erro',
+        '3.3.4': '3.3.4 Prevenção de erros (legais, financeiros, de dados)',
+        '3.3.8': '3.3.8 Autenticação Acessível (Mínimo)',
+        '4.1.2': '4.1.2 Nome, Função, Valor',
+        '4.1.3': '4.1.3 Mensagens de Status',
+    },
 }
 
 T = a11yi18n.pair('audit')  # locales/<lang>.json — community-editable
@@ -1989,7 +2049,7 @@ def _t(lang, key, n=None):
 
 
 def _crit(lang, code):
-    return CRIT.get(lang, CRIT['es'])[code]
+    return CRIT.get(lang, CRIT['en'])[code]
 
 
 # ── 1.4.12 text spacing (ACT 24afc2/78fd32/9e45ec) ──────────────────────────

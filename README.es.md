@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.83.0
+    rev: v5.84.0
     hooks:
       - id: achander-audit
 ```
@@ -602,6 +602,11 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
 La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
+Cada hallazgo agrupa todas las instancias de una misma señal en una página:
+100 imágenes sin alt son un hallazgo con `count: 100`, así que la nota mide
+tipos de señal, no número de elementos. Los hallazgos heurísticos que piden
+revisión, como un encabezado vago, pesan como cualquier hallazgo de su
+severidad.
 Refleja lo que vieron las comprobaciones automáticas; no es un porcentaje de
 WCAG. Quien usa el motor desde Python puede convertirla en un nivel con
 `compute_verdict(findings, score)`: uno entre `serious_findings`, `clean`,

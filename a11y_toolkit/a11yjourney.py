@@ -55,7 +55,7 @@ def _crit_set():
 
 def _validate_friction(item, crits, lang='en'):
     """Expand a friction item (pattern key or raw criterion) → dict, or None+error."""
-    cat = _J['es' if lang == 'es' else 'en']
+    cat = _J.get(lang) or _J['en']  # A-04: pack del idioma pedido
     if 'pattern' in item:
         pat = item['pattern']
         if pat not in cat:
@@ -88,7 +88,7 @@ def _validate_friction(item, crits, lang='en'):
 
 def verdict(task, steps, outcome, url='', lang='en'):
     """Friction log → deterministic journey verdict (pack-ready report shape)."""
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in _J else 'en'
     if not isinstance(task, dict) or not str(task.get('goal', '')).strip():
         return {'error': 'task.goal is required (what task the agent attempted)'}
     if not isinstance(steps, list):
@@ -201,7 +201,7 @@ def seal_record(task, steps, outcome, url='', lang='en', trace=None):
     `record_verify` can RE-DERIVE the verdict from the stored steps and
     demand it matches. A record is evidence, never conformance."""
     import hashlib
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in _J else 'en'
     v = verdict(task, steps, outcome, url=url, lang=lang)
     if 'error' in v:
         return v
@@ -248,7 +248,7 @@ def record_verify(record, lang='en'):
     verifies from an en session without false 'tampered'); legacy records
     without lang fall back to the param."""
     import hashlib
-    lang = 'es' if lang == 'es' else 'en'
+    lang = lang if lang in _J else 'en'
     if not isinstance(record, dict) or record.get('format') != JOURNEY_FORMAT \
             or not record.get('sha256'):
         _JR = a11yi18n.pair('journeyrec')

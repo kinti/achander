@@ -87,7 +87,7 @@ def vtt_check(url, duration=None, lang='en'):
     findings = []
 
     def add(sev, key, **fmt):
-        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['es']).get('1.2.2', '1.2.2'),
+        findings.append({'severity': sev, 'criterion': CRIT.get(lang, CRIT['en']).get('1.2.2', '1.2.2'),
                           'signal': key, 'issue': _t(lang, key).format(**fmt),
                           'remediation': _t(lang, key + '_rem').format(**fmt)})
 
