@@ -2,6 +2,27 @@
 
 ## main — pendiente
 
+## 5.84.1 — 2026-12-24
+
+- The v5.84.0 tag never published: its CI was red for two reasons and
+  the publish pipelines (PyPI, npm, vscode) all gate on CI, so no store
+  holds a 5.84.0 and there is no version skew. Both fixed here. First,
+  the pillow pin ignored the Python floor: pillow 12.2.0 requires 3.10
+  and the 3.9 lane of the test matrix could not even install it — CI
+  now pins 12.2.0 for 3.10+ and 11.3.0 (the last 3.9 line) below, with
+  the playwright 1.59.0 pin unchanged (it supports 3.9, verified against
+  PyPI metadata). Second, the webkit drift-check in the rendered suite
+  still read the retired contract: it asked for an explicit channel and
+  inspected the report seal when the pool used to fall back silently —
+  under the new explicit-channel rule that request is a loud error, so
+  the check now declares the skip where webkit is absent (the precision
+  lane installs it and runs the real assertions, as before). The
+  chromium-only runner path is proven locally against a simulated
+  browsers cache: both drift blocks declare and skip, the rest of the
+  suite runs. What it does NOT do: no engine change — the runtime is
+  byte-identical to the 5.84.0 tag; only CI pins and the test contract
+  moved, and the registry publication rides this tag's pipeline.
+
 ## 5.84.0 — 2026-12-24
 
 - The four remaining high findings of the external audit (2026-12-24)
