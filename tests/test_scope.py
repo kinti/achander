@@ -124,8 +124,24 @@ try:
     check('standard desconocido → ValueError', False)
 except ValueError:
     check('standard desconocido → ValueError', True)
-s_hostil = build_scope([{'findings': 'no soy una lista'}, None, {}], lang='en')
-check('informes basura → 55 filas in-scope, sin caída',
+# P2-4 (auditoría 24-dic segunda): la tolerancia silenciosa a basura era el
+# bug (métricas mudas); ahora la FORMA se valida antes de contar. None sigue
+# siendo un elemento LEGÍTIMO (contrato de diciembre A03: página fallida con
+# identidad desconocida, se cuenta como fallo) y los hallazgos hostiles
+# DENTRO de dicts siguen sin tumbar el scope
+try:
+    build_scope([{'findings': 'no soy una lista'}, 'x', {}], lang='en')
+    check('elemento string en reports → ValueError de dominio (antes: métricas mudas)', False)
+except ValueError:
+    check('elemento string en reports → ValueError de dominio (antes: métricas mudas)', True)
+_p_null = build_scope([audit_html('<main>x</main>', lang='en'), None], lang='en')
+check('None en reports sigue contándose como página fallida (contrato A03)',
+      _p_null['features_coverage']['failed'] >= 1
+      and _p_null['counters']['criteria'] == 55, str(_p_null['features_coverage'])[:120])
+_r_int = {'mode': 'static', 'url': 'x', 'score': 50, 'summary': {},
+          'findings': 'no soy una lista', 'features': {'img': 1}}
+s_hostil = build_scope([_r_int, dict(_r_int, findings=None)], lang='en')
+check('findings no-lista DENTRO de un dict → 55 filas in-scope, sin caída',
       s_hostil['counters']['criteria'] == 55)
 
 print('== 8. regresiones de la revisión externa (8 bugs, 1-nov)')
@@ -269,6 +285,46 @@ _est = {r['criterion'].split(' ')[0]: r['status'] for r in _sc['criteria']}
 assert _est['1.2.2'] == 'in-scope' and _est['3.3.2'] == 'in-scope', (_est['1.2.2'], _est['3.3.2'])
 print('crawl mezclado: 1.2.2/3.3.2 quedan in-scope ✓')
 
+# ── P2-4 (auditoría 24-dic segunda): la FORMA de reports se valida ─────────
+# None, string, dict, o cualquier elemento que no sea dict → ValueError de
+# dominio; un informe VACÍO cuenta como fallo (antes: métricas mudas);
+# informe parcial → limitations lo dice; CLI: fichero que no es informe → rc 1
+for _mal in (None, 'x', {}, 123):
+    try:
+        _bs(_mal)
+        raise AssertionError(f'build_scope({_mal!r}) aceptó basura')
+    except ValueError:
+        pass
+print('build_scope: None/string/dict/int → ValueError de dominio ✓')
+try:
+    _bs([{'url': 'https://a', 'features': {'img': 1}}, 123])
+    raise AssertionError('build_scope([...,123]) aceptó un no-dict')
+except ValueError:
+    pass
+print('build_scope: elemento no-dict → ValueError de dominio ✓')
+
+_v = _bs([{}])
+assert _v['features_coverage']['failed'] == 1 and _v['features_coverage']['expected'] == 1, _v['features_coverage']
+print('informe vacío: cuenta como FALLO (la aritmética no queda muda) ✓')
+
+_p = _bs([{'url': 'https://a', 'features': {'img': -1}}])
+assert _p['features_coverage']['partial'] == 1, _p['features_coverage']
+assert any('partial' in str(l).lower() for l in _p.get('limitations', [])), _p.get('limitations')
+print('informe parcial: limitations lo declara ✓')
+
+# CLI: fichero que no es un informe objeto → rc 1 con JSON de dominio
+with tempfile.TemporaryDirectory() as _d:
+    _bad = os.path.join(_d, 'bad.json')
+    with open(_bad, 'w', encoding='utf-8') as f:
+        f.write('[{}]')
+    _r = subprocess.run([sys.executable, '-m', 'a11y_toolkit.a11yscope', _bad,
+                         '-o', os.path.join(_d, 'o.json')],
+                        capture_output=True, text=True, timeout=60,
+                        cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    assert _r.returncode == 1 and '"error"' in _r.stdout, (_r.returncode, _r.stdout[:150])
+print('CLI scope: fichero-array rechazado con rc 1 y JSON de dominio ✓')
+
 print('SCOPE OK ✓ (EN 301 549 55/55 × 3 cláusulas, la máquina propone y nunca '
       'excluye, solo lo humano confirmado fluye con su razón, RGAA escucha '
-      'respuestas, sin 508 público, cláusulas software 11.5-11.7, CLI+MCP reales)')
+      'respuestas, sin 508 público, cláusulas software 11.5-11.7, CLI+MCP reales, '
+      'forma de reports validada)')

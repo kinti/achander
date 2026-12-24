@@ -6243,6 +6243,17 @@ class _FetchError(ValueError):
 validate_redirect = None   # inyectable: callable(url) -> bool
 
 
+def _forbid_private():
+    """El interruptor de operador A11Y_FORBID_PRIVATE_ORIGIN — UNA sola
+    semántica para todo el motor (P2-1, auditoría 24-dic segunda): activo
+    con cualquier valor no vacío salvo '0'; vacío, ausente o '0' lo
+    desactivan. Antes cada módulo lo leía a su manera (truthy en _fetch,
+    == '1' en verify_record_live, nada en a11yvalidate) y la matriz daba
+    falsos sentimientos de seguridad."""
+    current = os.environ.get('A11Y_FORBID_PRIVATE_ORIGIN')
+    return bool(current) and current != '0'
+
+
 def _redirect_to_private(url):
     """True si la URL resuelve a una IP no pública (fail-closed)."""
     import ipaddress
@@ -6314,7 +6325,7 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
         # política única para TODAS las rutas de descarga (audit_url la
         # comprobaba; audit_site y el crawl pasaban por aquí sin frontera)
         return {'error': f'scheme not allowed: {scheme or url[:24]!r} (http/https only)'}
-    if os.environ.get('A11Y_FORBID_PRIVATE_ORIGIN'):
+    if _forbid_private():
         # OPT-IN de servidor (F11, revisión 2026-12-23): la URL inicial del
         # usuario es intención explícita y por defecto NUNCA se bloquea; quien
         # corre el motor tras prompts no confiables (MCP público) puede cerrar

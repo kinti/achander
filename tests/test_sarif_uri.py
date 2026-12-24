@@ -27,7 +27,12 @@ def check(name, ok, detail=''):
 _uri = _artifact_uri('/tmp/page with space.html')
 check('ruta absoluta con espacios → file:// percent-encodificado',
       _uri.startswith('file://') and '%20' in _uri and ' ' not in _uri, _uri)
-check('url http pasa tal cual', _artifact_uri('https://x.example/a b') == 'https://x.example/a b')
+# P3-3 (auditoría 24-dic segunda): las http(s) TAMBIÉN se normalizan; antes
+# este check pineaba el bug («ya vienen codificadas» era una suposición)
+check('url http con espacio → codificada, esquema y query intactos',
+      _artifact_uri('https://x.example/a b?x=1 2') == 'https://x.example/a%20b?x=1 2')
+check('url http ya codificada → sin doble codificación',
+      _artifact_uri('https://x.example/a%20b') == 'https://x.example/a%20b')
 check('(html) sin cambios', _artifact_uri('(html)') == '(html)')
 check('ruta relativa con espacios → %20',
       _artifact_uri('page con espacio.html') == 'page%20con%20espacio.html')

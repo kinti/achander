@@ -564,9 +564,17 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
     else:
         x, y, rw, rh = 0, 0, w, h
 
+    # P3-1 (auditoría 24-dic segunda): sample es un paso de píxeles, y como
+    # tal un entero positivo FINITO. Antes: 0 y negativos se normalizaban en
+    # silencio a 1 (la ayuda promete "positive integer") y 1e400/inf
+    # reventaban con OverflowError fuera del except (TypeError, ValueError).
     try:
-        sample = max(1, int(sample))   # F04: 'abc'/1.5 eran traceback, no error
-    except (TypeError, ValueError):
+        if isinstance(sample, float) and not sample.is_integer():
+            return {'error': t9['invalid_sample']}
+        sample = int(sample)
+    except (TypeError, ValueError, OverflowError):
+        return {'error': t9['invalid_sample']}
+    if sample <= 0:
         return {'error': t9['invalid_sample']}
     # Guardián de rendimiento: regiones gigantes aumentan el paso automáticamente.
     budget = 2_000_000

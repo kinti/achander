@@ -164,9 +164,9 @@ ok['params'] = {'lang': None, 'title': None, 'form_errors': True, 'page_lang': '
 assert apply_patches(base_html, ok)['status'] in ('reproduced', 'mismatch')
 print('5. patch sets: params debe llevar lang+title+form_errors (page_lang opcional) ✓')
 
-# ── 6. F11: vtt local + opt-in SSRF de origen ──────────────────────────────
+# ── 6. F11: vtt local (con allow_local, la forma explícita del CLI) + opt-in SSRF ──
 from a11y_toolkit.a11yvtt import vtt_check  # noqa: E402
-d = vtt_check(vtt_path, duration=8)
+d = vtt_check(vtt_path, duration=8, allow_local=True)
 assert 'error' not in d and d.get('mode') == 'vtt' and d.get('cues') == 2, d
 from a11y_toolkit.a11yaudit import audit_url  # noqa: E402
 os.environ['A11Y_FORBID_PRIVATE_ORIGIN'] = '1'

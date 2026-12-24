@@ -172,7 +172,9 @@ try:
 finally:
     sys.stdin, sys.stdout = _real_in, _real_out
 assert _sin.calls == [{'encoding': 'utf-8', 'errors': 'replace'}], _sin.calls
-assert _sout.calls == [{'encoding': 'utf-8'}], _sout.calls
+# P2-2 (auditoría 24-dic segunda): stdout también degrada (errors='replace'):
+# un surrogate en id/method/argumentos ya no mata el proceso
+assert _sout.calls == [{'encoding': 'utf-8', 'errors': 'replace'}], _sout.calls
 
 # aria_live: lang omitido = EN (el schema dice "en default"; antes salía es)
 assert "ALM_LANG='en'" in server.invoke('a11y_aria_live_snippet', {})['content'][0]['text']

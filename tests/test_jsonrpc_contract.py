@@ -75,6 +75,90 @@ check('control: llamada válida sigue en result con ratio',
 check('initialize con params no-objeto: error JSON-RPC',
       'error' in (resp.get(7) or {}), str(resp.get(7))[:160])
 
+# P2-2/P2-3 (auditoría 24-dic segunda): robustez ante mensajes hostiles y
+# protocolo estricto. Todo por stdio con SUBPROCESO REAL: un crash mata el
+# proceso y las respuestas restantes desaparecen.
+REQ2 = [
+    # surrogates: id, method y argumento — el servidor debe SOBREVIVIR y
+    # responder (jamás rc 1 con stdout vacío)
+    {'jsonrpc': '2.0', 'id': '\ud800', 'method': 'ping'},
+    {'jsonrpc': '2.0', 'id': 21, 'method': '\ud83d'},
+    {'jsonrpc': '2.0', 'id': 22, 'method': 'tools/call',
+     'params': {'name': 'a11y_autofix', 'arguments': {'html': '<p>\ud800</p>', 'title': '\ud83d'}}},
+    # jsonrpc ausente / versión falsa: Invalid Request
+    {'id': 23, 'method': 'ping'},
+    {'jsonrpc': '1.0', 'id': 24, 'method': 'ping'},
+    # method no-string e id no-escalar: Invalid Request
+    {'jsonrpc': '2.0', 'id': 25, 'method': 123},
+    {'jsonrpc': '2.0', 'id': {'x': 1}, 'method': 'ping'},
+    # params no-objeto en tools/call y prompts/get: Invalid Request
+    {'jsonrpc': '2.0', 'id': 26, 'method': 'tools/call', 'params': 'no-objeto'},
+    {'jsonrpc': '2.0', 'id': 27, 'method': 'prompts/get', 'params': ['x']},
+    # arguments no-objeto: -32602 (antes AttributeError en result)
+    {'jsonrpc': '2.0', 'id': 28, 'method': 'tools/call',
+     'params': {'name': 'a11y_route', 'arguments': 'x'}},
+    {'jsonrpc': '2.0', 'id': 29, 'method': 'tools/call',
+     'params': {'name': 'a11y_route', 'arguments': ['x']}},
+    # NaN literal: JSON inválido para el parser estricto → Parse error
+    '{"jsonrpc":"2.0","id":30,"method":"ping"}',
+    '{"jsonrpc":"2.0","id":NaN,"method":"ping"}',
+    # control final: el servidor sigue vivo
+    {'jsonrpc': '2.0', 'id': 31, 'method': 'ping'},
+]
+p2 = subprocess.run([sys.executable, '-m', 'a11y_toolkit.server'], cwd=ROOT,
+                    input='\n'.join(json.dumps(r) if isinstance(r, dict) else r for r in REQ2),
+                    capture_output=True, text=True, timeout=120)
+respuestas2 = []
+for line in p2.stdout.splitlines():
+    if line.strip():
+        try:
+            respuestas2.append(json.loads(line))
+        except json.JSONDecodeError:
+            pass
+
+
+def _por_id(mid):
+    for m in respuestas2:
+        if m.get('id') == mid:
+            return m
+    return {}
+
+
+def err2(mid):
+    return (_por_id(mid).get('error') or {}).get('code')
+
+
+check('P2-2 surrogates: el servidor NO muere (rc distinto de 1 o respuestas)',
+      p2.returncode != 1 or bool(respuestas2), f'rc={p2.returncode} stdout={p2.stdout[:80]!r}')
+check('P2-2 surrogate en id: responde con el id degradado (?, marcador de '
+      "errors='replace' al codificar), sesión viva",
+      bool(respuestas2) and isinstance(respuestas2[0].get('id'), str)
+      and respuestas2[0]['id'] == '?' and 'result' in respuestas2[0],
+      f'respuestas={[str(m.get("id"))[:20] for m in respuestas2][:6]}')
+check('P2-2 surrogate en method: -32600/-32601, proceso vivo',
+      err2(21) in (-32600, -32601), str(_por_id(21))[:120])
+check('P2-2 surrogate en argumentos: isError controlado, no crash',
+      bool(_por_id(22)) and 'result' in _por_id(22), str(_por_id(22))[:120])
+check('P2-3 jsonrpc ausente: -32600', err2(23) == -32600, str(_por_id(23))[:120])
+check('P2-3 jsonrpc 1.0: -32600', err2(24) == -32600, str(_por_id(24))[:120])
+check('P2-3 method numérico: -32600', err2(25) == -32600, str(_por_id(25))[:120])
+_id_null_invalid = [m for m in respuestas2
+                    if m.get('id') is None and (m.get('error') or {}).get('code') == -32600]
+check('P2-3 id no-escalar: -32600 con id null (la basura NO se devuelve)',
+      bool(_id_null_invalid) and not [m for m in respuestas2 if isinstance(m.get('id'), dict)]
+      and 'NaN' not in p2.stdout,
+      str(_id_null_invalid[:1])[:120])
+check('P2-3 params no-objeto (tools/call): -32600', err2(26) == -32600, str(_por_id(26))[:120])
+check('P2-3 params no-objeto (prompts/get): -32600', err2(27) == -32600, str(_por_id(27))[:120])
+check('P2-3 arguments string: -32602', err2(28) == -32602, str(_por_id(28))[:120])
+check('P2-3 arguments array: -32602', err2(29) == -32602, str(_por_id(29))[:120])
+check('P2-3 NaN literal: Parse error -32700 con id null, nunca NaN emitido',
+      any(m.get('id') is None and (m.get('error') or {}).get('code') == -32700
+          for m in respuestas2) and 'NaN' not in p2.stdout,
+      f'stdout={p2.stdout[:120]!r}')
+check('control final: el servidor sigue respondiendo pings', bool(_por_id(31)),
+      str([str(m.get('id'))[:20] for m in respuestas2])[:80])
+
 print('\nOK test_jsonrpc_contract' if not failures else '')
 if failures:
     print('FALLOS:', failures)

@@ -74,6 +74,14 @@ _rem = str(_find.get('findings'))
 check('validate pt-BR: remediación en portugués', 'validador W3C' in _rem, _rem[:120])
 check('validate pt-BR: sin español', 'Corrige el error' not in _rem, _rem[:120])
 
+# P3-2 (auditoría 24-dic segunda): el notice también es pt-BR (antes caía al
+# inglés porque _NOTICE solo tenía es/en) y el informe lleva procedencia
+import inspect as _insp  # noqa: E402
+from a11y_toolkit import a11yvalidate as _val  # noqa: E402
+check('validate _NOTICE tiene pt-BR', 'pt-BR' in _val._NOTICE and 'Relatório' in _val._NOTICE['pt-BR'])
+check('validate _process estampa engine + engine_version',
+      "'engine': 'achander'" in _insp.getsource(_val._process))
+
 print('\nOK test_ptbr_wiring' if not failures else '')
 if failures:
     print('FALLOS:', failures)

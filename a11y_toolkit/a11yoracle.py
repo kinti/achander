@@ -266,10 +266,15 @@ def verify_record_live(record, lang='en', timeout=10):
     # 20 MB por recurso y el interruptor de operador
     # A11Y_FORBID_PRIVATE_ORIGIN (el flujo local documentado sigue
     # funcionando por defecto).
+    # P2-1 (auditoría 24-dic segunda): el interruptor usa la MISMA
+    # semántica que el resto del motor (_forbid_private; antes solo el
+    # literal '1') y la descarga pasa por _OPENER: un salto 302 a otro
+    # netloc privado se corta SIEMPRE, no solo con el flag (antes urlopen
+    # directo seguía el salto y traía el contenido interno).
     from os import environ as _env
     from urllib.parse import urlsplit as _urlsplit
-    from .a11yaudit import _redirect_to_private
-    _forbid = _env.get('A11Y_FORBID_PRIVATE_ORIGIN') == '1'
+    from .a11yaudit import _OPENER, _forbid_private, _redirect_to_private
+    _forbid = _forbid_private()
     _MAX_LIVE_BYTES = 20_000_000
     drift, unreachable = [], []
     for url, sealed in sorted(digests.items()):
@@ -280,7 +285,7 @@ def verify_record_live(record, lang='en', timeout=10):
             unreachable.append(url)
             continue
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:
+            with _OPENER.open(url, timeout=timeout) as resp:
                 data = resp.read(_MAX_LIVE_BYTES + 1)
             if len(data) > _MAX_LIVE_BYTES:
                 unreachable.append(url)

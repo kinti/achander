@@ -1373,9 +1373,12 @@ def main():
     # encoding (cp1252 on Windows): one CJK/emoji finding would raise
     # UnicodeEncodeError OUTSIDE any try and kill the server mid-protocol.
     # stdin decodes with errors='replace' so a hostile line can never crash
-    # the read either; stdout must encode everything we emit.
+    # the read either; stdout encodes with errors='replace' too (P2-2,
+    # auditoría 24-dic segunda: un surrogate en id/method/argumentos llegaba
+    # hasta json.dumps(ensure_ascii=False) y MATABA el proceso; la salida
+    # degrada a U+FFFD, jamás pierde la sesión).
     for _stream, _kw in ((sys.stdin, {'encoding': 'utf-8', 'errors': 'replace'}),
-                         (sys.stdout, {'encoding': 'utf-8'})):
+                         (sys.stdout, {'encoding': 'utf-8', 'errors': 'replace'})):
         if hasattr(_stream, 'reconfigure'):
             try:
                 _stream.reconfigure(**_kw)
@@ -1388,23 +1391,59 @@ def main():
     # desconocida, se responde la última nuestra.
     _SUPPORTED = ('2024-11-05', '2025-06-18', '2025-11-25')
     _session = {'proto': '2024-11-05'}
+
+    def _emit(obj):
+        """Una sola puerta de salida (P2-2/P2-3): surrogates degradan a
+        U+FFFD (errors='replace' del stream) y un float no finito jamás
+        viaja (allow_nan=False; el fallback responde el error de protocolo
+        en vez de matar la sesión)."""
+        try:
+            sys.stdout.write(json.dumps(obj, ensure_ascii=False, allow_nan=False) + '\n')
+        except (ValueError, TypeError, UnicodeEncodeError, OSError):
+            sys.stdout.write(json.dumps(
+                {'jsonrpc': '2.0', 'id': obj.get('id') if isinstance(obj, dict) else None,
+                 'error': {'code': -32603, 'message': 'Internal error: unserializable response'}},
+                ensure_ascii=True) + '\n')
+        sys.stdout.flush()
+
+    def _invalid(mid, detail=''):
+        return {'jsonrpc': '2.0', 'id': mid,
+                'error': {'code': -32600, 'message': 'Invalid Request' + (f': {detail}' if detail else '')}}
+
     for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
+        # P2-3: NaN/Infinity no son JSON (RFC 8259); el parser estricto los
+        # rechaza como Parse error en vez de aceptarlos y emitirlos
         try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
+            def _no_constant(token):
+                raise ValueError(f'{token} is not valid JSON')
+            msg = json.loads(line, parse_constant=_no_constant)
+        except (json.JSONDecodeError, ValueError):
             # JSON-RPC 2.0: parse error con id null (nunca silencio)
-            print(json.dumps({'jsonrpc': '2.0', 'id': None,
-                              'error': {'code': -32700, 'message': 'Parse error'}}), flush=True)
+            _emit({'jsonrpc': '2.0', 'id': None,
+                   'error': {'code': -32700, 'message': 'Parse error'}})
             continue
         if not isinstance(msg, dict):
-            print(json.dumps({'jsonrpc': '2.0', 'id': None,
-                              'error': {'code': -32600, 'message': 'Invalid Request'}}), flush=True)
+            _emit({'jsonrpc': '2.0', 'id': None,
+                   'error': {'code': -32600, 'message': 'Invalid Request'}})
             continue
+        # P2-3: la petición se valida ANTES del dispatch — id, jsonrpc y
+        # method con la forma de la spec; el id inválido se responde con
+        # null (jamás se devuelve el dict/array basura al cliente) y el id
+        # VÁLIDO viaja en el -32600 aunque el resto no valide
         method = msg.get('method', '')
         mid = msg.get('id')
+        if mid is not None and not isinstance(mid, (str, int, float)):
+            _emit(_invalid(None, 'id must be a string, a number or null'))
+            continue
+        if msg.get('jsonrpc') != '2.0':
+            _emit(_invalid(mid, 'jsonrpc must be "2.0"'))
+            continue
+        if not isinstance(method, str) or not method:
+            _emit(_invalid(mid, 'method must be a string'))
+            continue
         if mid is None:
             continue  # notificación: sin respuesta
         try:
@@ -1429,58 +1468,67 @@ def main():
             elif method == 'tools/list':
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {'tools': TOOLS}}
             elif method == 'tools/call':
-                p = msg.get('params', {})
-                # M-05: tool desconocida, requerido ausente, tipo o enum
-                # violados → -32602 Invalid params (error de PROTOCOLO);
-                # el dominio de la tool sigue siendo result+isError
-                _problems = _validate_tool_call(
-                    p.get('name') if isinstance(p, dict) else None,
-                    p.get('arguments') if isinstance(p, dict) else None)
-                if _problems:
-                    resp = {'jsonrpc': '2.0', 'id': mid,
-                            'error': {'code': -32602,
-                                      'message': '; '.join(_problems)}}
-                    sys.stdout.write(json.dumps(resp, ensure_ascii=False) + '\n')
-                    sys.stdout.flush()
-                    continue
-                try:
-                    _r = invoke(p.get('name'), p.get('arguments') or {})
-                except BrowserLaunchBlocked as exc:
-                    _r = _content(exc.report())
-                if _session['proto'] >= '2025-06-18':
-                    # structuredContent (MCP 2025-06-18): el MISMO objeto que
-                    # viaja como texto, también como JSON nativo — el cliente
-                    # moderno no tiene que re-parsear; el texto sigue para los
-                    # antiguos. Es la pieza que la comparativa externa echaba
-                    # en falta (JSON-as-text en pleno 2026).
-                    try:
-                        _r['structuredContent'] = json.loads(
-                            _r['content'][0]['text'])
-                    except Exception:  # noqa: BLE001 — texto no-JSON: sin nativo
-                        pass
-                resp = {'jsonrpc': '2.0', 'id': mid, 'result': _r}
+                # P2-3: params no-objeto es Invalid Request; arguments
+                # no-objeto es -32602 (antes: AttributeError en result)
+                p = msg.get('params')
+                if not isinstance(p, dict):
+                    resp = _invalid(mid, 'params must be an object')
+                else:
+                    _args = p.get('arguments')
+                    if _args is not None and not isinstance(_args, dict):
+                        resp = {'jsonrpc': '2.0', 'id': mid,
+                                'error': {'code': -32602,
+                                          'message': 'arguments must be an object'}}
+                    else:
+                        # M-05: tool desconocida, requerido ausente, tipo o enum
+                        # violados → -32602 Invalid params (error de PROTOCOLO);
+                        # el dominio de la tool sigue siendo result+isError
+                        _problems = _validate_tool_call(p.get('name'), _args)
+                        if _problems:
+                            resp = {'jsonrpc': '2.0', 'id': mid,
+                                    'error': {'code': -32602,
+                                              'message': '; '.join(_problems)}}
+                        else:
+                            try:
+                                _r = invoke(p.get('name'), _args or {})
+                            except BrowserLaunchBlocked as exc:
+                                _r = _content(exc.report())
+                            if _session['proto'] >= '2025-06-18':
+                                # structuredContent (MCP 2025-06-18): el MISMO objeto que
+                                # viaja como texto, también como JSON nativo — el cliente
+                                # moderno no tiene que re-parsear; el texto sigue para los
+                                # antiguos. Es la pieza que la comparativa externa echaba
+                                # en falta (JSON-as-text en pleno 2026).
+                                try:
+                                    _r['structuredContent'] = json.loads(
+                                        _r['content'][0]['text'])
+                                except Exception:  # noqa: BLE001 — texto no-JSON: sin nativo
+                                    pass
+                            resp = {'jsonrpc': '2.0', 'id': mid, 'result': _r}
             elif method == 'prompts/list':
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {'prompts': _PROMPTS}}
             elif method in ('prompts/get', 'prompts/call'):  # get = spec method (2024-11-05); call kept as alias
-                p = msg.get('params', {})
-                # M-05: prompt desconocido → -32602, no un result con forma
-                # ajena a GetPromptResult
-                _pn = p.get('name') if isinstance(p, dict) else None
-                if _pn not in _PROMPT_NAMES:
-                    resp = {'jsonrpc': '2.0', 'id': mid,
-                            'error': {'code': -32602,
-                                      'message': f'unknown prompt: {_pn}'}}
+                p = msg.get('params')
+                if not isinstance(p, dict):
+                    resp = _invalid(mid, 'params must be an object')
                 else:
-                    resp = {'jsonrpc': '2.0', 'id': mid,
-                            'result': _prompt(_pn, p.get('arguments') or {})}
+                    # M-05: prompt desconocido → -32602, no un result con forma
+                    # ajena a GetPromptResult
+                    _pn = p.get('name')
+                    if _pn not in _PROMPT_NAMES:
+                        resp = {'jsonrpc': '2.0', 'id': mid,
+                                'error': {'code': -32602,
+                                          'message': f'unknown prompt: {_pn}'}}
+                    else:
+                        resp = {'jsonrpc': '2.0', 'id': mid,
+                                'result': _prompt(_pn, p.get('arguments') or {})}
             else:
                 resp = {'jsonrpc': '2.0', 'id': mid,
                         'error': {'code': -32601, 'message': f'unknown method: {method}'}}
         except Exception as e:  # noqa: BLE001
             resp = {'jsonrpc': '2.0', 'id': mid, 'result': {
                 'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}}
-        sys.stdout.write(json.dumps(resp, ensure_ascii=False) + '\n')
-        sys.stdout.flush()
+        _emit(resp)
 
 
 if __name__ == '__main__':

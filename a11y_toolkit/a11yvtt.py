@@ -43,13 +43,17 @@ def _seconds(h, m, s, ms):
     return int(h or 0) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000.0
 
 
-def vtt_check(url, duration=None, lang='en'):
+def vtt_check(url, duration=None, lang='en', allow_local=False):
     """Descarga (o lee en local) y juzga un .vtt — el contenido de 1.2.2.
 
-    Una ruta local sin esquema http(s) se lee del disco con el mismo límite
-    de 2 MB (F11, revisión 2026-12-23): los subtítulos de un vídeo que ya
-    tienes no necesitan servidor. Una URL sigue siendo el contrato MCP."""
-    from .a11yaudit import _fetch, _FetchError, CRIT
+    Una ruta local solo se lee con allow_local=True (P1-2, auditoría
+    24-dic segunda: el CLI de sobres propios lo pasa; la tool MCP JAMÁS,
+    porque su contrato es URL y una ruta local expondría fragmentos de
+    discos ajenos a cualquier cliente). Y ni siquiera allow_local lee
+    disco con A11Y_FORBID_PRIVATE_ORIGIN activo: el interruptor del
+    operador manda. Una URL sigue siendo el contrato MCP."""
+    from .a11yaudit import (_fetch, _FetchError, CRIT,
+                            _forbid_private)
     # text/vtt es EL MIME del formato (WebVTT spec): el filtro anti-no-HTML
     # del descargador lo rechazaba con err_not_html servido correctamente
     # (revisión externa, 3ª pasada — la suite no lo veía porque sustituía el
@@ -57,7 +61,17 @@ def vtt_check(url, duration=None, lang='en'):
     def error(message):
         return {'error': message, 'mode': 'vtt', 'url': url}
 
-    if url.split(':', 1)[0].lower() not in ('http', 'https') and os.path.isfile(url):
+    _es_local = (url.split(':', 1)[0].lower() not in ('http', 'https')
+                 and os.path.isfile(url))
+    if _es_local and not allow_local:
+        return error('Solo http/https por aquí: usa el CLI para un fichero local'
+                     if lang == 'es' else
+                     'http/https only here: use the CLI for a local file')
+    if _es_local and _forbid_private():
+        return error('A11Y_FORBID_PRIVATE_ORIGIN activo: lectura local bloqueada'
+                     if lang == 'es' else
+                     'A11Y_FORBID_PRIVATE_ORIGIN is on: local reads are blocked')
+    if _es_local:
         data = open(url, 'rb').read(_MAX_BYTES + 1)
         if len(data) > _MAX_BYTES:
             return error('WebVTT supera el límite de 2 MB' if lang == 'es'
@@ -201,11 +215,13 @@ def _report(url, findings, n_cues, n_char, lang, duration, cues):
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('url', help='.vtt URL')
+    ap.add_argument('url', help='.vtt URL or local path (CLI reads local files by design)')
     ap.add_argument('--duration', type=float, help='media duration in seconds (coverage check)')
     ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'])
     a = ap.parse_args(argv)
-    res = vtt_check(a.url, duration=a.duration, lang=a.lang)
+    # F11: el CLI lee sobres propios del disco; la tool MCP no (allow_local
+    # queda en False en su handler)
+    res = vtt_check(a.url, duration=a.duration, lang=a.lang, allow_local=True)
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 1 if 'error' in res else 0
 

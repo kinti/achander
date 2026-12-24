@@ -43,6 +43,13 @@ def _criterion_for(message):
 
 
 def _call(data=None, url=None, timeout=60, base_url=None):
+    # P1-1 (auditoría 24-dic segunda): la MISMA frontera que _fetch —
+    # urlopen directo ignoraba el esquema, el flag del operador y la
+    # guardia de redirecciones, y el endpoint se podía apuntar a
+    # loopback/red interna con A11Y_FORBID_PRIVATE_ORIGIN=1 activo.
+    from urllib.parse import urlsplit
+    from .a11yaudit import (_OPENER, _FetchError, _forbid_private,
+                            _redirect_to_private)
     target = (base_url or BASE).rstrip('/') + '/'
     if url:
         target += '?' + urllib.parse.urlencode({'doc': url, 'out': 'json'})
@@ -53,8 +60,14 @@ def _call(data=None, url=None, timeout=60, base_url=None):
                                      headers={'User-Agent': _ua(),
                                               'Content-Type': 'text/html; charset=utf-8'},
                                      method='POST')
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    if urlsplit(target).scheme not in ('http', 'https'):
+        raise _FetchError('err_scheme_blocked',
+                          detail=f'{urlsplit(target).scheme or target[:24]!r} (http/https only)')
+    if _forbid_private() and _redirect_to_private(target):
+        raise _FetchError('err_origin_blocked', url=target[:96])
+    # tope de respuesta (20 MB): el validador devuelve JSON, jamás un río
+    with _OPENER.open(req, timeout=timeout) as r:
+        return json.loads(r.read(20_000_000 + 1).decode('utf-8', errors='replace'))
 
 
 def _process(resp, origin, lang='en'):
@@ -77,9 +90,12 @@ def _process(resp, origin, lang='en'):
         })
     order = {'high': 0, 'medium': 1, 'low': 2}
     findings.sort(key=lambda h: order[h['severity']])
+    from .server import VERSION as _version
     return {
         'url': origin,
         'mode': 'w3c-nu',
+        'engine': 'achander',
+        'engine_version': _version,
         'score': compute_score(findings),
         'summary': {s_: sum(1 for h in findings if h['severity'] == s_)
                     for s_ in ('high', 'medium', 'low')},
@@ -97,16 +113,29 @@ _NOTICE = {
            'toolkit audits with the W3C parser view: doctype, encoding, structural '
            'validity. HTML validity is not WCAG by itself; mapped criteria where they '
            'overlap are labeled.'),
+    'pt-BR': ('Relatório do validador Nu do W3C (validator.w3.org/nu). Complementa as '
+              'auditorias do toolkit com a visão do parser do W3C: doctype, '
+              'codificação, validade estrutural. Validade HTML não é WCAG por si '
+              'só; os critérios mapeados onde se sobrepõem vêm etiquetados.'),
 }
 
 
 def validate_url(url, timeout=60, lang='en', base_url=None):
-    resp = _call(url=url, timeout=timeout, base_url=base_url)
+    from .a11yaudit import _FetchError
+    try:
+        resp = _call(url=url, timeout=timeout, base_url=base_url)
+    except _FetchError as failure:
+        # P1-1: la frontera habla el idioma del dominio, no una traza
+        return {'error': failure.message(lang), 'mode': 'w3c-nu', 'url': url}
     return _process(resp, url, lang)
 
 
 def validate_html(html_text, timeout=60, lang='en', base_url=None):
-    resp = _call(data=html_text, timeout=timeout, base_url=base_url)
+    from .a11yaudit import _FetchError
+    try:
+        resp = _call(data=html_text, timeout=timeout, base_url=base_url)
+    except _FetchError as failure:
+        return {'error': failure.message(lang), 'mode': 'w3c-nu', 'url': '(html posted)'}
     return _process(resp, '(html posted)', lang)
 
 

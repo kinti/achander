@@ -2,6 +2,49 @@
 
 ## main — pendiente
 
+## 5.86.0 — 2026-12-24
+
+- The second external audit (2026-12-24, 78/100 over v5.85.1) closed
+  finding by finding, red test first. The two P1 boundary bypasses:
+  `a11y_html_validate` called `urlopen` directly, so its endpoint ignored
+  the operator flag, the scheme allowlist, the redirect guard and any
+  response cap — it now goes through the engine's guarded opener
+  (http/https only, `A11Y_FORBID_PRIVATE_ORIGIN` blocks the initial
+  origin, redirect hops to private networks cut always, 20 MB cap), and
+  `A11Y_vtt_check` over MCP read arbitrary local paths regardless of the
+  flag while its schema promised a URL — local caption reads are now an
+  explicit `allow_local` (the CLI passes it; the MCP tool never does) and
+  the flag blocks even those. The flag itself has ONE semantics now
+  (active with any non-empty value except `0`, documented in
+  SECURITY.md): before, `_fetch` used truthy, `verify_record_live` only
+  the literal `1`, and the validator checked nothing at all;
+  `verify_record_live` also followed redirects with bare `urlopen` and
+  now uses the guarded opener. MCP robustness: a lone surrogate in `id`,
+  `method` or tool arguments crashed the whole server with an uncaught
+  `UnicodeEncodeError` — stdout now degrades (errors='replace') and
+  writes go through a single safe emitter; the JSON-RPC loop validates
+  `jsonrpc`, `method`, `id` and `params` shapes before dispatch
+  (-32600), non-object `arguments` get -32602 (before: an
+  AttributeError result), and NaN/Infinity literals are rejected as
+  parse errors, never re-emitted. `a11y_scope` validates the shape of
+  `reports` up front (a non-list or non-dict element is a clear domain
+  error, before: a TypeError or silent fake metrics), an empty report
+  object counts as failed instead of vanishing from the arithmetic,
+  partial reports add a limitations note, and the CLI rejects
+  non-report files with rc 1. The Spanish and Galician READMEs no longer
+  list the retired `evidence`/`vpat`/`openacr` commands, and a new
+  guard walks every table row of the three READMEs asserting each cited
+  token is a real CLI subcommand, MCP tool or prompt. Polish:
+  `image_contrast` rejects non-positive, fractional or infinite `sample`
+  steps as a domain error (before: silent normalization to 1, and an
+  uncaught OverflowError), `validate` speaks pt-BR end to end and stamps
+  engine/engine_version, and SARIF artifact URIs percent-encode spaces
+  in absolute URLs too. What it does NOT do: the 204 ruff warnings in
+  tests/bench/docs/scripts stay queued as optional debt (no functional
+  impact), and the local dev flows (self-hosted validator or local
+  captions) remain open BY DESIGN without the operator flag — the flag
+  is the documented boundary for untrusted prompts, not the default.
+
 ## 5.85.1 — 2026-12-24
 
 - The v5.85.0 tag never published: its precision gate and all three

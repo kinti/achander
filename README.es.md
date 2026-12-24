@@ -305,7 +305,7 @@ asociaciones explícitas.
 | Saber si una tarea se puede completar sin ver la página | prompt `blindfold-task` y después `a11y_journey_verdict` |
 | Inspeccionar qué expone el navegador a las tecnologías de apoyo | Herramienta MCP `a11y_sr_transcript` o prompt `blindfold-task` |
 | Revisar la estructura de documentos o los subtítulos | `pdf`, `python -m a11y_toolkit.a11ydocx` o `vtt` |
-| Preparar una revisión humana o exportar resultados a otras herramientas | `evidence`, `scope`, `sarif`, `earl`, `vpat` u `openacr` |
+| Preparar una revisión humana o exportar resultados a otras herramientas | `scope`, `sarif` o `earl` |
 
 Las pruebas de formularios pueden enviar datos. Ejecútalas en un sitio
 de pruebas o en un entorno preparado para recibir esos envíos.
@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.85.1
+    rev: v5.86.0
     hooks:
       - id: achander-audit
 ```

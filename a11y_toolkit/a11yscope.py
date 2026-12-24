@@ -120,7 +120,24 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     else:
         targets = [target]
     from .a11yaudit import incomplete_measurement, unmeasured_report
-    reports = list(reports)
+    # P2-4 (auditoría 24-dic segunda): la FORMA se valida antes de contar —
+    # None, un string, un dict o cualquier cosa que no sea una lista de
+    # informes es error de dominio claro, no métricas engañosas (antes
+    # build_scope(None) reventaba con TypeError y "x" contaba un fallo
+    # inventado recorriendo la cadena)
+    if reports is None or isinstance(reports, (str, bytes, dict)):
+        raise ValueError('reports must be a list of audit report objects')
+    try:
+        reports = list(reports)
+    except TypeError:
+        raise ValueError('reports must be a list of audit report objects') from None
+    for _rep in reports:
+        # None es un elemento LEGÍTIMO (A03 del contrato de diciembre: una
+        # página fallida con identidad desconocida se CUENTA como fallo, no
+        # se rechaza); cualquier otro no-dict sí es error de dominio
+        if _rep is not None and not isinstance(_rep, dict):
+            raise ValueError('reports must be a list of audit report objects; '
+                             f'got {type(_rep).__name__}')
     gaps = {'failed': 0, 'partial': 0, 'expected': 0, 'measured': 0}
 
     def inventory(rep):
@@ -160,6 +177,11 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
             gaps['partial'] += 1
         elif isinstance(rep.get('features'), dict):
             gaps['measured'] += 1
+        else:
+            # P2-4: un dict SIN features, sin error y sin estado no es un
+            # informe medido; contarlo como silencio vendería un alcance
+            # sin fallos a partir de un informe vacío
+            gaps['failed'] += 1
 
     for item in reports:
         inventory(item)
@@ -351,6 +373,10 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     }
     if not features_seen:
         scope['limitations'] = [tx.get('no_features_note')]
+    # P2-4: la aritmética no debe quedar muda — un informe parcial debilita
+    # la exclusión por ausencia y quien lee el alcance tiene que saberlo
+    if gaps['partial']:
+        scope.setdefault('limitations', []).append(tx.get('partial_reports_note'))
     if standard == 'en301549':
         fam_rows = []
         for fam in enstd.family_rows(lang):
@@ -401,8 +427,26 @@ def main(argv):
     a = ap.parse_args(argv)
     # F05: fichero ausente o JSON roto eran traceback — error JSON + rc 1
     try:
-        reports = [json.load(open(r, encoding='utf-8')) for r in a.reports]
         answers = json.load(open(a.answers, encoding='utf-8')) if a.answers else None
+    except (OSError, UnicodeDecodeError) as e:
+        print(json.dumps({'error': f'could not read answers file: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in the answers file: {e}'}))
+        return 1
+    # P2-4 (auditoría 24-dic segunda): un fichero de informes es UN objeto
+    # informe. Arrays, escalares o cualquier otra forma se rechazan con rc 1
+    # (antes: rc 0 silencioso y métricas de basura)
+    reports = []
+    try:
+        for path in a.reports:
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                print(json.dumps({'error': f'{path}: not an audit report object '
+                                           f'(got {type(data).__name__}); one report per file'}))
+                return 1
+            reports.append(data)
     except (OSError, UnicodeDecodeError) as e:
         print(json.dumps({'error': f'could not read report file: {e}'}))
         return 1
@@ -410,8 +454,13 @@ def main(argv):
         print(json.dumps({'error': f'invalid JSON in a report file: {e}'}))
         return 1
     tgts = [t.strip() for t in a.targets.split(',')] if a.targets else None
-    scope = build_scope(reports, standard=a.standard, target=a.target,
-                        answers=answers, lang=a.lang, targets=tgts)
+    try:
+        scope = build_scope(reports, standard=a.standard, target=a.target,
+                            answers=answers, lang=a.lang, targets=tgts)
+    except ValueError as e:
+        # P2-4: el dominio habla JSON, jamás traceback
+        print(json.dumps({'error': str(e)}))
+        return 1
     try:
         with open(a.out, 'w', encoding='utf-8') as f:
             json.dump(scope, f, ensure_ascii=False, indent=1)

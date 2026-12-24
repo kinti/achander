@@ -205,7 +205,7 @@ comparación devolve `ok=false` e `focus_inconclusive=true`.
 | Saber se unha tarefa se pode completar sen ver a páxina | prompt `blindfold-task` e despois `a11y_journey_verdict` |
 | Inspeccionar que expón o navegador ás tecnoloxías de apoio | Ferramenta MCP `a11y_sr_transcript` ou prompt `blindfold-task` |
 | Revisar a estrutura de documentos ou os subtítulos | `pdf`, `python -m a11y_toolkit.a11ydocx` ou `vtt` |
-| Preparar unha revisión humana ou exportar resultados a outras ferramentas | `evidence`, `scope`, `sarif`, `earl`, `vpat` ou `openacr` |
+| Preparar unha revisión humana ou exportar resultados a outras ferramentas | `scope`, `sarif` ou `earl` |
 
 As probas de formularios poden enviar datos. Execútaas nun sitio de
 probas ou nun entorno preparado para recibir eses envíos.
@@ -283,7 +283,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.85.1
+    rev: v5.86.0
     hooks:
       - id: achander-audit
 ```

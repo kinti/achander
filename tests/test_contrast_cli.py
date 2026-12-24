@@ -66,6 +66,24 @@ check('parse_color("#facade") sigue funcionando',
       (parse_color('#facade') or {}).get('r') == 250,
       str(parse_color('#facade')))
 
+# ── P3-1 (auditoría 24-dic segunda): sample es entero positivo finito ──────
+# Antes: 0 y negativos se normalizaban en silencio a 1 (paso disfrazado) y
+# 1e400/inf mataban con OverflowError fuera del except.
+import tempfile  # noqa: E402
+from a11y_toolkit.contrast import image_contrast  # noqa: E402
+with tempfile.TemporaryDirectory(prefix='a11y-p3') as _d:
+    ppm = os.path.join(_d, 'w.ppm')
+    with open(ppm, 'wb') as f:
+        f.write(b'P6\n2 2\n255\n' + b'\xff' * 12)
+    for _mal in (0, -3, 1.5, float('inf'), 1e400):
+        r = image_contrast(ppm, '#000000', sample=_mal)
+        check(f'image sample={_mal!r} → error de dominio (jamás paso silencioso)',
+              bool(r.get('error')) and 'sample' in str(r['error']),
+              str(r)[:120])
+    r = image_contrast(ppm, '#000000', sample=4)
+    check('image sample=4 sigue midiendo',
+          'error' not in r and r.get('worst_ratio') is not None, str(r)[:120])
+
 print('\nOK test_contrast_cli' if not failures else '')
 if failures:
     print('FALLOS:', failures)

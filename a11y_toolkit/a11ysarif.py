@@ -59,13 +59,19 @@ def _help_uri(criterion_text):
 def _artifact_uri(src):
     """SARIF 2.1.0 exige una URI válida (RFC 3986): un espacio crudo rompe
     el consumo en code scanning. Las rutas locales absolutas se convierten
-    con Path.as_uri() (file:// con percent-encoding), las http(s) ya vienen
-    codificadas y los nombres sintéticos ('(html)') se pasan tal cual
-    (M-14, auditoría 24-dic)."""
+    con Path.as_uri() (file:// con percent-encoding) y las http(s)/file://
+    también se normalizan: el comentario anterior asumía que llegaban ya
+    codificadas, pero nadie lo garantizaba y un espacio viajaba crudo
+    (P3-3, auditoría 24-dic segunda). Los nombres sintéticos ('(html)')
+    se pasan tal cual (M-14, auditoría 24-dic)."""
     if not isinstance(src, str) or not src:
         return '(html)'
     if src.startswith(('http://', 'https://', 'file://')):
-        return src
+        from urllib.parse import urlsplit, quote
+        split = urlsplit(src)
+        # se reensambla codificando SOLO la ruta (esquema, host y query
+        # intactos: re-codificarlos rompería URLs ya correctas)
+        return split._replace(path=quote(split.path, safe="/%:@")).geturl()
     try:
         from pathlib import Path
         p = Path(src)

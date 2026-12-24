@@ -55,8 +55,12 @@ explicitly supplied files. Do not send session files in bug reports.
 Network egress policy: redirect hops to private networks are always
 blocked. The URL the user typed is explicit intent and is never blocked by
 default; operators running the engine behind untrusted prompts (public MCP
-endpoints) can set `A11Y_FORBID_PRIVATE_ORIGIN=1` to reject initial URLs
-that resolve to private, loopback or metadata networks too.
+endpoints) can set `A11Y_FORBID_PRIVATE_ORIGIN` to reject initial URLs
+that resolve to private, loopback or metadata networks too. One semantics
+everywhere: the flag is active with any non-empty value except `0` (unset,
+empty or `0` deactivates it). It covers every fetch path — audits, the Nu
+validator endpoint, live record verification and caption downloads — and
+with it active the MCP caption tool never reads local files.
 
 ### Releases
 
