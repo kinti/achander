@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.84.1
+    rev: v5.85.0
     hooks:
       - id: achander-audit
 ```
@@ -600,6 +600,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Siete perfiles de motor en local](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 ejemplos conocidos con evidencia por regla. El análisis en navegador señaló el criterio en 44 de 105 fallos esperados y en 1 de 104 controles. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
+| [Fixture externo de defectos sembrados](bench/README.md) | La página pública del benchmark de accessibility.build, 30 defectos sembrados (su corrida del 14-10-2026): con la rúbrica del propio estudio el motor marca los 30 elementos y halla 29 de 30, incluidos los 5 defectos que ninguna de sus cuatro herramientas vio; su mejor herramienta halló 19. El defecto de id duplicada queda como nota baja porque WCAG 2.2 eliminó el criterio 4.1.1. Sus ficheros van sellados por sha256, jamás vendorizados, y una puerta de CI repite la regresión. |
 
 La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
 Cada hallazgo agrupa todas las instancias de una misma señal en una página:

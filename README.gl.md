@@ -283,7 +283,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.84.1
+    rev: v5.85.0
     hooks:
       - id: achander-audit
 ```
@@ -358,6 +358,7 @@ evidencias detálao criterio a criterio.
 | [Porta de precisión](.github/workflows/precision.yml) | Os casos oficiais ACT do W3C execútanse en cada cambio a main e cada semana. A porta esixe un único resultado automático para cada un dos 781 pares regra-caso e protexe 237 deteccións confirmadas. Detecta tamén cambios no corpus fixado do W3C. |
 | [Corpus conxelado](corpus/README.md) | O motor detectou os 18 fallos introducidos e avaliou os tres controis sen alertas. Os casos proceden do seu propio banco de mutacións. |
 | [Comparación con axe-core en páxinas reais](bench/README.md) | Compáranse catro páxinas públicas mediante unha auditoría estática, unha renderizada e unha pasada de axe. As diferenzas sinalan casos para revisión manual. |
+| [Fixture externo de defectos sementados](bench/README.md) | A páxina pública do benchmark de accessibility.build, 30 defectos sementados (a súa corrida do 14-10-2026): coa rúbrica do propio estudo o motor marca os 30 elementos e atopa 29 de 30, incluídos os 5 defectos que ningunha das súas catro ferramentas viu; a súa mellor ferramenta atopou 19. O defecto de id duplicada queda como nota baixa porque WCAG 2.2 eliminou o criterio 4.1.1. Os seus ficheiros van selados por sha256, xamais vendorizados, e unha porta de CI repite a regresión. |
 
 A nota é 100 menos 12, 6 ou 2 puntos por cada achado alto, medio ou baixo.
 Cada achado agrupa todas as instancias dun mesmo sinal nunha páxina: 100

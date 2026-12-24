@@ -212,3 +212,47 @@ Use `python3 tests/test_validation.py` to check the scorers. See
 [VALIDATION.md](../docs/VALIDATION.md) for the correction to historical axe
 fixture counts and the separate reserved-panel protocol. No independent
 holdout data or comparative accuracy estimate ships with the scorer.
+
+## accessibility.build seeded fixture (external, pinned)
+
+The [public tool benchmark](https://accessibility.build/research/accessibility-testing-tools-benchmark)
+publishes a single page with 30 seeded WCAG defects and the raw per-tool
+results (run of 2026-10-14, Chrome 155). Their rubric: "found" is a report
+on the right element for the right reason; review is separate. Their table:
+IBM Equal Access 4.0.34 found 19 (+3 review), axe-core 4.14.0 found 16
+(+2), Lighthouse 13.5.0 found 15, HTML_CodeSniffer via Pa11y 10.0.0 found
+12 with one wrong reason. Their blind spot: five defects no tool found
+(F03, F06, F22, F25, F30).
+
+Measured with Achander 5.84.1 (static + rendered union, Chromium
+147.0.7727.15, [tool_benchmark.py](tool_benchmark.py)):
+
+| Profile | Found (their rubric) | Flagged elements | Their blind spot |
+| --- | ---: | ---: | ---: |
+| Achander 5.84.1 | 29 of 30 | 30 of 30 | 5 of 5 automated |
+| IBM + axe combined (their correction, 16 Nov) | 21 | - | 0 of 5 |
+
+The duplicate-id defect (F23) is deliberately a low-severity note, not a
+violation: WCAG 2.2 removed criterion 4.1.1 and their own grid cites
+"4.1.1 (removed in 2.2)". F15, the layout table holding data, is flagged
+by `table_no_th` on both tables; their grid credits IBM (the only one of
+theirs) with the same reason.
+
+Their files carry no license, so nothing is vendored: the tool pins their
+sha256 digests, reads a local mirror and refuses a changed fixture (the
+precision CI gate fetches the mirror with the same two unique requests
+and reruns the regression; an unreachable site declares the skip).
+
+Reproduce locally:
+
+```bash
+python3 bench/tool_benchmark.py --download   # the two unique GETs
+python3 bench/tool_benchmark.py             # sealed mirror measurement
+python3 tests/test_tool_benchmark.py        # regression: 29/30 + 5/5
+```
+
+Limits: one small seeded page; no clean controls, so this measures no
+false positives; the other tools' versions are one step older than this
+repo's bank; their run was a static pass in their runner while the
+Achander profile is the static + rendered union. Regression evidence for
+the collection, not an independent evaluation or a world ranking.

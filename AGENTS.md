@@ -109,6 +109,25 @@ and a fake driver. A blocked browser suite cannot count as passing.
 Keep snapshots on exact channels. Never substitute Chromium for a missing
 drift channel. Check `complete` before using pair results as a release gate.
 
+## CI runners (GitHub): a cancelled lane is not a code regression
+
+The `playwright (firefox)` lane hangs on a slow GitHub runner from time
+to time (killed at the timeout, run shows `cancelled` with a red X on
+main). Same sha, same workflow: the tag run passed in ~17 min while the
+main run died at the timeout. Playbook, in order:
+
+1. Compare the tag run and the main run for the SAME sha before
+   touching code. If one is green, it is a hung runner, not a bug.
+2. Rerun only the dead job: `gh run rerun <run-id> --failed`, then
+   watch. Do not re-release for this.
+3. The lane timeout lives in ci.yml (50 min as of 2026-12-24; normal
+   is ~17). If a lane dies at 50 TOO, stop calling it a slow runner:
+   reproduce locally on that channel and find the hung suite by name.
+4. Publication is never affected by a cancelled main run: the release
+   gate polls the tag's own CI run (created last, so `per_page=1`
+   reads it). A red tag CI blocks every store; a cancelled main run
+   blocks nothing.
+
 ## Comparative validation
 
 Read [VALIDATION.md](docs/VALIDATION.md) before reporting engine comparisons.

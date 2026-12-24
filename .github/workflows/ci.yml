@@ -37,7 +37,10 @@ jobs:
 
   playwright:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # 50: el carril normal corre en ~17 min, pero un runner lento de GitHub
+    # mató dos carriles firefox a los 40 (v5.83.0 y v5.84.1-main); margen
+    # para el lento-legítimo, sin regalar una hora a un colgado de verdad
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:

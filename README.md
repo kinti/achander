@@ -425,7 +425,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.84.1
+    rev: v5.85.0
     hooks:
       - id: achander-audit
 ```
@@ -609,6 +609,7 @@ criterion by criterion. [Manual review checklist](skills/a11y-toolkit/references
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
 | [Seven local engine profiles](docs/PRECISION.md#23-criterion-panel-and-visibility-regressions) | 209 known examples with per-rule evidence. The browser pass alone flagged the target criterion on 44 of 105 expected failures and 1 of 104 controls. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
+| [External seeded fixture](bench/README.md) | accessibility.build's public benchmark page, 30 seeded defects (their run of 2026-10-14): with the study's own rubric the engine flags all 30 elements and finds 29 of 30, including the 5 defects none of their four tools found; their best tool found 19. The duplicate-id defect stays a low-severity note because WCAG 2.2 removed 4.1.1. Their files are sha256-pinned, never vendored, and a CI gate reruns the regression. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
 Each finding groups every instance of one signal on a page: 100 unlabeled

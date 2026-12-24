@@ -15,6 +15,7 @@ work does not enter any score.
 | [ACT summary](act-report-summary.md) | Rule and example, configured browser | Consistency on the pinned corpus for the named build |
 | [Historical panel](criterion-panel-2026-12-12.csv) | Example and selected criterion | Recount of seven known profiles |
 | [TetraLogical](../bench/tetra-acl/README.md) | Known component example | Regression check for unwanted findings |
+| [accessibility.build fixture](../bench/README.md#accessibilitybuild-seeded-fixture-external-pinned) | Seeded defect on their pinned external page (sha256, never vendored) | Regression check against the study's public rubric; not an independent evaluation and no false-positive measurement (the page has no clean controls) |
 | [axe fixture history](PRECISION.md#12-detection-against-the-axe-core-rule-fixtures-11-december-2026) | Related nodes under the old method | Historical leads only |
 | Reserved evaluation | Snapshot, target and criterion | Proposed protocol below. No independent results yet |
 

@@ -69,6 +69,21 @@ jobs:
           python tests/test_oracle.py
           python tests/test_semantic.py
           python tests/test_precision_gate.py
+      - name: External seeded fixture (accessibility.build, 2 unique GETs, sha256-pinned)
+        # Their files carry no license, so nothing is vendored: the mirror is
+        # fetched fresh (the same two unique requests the tool documents) and
+        # the digest seal refuses a silently changed fixture. If their site is
+        # unreachable, the regression declares the skip instead of failing.
+        run: |
+          mkdir -p /tmp/accessibility-build
+          if curl -fsSL --max-time 60 -o /tmp/accessibility-build/fixture.html \
+               "https://accessibility.build/benchmarks/tool-benchmark-fixture-2026-09.html" \
+             && curl -fsSL --max-time 60 -o /tmp/accessibility-build/results.json \
+               "https://accessibility.build/benchmarks/tool-benchmark-results-2026-10.json"; then
+            A11Y_REQUIRED_BROWSER=1 python tests/test_tool_benchmark.py
+          else
+            echo "::warning::accessibility.build unreachable: 30-defect regression declared-skip"
+          fi
       - name: WebKit lane (report provenance + rendered core on WebKit)
         run: python tests/test_dom.py
       - name: Corpus watch (testcases.json vs the pinned commit)

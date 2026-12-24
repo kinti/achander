@@ -2,6 +2,36 @@
 
 ## main — pendiente
 
+## 5.85.0 — 2026-12-24
+
+- The accessibility.build seeded fixture is now pinned regression evidence:
+  their public page carries 30 seeded WCAG defects and per-tool results
+  (run of 2026-10-14; their best tool found 19, their blind spot was 5
+  defects no tool found). `bench/tool_benchmark.py` seals their two files
+  by sha256, measures the static + rendered union and reports all 30
+  elements flagged, 29 of 30 found under the study's own rubric (right
+  element, right reason) and their blind spot automated 5/5; the
+  duplicate-id defect stays a low-severity note because WCAG 2.2 removed
+  4.1.1, which their own grid cites. `tests/test_tool_benchmark.py`
+  protects the 29 + 5/5 + the F23 doctrine; the precision CI gate fetches
+  the mirror with the same two unique requests and declares the skip only
+  when their site is unreachable. Their files declare no license, so
+  nothing is vendored. What it does NOT do: this is one small seeded page
+  without clean controls — it measures no false positives, it is not an
+  independent evaluation, and the F23 doctrine means the 30/30 count is
+  29 findings plus one deliberate note by design.
+
+- The playwright CI lane now allows 50 minutes instead of 40. The lane
+  normally runs in ~17, but a slow GitHub runner hung two firefox lanes
+  to death at the old limit (the v5.83.0 tag and the v5.84.1 main push)
+  and each looked like a code regression on the Actions page. The
+  limit buys room for the legitimately slow runner without gifting an
+  hour to a real hang; the diagnosis playbook (compare the same sha's
+  other run, rerun only the dead job, hunt the suite by name if it
+  dies at 50) is documented in AGENTS.md. What it does NOT do: no
+  engine or test change rides this — a lane that dies at 50 twice is
+  a flaky suite to catch by name, not a timeout to raise again.
+
 ## 5.84.1 — 2026-12-24
 
 - The v5.84.0 tag never published: its CI was red for two reasons and
