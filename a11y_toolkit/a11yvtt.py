@@ -20,6 +20,7 @@ import re
 import sys
 from http.client import HTTPException
 from . import a11yi18n
+from . import __version__
 
 _RE_TIME = re.compile(
     r'(?:([0-9]{2,}):)?([0-5][0-9]):([0-5][0-9])\.([0-9]{3})[ \t]+-->[ \t]+'
@@ -184,6 +185,9 @@ def _report(url, findings, n_cues, n_char, lang, duration, cues):
     findings.sort(key=lambda h: order[h['severity']])
     return {
         'mode': 'vtt', 'url': url,
+        # M-16: procedencia como en el resto de informes
+        'engine': 'achander',
+        'engine_version': __version__,
         'duration': duration,
         'cues': n_cues, 'characters': n_char,
         'captioned_seconds': round(_union_seconds(cues), 1) if cues else 0,

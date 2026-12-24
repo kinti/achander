@@ -6201,6 +6201,11 @@ def _redirect_to_private(url):
         if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved \
                 or ip.is_multicast or ip.is_unspecified:
             return True
+        # M-15 (auditoría 24-dic): CGNAT (100.64.0.0/10, RFC 6598) no es
+        # private/reserved en Python y pasaba el filtro. Fail-closed: todo
+        # lo que no sea GLOBAL se bloquea.
+        if not ip.is_global:
+            return True
     return False
 
 
@@ -6257,7 +6262,9 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
         if _redirect_to_private(url):
             raise _FetchError('err_origin_blocked', url=url[:96])
     req = urllib.request.Request(url, headers={
-        'User-Agent': 'Mozilla/5.0 (compatible; a11y-toolkit/3.2; WCAG audit)',
+        # M-16: la versión del UA sigue al paquete (decía 3.2 con el motor
+        # en 5.82: procedencia fosilizada)
+        'User-Agent': f'Mozilla/5.0 (compatible; a11y-toolkit/{_ENGINE_VERSION}; WCAG audit)',
         'Accept': 'text/html,application/xhtml+xml',
         'Accept-Encoding': 'gzip',
     })

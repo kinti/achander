@@ -24,6 +24,7 @@ import sys
 import zipfile
 from xml.etree import ElementTree as ET
 from . import a11yi18n
+from . import __version__
 
 T = a11yi18n.pair('docx')  # locales/<lang>.json — community-editable
 
@@ -246,7 +247,15 @@ def _screen_zip(z, lang, path):
         rel_id = hyperlink.get(_RELATIONSHIP_IDS[0]) or hyperlink.get(_RELATIONSHIP_IDS[1])
         target = targets.get(rel_id, '')
         label = text.lower().rstrip('.…: ')
-        if text and target and text.replace(' ', '') in target:
+        # M-09 (auditoría 24-dic): la subcadena cruda marcaba «contact» →
+        # https://example.com/contact como genérico. Solo lo es si el texto
+        # ES la URL (igualdad normalizada) o si él mismo parece una
+        # URL/dominio/ruta.
+        _compact = text.replace(' ', '')
+        _urlish = ('://' in _compact
+                   or _compact.lower().startswith('www.')
+                   or ('.' in _compact and '/' in _compact and len(_compact) > 8))
+        if text and target and (_urlish or _compact == target.replace(' ', '')):
             generic_links += 1
         elif label in _GENERIC_LINK:
             if label in seen_generic:
@@ -266,6 +275,10 @@ def _screen_zip(z, lang, path):
 
     return {
         'mode': 'docx', 'file': os.path.basename(path),
+        # M-16: procedencia como en el resto de informes (PDF/DOCX/VTT no
+        # llevaban motor ni versión)
+        'engine': 'achander',
+        'engine_version': __version__,
         'language': language, 'images': len(docprs),
         'tables': len(tables), 'tables_without_header': tables_missing,
         'heading_levels': levels,

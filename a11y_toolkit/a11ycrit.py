@@ -151,8 +151,8 @@ _C = {
         # del caret en el pase renderizado, 7-dic 2026); el contraste que
         # calcula el pase renderizado para TEXTO en estado focus se informa
         # bajo 1.4.3. El resto de componentes: par suelto y revisión.
-        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'Una señal: el contraste del caret de los campos se mide en el pase renderizado (caret_contrast_fail, 3:1 contra el fondo efectivo). Para el resto: a11y_contrast_pair devuelve el veredicto 3:1 de 1.4.11 para el par que le pases; a11y_suggest_color con objetivo 3.0 propone el color más cercano que pasa; a11y_forced_colors solo revisa los SVG con fill de color fijo en Windows High Contrast. Todo lo demás es revisión humana.'),
-        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'One signal: the caret color of text fields is measured in the rendered pass (caret_contrast_fail, 3:1 against the effective background). For everything else: a11y_contrast_pair returns the 1.4.11 3:1 verdict for a pair you choose; a11y_suggest_color with target 3.0 proposes the nearest passing color; a11y_forced_colors only reviews SVGs with a hardcoded colored fill under Windows High Contrast. Everything else is human review.'),
+        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'Una señal: el contraste del caret de los campos se mide en el pase renderizado (caret_contrast_fail, 3:1 contra el fondo efectivo). Para el resto: a11y_contrast_pair devuelve el veredicto 3:1 de 1.4.11 para el par que le pases; a11y_suggest_color con objetivo 3.0 propone un color que pasa por su heurística de dos rectas; a11y_forced_colors solo revisa los SVG con fill de color fijo en Windows High Contrast. Todo lo demás es revisión humana.'),
+        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'One signal: the caret color of text fields is measured in the rendered pass (caret_contrast_fail, 3:1 against the effective background). For everything else: a11y_contrast_pair returns the 1.4.11 3:1 verdict for a pair you choose; a11y_suggest_color with target 3.0 proposes a passing color via its two-ray heuristic; a11y_forced_colors only reviews SVGs with a hardcoded colored fill under Windows High Contrast. Everything else is human review.'),
     }),
     '3.2.6': ('A', {
         'es': ('Ayuda coherente — NUEVO en 2.2', 'Si hay ayuda en varias páginas, aparece en el mismo orden relativo.', 'Un enlace «Contacto» en la cabecera en unas páginas y en el pie en otras.', 'a11ytoolkit audit --pages N (deriva de enlaces de ayuda a nivel de sitio durante el crawl).'),
@@ -1056,6 +1056,7 @@ _SIGNAL_CRIT = {
     'form_navigated': '3.3.1',
     'form_untestable': '3.3.1',
     'generic_link': '2.4.4',
+    'field_taborder_excluded': '2.1.1',
     'gesture_no_click': '2.5.1',
     'heading_quality': '2.4.6',
     'heading_skips': '1.3.1',
@@ -1283,7 +1284,9 @@ def main(argv):
         # false — never a yes the engine cannot back.
         has_signal = lambda code, level: level in ('A', 'AA') and code in MODES_BY_CRITERION  # noqa: E731
         rows = []
-        for code, (level, loc) in sorted(_C.items()):
+        # M-13: orden numérico (1.4.2 antes que 1.4.10), igual que scope
+        for code, (level, loc) in sorted(
+                _C.items(), key=lambda kv: tuple(int(p) for p in kv[0].split('.'))):
             if a.level and level != a.level:
                 continue
             if a.new_in and code not in NEW_IN_22:

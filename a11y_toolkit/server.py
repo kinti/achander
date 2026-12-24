@@ -10,7 +10,7 @@ Tools:
                                                   focus indicator
   - a11y_contrast_pair(fg, bg, lang?)             ratio + AA/AAA verdicts + fix
   - a11y_contrast_image(path, text_color, ...)    text over image, pixel sampling
-  - a11y_suggest_color(fg, bg, target?)           nearest passing color
+  - a11y_suggest_color(fg, bg, target?)           passing color (two-ray heuristic)
   - a11y_snapshot(url)                            interactive elements + tab order
   - a11y_locate(html, query, role?, multiple?)    element by accessible name →
                                                   deterministic route, honest refusal
@@ -81,6 +81,7 @@ from .a11ydom import audit_reduced_motion as reduced_motion_fn, audit_forced_col
 from .a11ydisprove import disprove as disprove_fn  # noqa: E402
 from .a11ybadge import badge as badge_fn  # noqa: E402
 from .a11yaudit import audit_site as audit_site_fn  # noqa: E402
+from .a11yaudit import _apply_standard, _T_SCHEME  # noqa: E402
 from .a11ydom import contrast_dom as contrast_dom_fn  # noqa: E402
 from .a11ywcag3 import preview as wcag3_preview_fn  # noqa: E402
 from .a11yroute import route as route_fn  # noqa: E402
@@ -572,6 +573,9 @@ TOOLS = [
     },
 ]
 
+# índice de nombre→definición para la validación de protocolo (M-05)
+_TOOLS_BY_NAME = {t['name']: t for t in TOOLS if isinstance(t, dict) and t.get('name')}
+
 _PROMPTS = [
     {
         'name': 'audit-page',
@@ -583,7 +587,7 @@ _PROMPTS = [
     },
     {
         'name': 'fix-contrast',
-        'description': 'Guided contrast fix: verify the pair (or the text-over-image region), get the nearest passing color, apply it to the code.',
+        'description': 'Guided contrast fix: verify the pair (or the text-over-image region), get a passing color (two-ray heuristic), apply it to the code.',
         'arguments': [
             {'name': 'fg', 'description': 'foreground/text color', 'required': True},
             {'name': 'bg', 'description': 'background color', 'required': True},
@@ -614,6 +618,9 @@ _PROMPTS = [
     },
 ]
 
+# nombres de prompts para la validación de protocolo (M-05)
+_PROMPT_NAMES = {p['name'] for p in _PROMPTS if isinstance(p, dict) and p.get('name')}
+
 
 def _prompt(name, args):
     L = (args.get('language') or 'en').lower()
@@ -636,14 +643,14 @@ def _prompt(name, args):
             'en': f"Fix the contrast of {args.get('fg','fg')} on {args.get('bg','bg')}"
                   + (f" in {args.get('context','')}" if args.get('context') else '') + ":\n"
                   "1. Call a11y_contrast_pair to get the exact ratio and per-criterion verdicts.\n"
-                  "2. If AA fails, take sugerencia_aa (or call a11y_suggest_color with the needed level: 4.5 normal text, 3.0 large text, 3.0 UI components).\n"
+                  "2. If AA fails, take aa_suggestion (or call a11y_suggest_color with the needed level: 4.5 normal text, 3.0 large text, 3.0 UI components).\n"
                   "3. Locate the color in the code" + (f" ({args.get('context','')})" if args.get('context') else '')
                   + ", replace it with the suggested value, and re-verify with a11y_contrast_pair.\n"
                   "4. If the text sits over an image or gradient, use a11y_contrast_image with a screenshot region instead — pixel sampling is the only honest check there.",
             'es': f"Corrige el contraste de {args.get('fg','fg')} sobre {args.get('bg','bg')}"
                   + (f" en {args.get('context','')}" if args.get('context') else '') + ":\n"
                   "1. Llama a a11y_contrast_pair para el ratio exacto y los veredictos por criterio.\n"
-                  "2. Si no pasa AA, toma sugerencia_aa (o llama a a11y_suggest_color con el nivel necesario: 4.5 texto normal, 3.0 texto grande, 3.0 componentes UI).\n"
+                  "2. Si no pasa AA, toma aa_suggestion (o llama a a11y_suggest_color con el nivel necesario: 4.5 texto normal, 3.0 texto grande, 3.0 componentes UI).\n"
                   "3. Localiza el color en el código" + (f" ({args.get('context','')})" if args.get('context') else '')
                   + ", sustitúyelo por el valor sugerido y reverifica con a11y_contrast_pair.\n"
                   "4. Si el texto va sobre imagen o degradado, usa a11y_contrast_image con la región de una captura — el muestreo píxel a píxel es la única verificación honesta ahí.",
@@ -875,7 +882,9 @@ _ANN = {
 # its return shape and when (not) to use the tool. a11y_ledger.record mutates
 # a persistent file and a11y_forms really submits forms — neither is
 # read-only, and neither is idempotent.
-_RO_OVERRIDE = {'a11y_ledger': False, 'a11y_forms': False}
+_RO_OVERRIDE = {'a11y_ledger': False, 'a11y_forms': False,
+                # M-06: con output_path ESCRIBE un fichero en disco
+                'a11y_journey_verdict': False}
 _IDEM_OVERRIDE = {'a11y_ledger': False, 'a11y_forms': False}
 _RETURNS = {
     'a11y_audit_url': 'Returns JSON: {mode, url|file, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary {high, medium, low}, limits, score_note, overlay_widgets? (detected third-party overlay scripts — data, not a WCAG finding)}.',
@@ -890,15 +899,15 @@ _RETURNS = {
     'a11y_aria_live_snippet': 'Returns the injectable JavaScript as text (bookmarklet or page.evaluate).',
     'a11y_badge': 'Returns the honest SVG badge as text content (the agent writes the file).',
     'a11y_autofix': 'Returns JSON: {fixed_html, applied [{fix, …}], not_applied [{issue, remediation}]} as text content (the agent writes the file).',
-    'a11y_reflow': 'Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}. mode=text-spacing returns {url, mode: text-spacing, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected.',
-    'a11y_keyboard': 'Returns JSON: {tab_stops, trap_detected, escape_releases, findings}.',
+    'a11y_reflow': 'Returns JSON: {url, mode, browser, engine, engine_version, score, summary, findings, limits, measurements} — mode=reflow measures 320px in measurements.reflow_320; mode=text-spacing returns {url, mode, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected.',
+    'a11y_keyboard': 'Returns JSON: {url, mode, browser, engine, engine_version, score, summary, findings, tab_stops, cycle (escape_releases lives inside it), act_targets, act_skipped, review_prompts, skip_link, steps, select_observations, limits}. A suspected trap that Escape or an alternate exit releases comes back inside cycle, and unresolved walks appear in act_skipped — review them by hand.',
     'a11y_scroll': 'Returns JSON: {mode, url, score, findings [{criterion, severity, signal, issue, remediation}], summary} — same shape as the audits.',
     'a11y_forms': 'Returns JSON with findings, measurement_status, measurement_gaps and form_evidence (counts and up to 20 field samples).',
     'a11y_html_validate': 'Returns JSON: Nu validator messages mapped to WCAG criteria where they overlap.',
     'a11y_hover': 'Returns JSON: {candidates, dismissed_on_escape, findings}.',
     'a11y_sr_transcript': 'Returns JSON: {url, total, announcements [{time, politeness, role, text}] — the linearized reading order}.',
     'a11y_disprove': 'Returns the fresh audit JSON with score_original and disprover {executed, confirmed, rejected, previous_findings} when re-audited.',
-    'a11y_ledger': 'record returns the stored entry; gaps returns criteria never checked; summary returns {entries, active_signals, resolved, mean_score}.',
+    'a11y_ledger': 'record returns the stored entry; gaps returns criteria never checked; summary returns {total_urls, mean_score, worst_score, best_score, total_resolved, recent}.',
     'a11y_criterion': 'Returns JSON: {criterion, level, understanding, toolkit_signals, requires, typical_failures, how_to_check} — signal mode adds {signal, act_rules [{id, name, status, url}]}; {error, …} for unknown codes.',
     'a11y_journey_verdict': 'Returns JSON: {verdict pass|partial|fail|blocked, score 0-100, findings [{criterion, severity, signal, issue, remediation, step}], summary, rules} — writes a file only when output_path is given.',
     'a11y_contrast_dom': 'Returns JSON: {url, selector, text_color, worst_ratio, median_ratio, p95_ratio, area_passes_aa_normal_text_4_5, worst_zone?, sampled_pixels, interpretation}.',
@@ -944,21 +953,50 @@ def _content(obj):
 
 
 def _enrich_standard(res, standard, target, lang):
-    """Post-hoc EN 301 549 enrichment for report shapes that don't pass
-    through audit_html (site crawl, rendered): adds the standard block and a
-    clause ref to every finding. standard=None → res unchanged."""
-    if standard != 'en301549' or not isinstance(res, dict) or 'error' in res:
+    """Post-hoc standard enrichment (EN 301 549 clauses / RGAA refs) for
+    report shapes that don't pass through audit_html (site crawl,
+    rendered). standard=None → res unchanged.
+
+    (M-01, auditoría 24-dic): el server duplicaba SOLO la mitad EN y un
+    crawl con standard=rgaa se descartaba en silencio. Reutiliza el
+    _apply_standard de la CLI, que conoce ambos."""
+    if not isinstance(standard, str) or not standard:
         return res
-    from . import a11yen301549 as _enstd
-    pages = res.get('reports') if 'reports' in res else [res]
-    tgt = target or _enstd.target_for_mode(res.get('mode', 'static'))
-    res['standard'] = _enstd.standard_block(tgt, lang)
-    for pg in pages:
-        for h in pg.get('findings', []):
-            cl = _enstd.clause_for(h.get('criterion', '').split(' ')[0], tgt)
-            if cl:
-                h['clause'] = cl
-    return res
+    return _apply_standard(res, standard, target, lang)
+
+
+def _validate_tool_call(name, args):
+    """[] si la llamada es despachable; lista de problemas si no (M-05,
+    auditoría 24-dic). Validación mínima contra el inputSchema propio —
+    tipos, required y enums, sin dependencias. Los errores de DOMINIO
+    (color inválido, red caída) no son esto: esos son result+isError."""
+    if not isinstance(name, str) or name not in _TOOLS_BY_NAME:
+        return [f'unknown tool: {name}']
+    schema = _TOOLS_BY_NAME[name].get('inputSchema') or {}
+    props = schema.get('properties') or {}
+    norm = {PARAM_ALIASES.get(k, k): v for k, v in (args or {}).items()
+            if isinstance(k, str)}
+    problems = []
+    for req in schema.get('required') or []:
+        if req not in norm:
+            problems.append(f'missing required parameter: {req}')
+    js_types = {'string': str, 'object': dict, 'array': list}
+    for k, v in norm.items():
+        spec = props.get(k)
+        if not isinstance(spec, dict):
+            continue  # propiedad no declarada: invoke decide (aliases históricos)
+        t = spec.get('type')
+        if t == 'number':
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                problems.append(f'parameter {k}: expected number')
+        elif t == 'boolean':
+            if not isinstance(v, bool):
+                problems.append(f'parameter {k}: expected boolean')
+        elif t in js_types and not isinstance(v, js_types[t]):
+            problems.append(f'parameter {k}: expected {t}')
+        if isinstance(spec.get('enum'), list) and v not in spec['enum']:
+            problems.append(f'parameter {k}: value not in enum')
+    return problems
 
 
 def invoke(name, args):
@@ -981,6 +1019,13 @@ def invoke(name, args):
                                             standard=args.get('standard'),
                                             target=args.get('target')))
             if args.get('pages', 1) > 1:
+                # M-01: esquema validado ANTES del crawl — un file:// con
+                # pages>1 llegaba al parser con el dict de error de _fetch
+                # y estallaba con un mensaje ajeno al dominio
+                _url = args.get('url')
+                if not isinstance(_url, str) or _url.split(':')[0].lower() not in ('http', 'https'):
+                    return _content({'error': _T_SCHEME.get(args.get('lang', 'en'),
+                                                            _T_SCHEME['en'])})
                 res = audit_site_fn(args['url'], max_pages=args['pages'],
                                     timeout=args.get('timeout', 30),
                                     lang=args.get('lang', 'en'))
@@ -1364,21 +1409,40 @@ def main():
             continue  # notificación: sin respuesta
         try:
             if method == 'initialize':
-                _requested = (msg.get('params') or {}).get('protocolVersion', '')
-                _session['proto'] = (_requested if _requested in _SUPPORTED
-                                     else _SUPPORTED[-1])
-                resp = {'jsonrpc': '2.0', 'id': mid, 'result': {
-                    'protocolVersion': _session['proto'],
-                    'capabilities': {'tools': {}, 'prompts': {}},
-                    'serverInfo': {'name': 'a11y-toolkit', 'version': VERSION},
-                    'instructions': INSTRUCTIONS,
-                }}
+                # M-05: params no-objeto es error de PROTOCOLO, no un
+                # result con isError (antes: 'str' object has no attribute)
+                if not isinstance(msg.get('params'), dict):
+                    resp = {'jsonrpc': '2.0', 'id': mid,
+                            'error': {'code': -32600, 'message': 'Invalid Request: params must be an object'}}
+                else:
+                    _requested = (msg.get('params') or {}).get('protocolVersion', '')
+                    _session['proto'] = (_requested if _requested in _SUPPORTED
+                                         else _SUPPORTED[-1])
+                    resp = {'jsonrpc': '2.0', 'id': mid, 'result': {
+                        'protocolVersion': _session['proto'],
+                        'capabilities': {'tools': {}, 'prompts': {}},
+                        'serverInfo': {'name': 'a11y-toolkit', 'version': VERSION},
+                        'instructions': INSTRUCTIONS,
+                    }}
             elif method == 'ping':
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {}}
             elif method == 'tools/list':
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {'tools': TOOLS}}
             elif method == 'tools/call':
                 p = msg.get('params', {})
+                # M-05: tool desconocida, requerido ausente, tipo o enum
+                # violados → -32602 Invalid params (error de PROTOCOLO);
+                # el dominio de la tool sigue siendo result+isError
+                _problems = _validate_tool_call(
+                    p.get('name') if isinstance(p, dict) else None,
+                    p.get('arguments') if isinstance(p, dict) else None)
+                if _problems:
+                    resp = {'jsonrpc': '2.0', 'id': mid,
+                            'error': {'code': -32602,
+                                      'message': '; '.join(_problems)}}
+                    sys.stdout.write(json.dumps(resp, ensure_ascii=False) + '\n')
+                    sys.stdout.flush()
+                    continue
                 try:
                     _r = invoke(p.get('name'), p.get('arguments') or {})
                 except BrowserLaunchBlocked as exc:
@@ -1399,7 +1463,16 @@ def main():
                 resp = {'jsonrpc': '2.0', 'id': mid, 'result': {'prompts': _PROMPTS}}
             elif method in ('prompts/get', 'prompts/call'):  # get = spec method (2024-11-05); call kept as alias
                 p = msg.get('params', {})
-                resp = {'jsonrpc': '2.0', 'id': mid, 'result': _prompt(p.get('name'), p.get('arguments') or {})}
+                # M-05: prompt desconocido → -32602, no un result con forma
+                # ajena a GetPromptResult
+                _pn = p.get('name') if isinstance(p, dict) else None
+                if _pn not in _PROMPT_NAMES:
+                    resp = {'jsonrpc': '2.0', 'id': mid,
+                            'error': {'code': -32602,
+                                      'message': f'unknown prompt: {_pn}'}}
+                else:
+                    resp = {'jsonrpc': '2.0', 'id': mid,
+                            'result': _prompt(_pn, p.get('arguments') or {})}
             else:
                 resp = {'jsonrpc': '2.0', 'id': mid,
                         'error': {'code': -32601, 'message': f'unknown method: {method}'}}

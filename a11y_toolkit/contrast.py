@@ -125,7 +125,9 @@ def parse_color(s):
     if t == 'transparent':
         return {'r': 0, 'g': 0, 'b': 0, 'a': 0.0}
     h = COLOR_NAMES.get(t)
-    if h is None and re.fullmatch(r'#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|#[0-9a-f]{4}', t):
+    # CSS exige el '#' para hex (CSS.supports('color','facade') es false):
+    # palabras como 'facade' o 'fff' NO son colores aquí (M-04, 24-dic)
+    if h is None and re.fullmatch(r'#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})', t):
         h = t.lstrip('#')
         if len(h) <= 4:
             h = ''.join(ch * 2 for ch in h)
@@ -302,15 +304,47 @@ def _load_ppm(path):
         start = pos
         while pos < len(data) and not data[pos:pos + 1].isspace():
             pos += 1
-        fields.append(int(data[start:pos]))
+        try:
+            fields.append(int(data[start:pos]))
+        except ValueError:
+            raise ValueError('cabecera PPM malformada') from None
     # tras maxval: saltar UN fin de línea (\n o \r\n) — con CRLF un solo
     # byte desplazaría TODOS los píxeles (salida plausible y falsa)
     if data[pos:pos + 2] == b'\r\n':
         pos += 2
     else:
         pos += 1
-    w, h, _maxv = fields
-    return w, h, data[pos:pos + w * h * 3]
+    # M-03 (auditoría 24-dic): la cabecera declara, el motor decide. Antes
+    # maxval se ignoraba (un blanco 15/15/15 con maxval=15 se medía como
+    # #0f0f0f), un PPM truncado reventaba con IndexError y una cabecera de
+    # 50000×50000 forzaba ~7,5 GB antes de fallar.
+    w, h, maxv = fields
+    if w <= 0 or h <= 0:
+        raise ValueError(f'dimensiones no positivas: {w}x{h}')
+    _MAX_PPM_PIXELS = 20_000_000
+    if w * h > _MAX_PPM_PIXELS:
+        raise ValueError(f'imagen demasiado grande: {w}x{h} supera {_MAX_PPM_PIXELS} píxeles')
+    if not 1 <= maxv <= 65535:
+        raise ValueError(f'maxval fuera de rango (1..65535): {maxv}')
+    bpp = 2 if maxv >= 256 else 1
+    need = w * h * 3 * bpp
+    body = data[pos:pos + need]
+    if len(body) < need:
+        raise ValueError(f'PPM truncado: {len(body)} de {need} bytes de píxel')
+    if bpp == 2:
+        if w * h > 2_000_000:
+            raise ValueError('imagen 16 bits demasiado grande para escalar aquí')
+        from array import array as _array
+        arr = _array('H')
+        arr.frombytes(body)
+        if sys.byteorder == 'little':
+            arr.byteswap()  # PPM es big-endian
+        body = bytes(min(255, (v * 255 + maxv // 2) // maxv) for v in arr)
+    elif maxv != 255:
+        # escalado honesto a 8 bits: translate mantiene O(n) en C
+        table = bytes(min(255, (i * 255 + maxv // 2) // maxv) for i in range(256))
+        body = body.translate(table)
+    return w, h, body
 
 
 def load_image(path):
@@ -567,43 +601,38 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
 # ---------------------------------------------------------------- CLI -------
 
 def main(argv):
-    if len(argv) < 1 or argv[0] not in ('pair', 'image'):
+    # A-06 (auditoría 24-dic): argparse en lugar del parser artesanal.
+    # Un error de dominio devuelve rc 1 (antes SIEMPRE 0: falsos verdes en
+    # CI), un flag desconocido o sin valor rc 2, --help rc 0, y --lang se
+    # valida contra los idiomas que el módulo habla de verdad.
+    import argparse
+    if not argv or argv[0] not in ('pair', 'image'):
         print(__doc__)
         return 1
-    lang = 'en'
-    flags = {}
-    positional = []
-    i = 1
-    while i < len(argv):
-        v = argv[i]
-        if v == '--lang' and i + 1 < len(argv):
-            lang = argv[i + 1]
-            i += 1
-        elif v in ('--region', '--sample', '--text'):
-            if i + 1 >= len(argv):
-                print(f'missing value for {v}')
-                return 1
-            flags[v] = argv[i + 1]
-            i += 1
-        elif v == '--suggest':
-            flags['--suggest'] = True
-        else:
-            positional.append(v)
-        i += 1
-    if argv[0] == 'pair':
-        if len(positional) < 2:
-            print('usage: contrast.py pair "#text" "#background" [--lang es|en]')
-            return 1
-        res = pair(positional[0], positional[1], with_suggestion=True, lang=lang)
+    sub = argv[0]
+    ap = argparse.ArgumentParser(
+        prog=f'achander {sub}',
+        description='WCAG contrast: %s.' % (
+            'ratio and verdicts per criterion for a color pair' if sub == 'pair'
+            else 'text-over-image contrast by pixel sampling'))
+    if sub == 'pair':
+        ap.add_argument('text', help='foreground color: #hex, rgb(), hsl() or a CSS name')
+        ap.add_argument('background', help='background color')
     else:
-        if not positional or '--text' not in flags:
-            print('usage: contrast.py image photo.jpg --text "#ffffff" [--region x,y,w,h] [--sample N] [--lang es|en]')
-            return 1
-        res = image_contrast(positional[0], flags['--text'],
-                             region=flags.get('--region'),
-                             sample=flags.get('--sample', 4), lang=lang)
+        ap.add_argument('image', help='image file path (PNG/JPG/PPM)')
+        ap.add_argument('--text', required=True, help='text color over the image')
+        ap.add_argument('--region', default=None, help='text bounding box as x,y,w,h')
+        ap.add_argument('--sample', default='4', help='pixel step (default 4)')
+    ap.add_argument('--lang', default='en', choices=['en', 'es', 'pt-BR'],
+                    help='output language (default en)')
+    args = ap.parse_args(argv[1:])
+    if sub == 'pair':
+        res = pair(args.text, args.background, with_suggestion=True, lang=args.lang)
+    else:
+        res = image_contrast(args.image, args.text, region=args.region,
+                             sample=args.sample, lang=args.lang)
     print(json.dumps(res, ensure_ascii=False, indent=1))
-    return 0
+    return 1 if isinstance(res, dict) and res.get('error') else 0
 
 
 if __name__ == '__main__':

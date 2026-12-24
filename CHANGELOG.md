@@ -1,5 +1,158 @@
 # Changelog
 
+## main — pendiente
+
+## 5.83.0 — 2026-12-24
+
+- The last protocol and corpus findings of the external audit
+  (2026-12-24) closed: the MCP server now answers JSON-RPC protocol
+  errors as protocol errors — an unknown tool, a missing required
+  parameter, a type or enum violation return `-32602 Invalid params`
+  (validated against each tool's own inputSchema, no new dependencies),
+  an unknown prompt returns `-32602` instead of a result shaped like
+  nothing, and `initialize` with non-object params is `-32600`; domain
+  errors (invalid color, network down) stay in result+isError where
+  they belong; `standard=rgaa` survives site crawls (the server
+  duplicated only the EN 301 549 half of the enrichment and dropped
+  RGAA silently on pages>1 — it now reuses the CLI's `_apply_standard`,
+  which knows both) and a `file://` URL with pages>1 gets the scheme
+  message instead of a parser traceback; the return descriptions tell
+  the truth — `a11y_reflow` and `a11y_keyboard` describe the keys the
+  tools really return (no `viewport`, no `trap_detected` at the root),
+  `a11y_ledger` describes the real summary shape, and
+  `a11y_journey_verdict` is annotated `readOnlyHint: false` because it
+  writes a file when output_path is given; the corpus ships a real
+  reproducible baseline submission — `results/reference-submission.jsonl`
+  (what `reference()` always computed and never saved; additive: the
+  sealed `reference.json` measurement is kept immutable and verify
+  tolerates the new file), `corpus evaluate --submission` accepts it
+  and scores 18/18 with 0 false positives, and the README generator
+  stops citing a `MANIFEST.json.sha256` that never existed (the seal is
+  the sha256 field inside MANIFEST.json; the sealed on-disk README
+  keeps the old wording until the next corpus version, by design).
+  What it does NOT do: outputSchema/JSON validation of tool RESULTS
+  (M-05 covers inputs only), `contrast_dom` still lacks provenance
+  keys, and the audit's VS Code line-mapping finding (M-18) needs a
+  product decision (engine line numbers benefit annotate too) — queued,
+  not silently dropped.
+
+- Five more audit findings closed (external audit 2026-12-24, mediums and
+  one security pass): `a11y_scope` declares answers it could not apply in
+  `ignored_answers` (unknown criteria or invalid statuses used to be
+  discarded silently — whoever believed a criterion was excluded gets to
+  see it was not) and criteria sort numerically in the scope output and in
+  `criteria --list` (1.4.2 before 1.4.10, not lexicographic); DOCX link
+  checking stops flagging a descriptive link whose text merely appears
+  inside the URL (`contact` linking to /contact was a false 2.4.4; the
+  raw URL as text and repeated empty phrases still count, first-occurrence
+  dedupe preserved); the CLI surface stops lying — `init` exits 1 when the
+  write gate could not be installed, `doctor` takes real argparse (--help
+  works, unknown flags exit 2, --json added) and a global `--version`
+  exists; network hardening: redirects into CGNAT space (100.64.0.0/10)
+  are blocked (`not is_global`, fail-closed) and `verify_record_live`
+  only fetches http/https with a 20 MB per-resource cap — a `file://`
+  digest used to return the real hash of a local file to the caller —
+  while A11Y_FORBID_PRIVATE_ORIGIN=1 closes the documented local flow for
+  operators; provenance: the fetch User-Agent carries the real package
+  version (was fossilized at 3.2) and PDF, DOCX, VTT and trace reports
+  stamp `engine` and `engine_version` like every other report. What it
+  does NOT do: DNS-rebinding TOCTOU on redirects remains (documented
+  residual risk, pinning the resolved IP needs a connection-level
+  rewrite), `contrast_dom` still lacks its provenance keys, and the
+  MCP-protocol findings (M-05 JSON-RPC validation, M-06 return
+  descriptions, M-07 corpus submission, M-01 rgaa crawls) are queued with
+  the audit file.
+
+- Five more audit findings closed (external audit 2026-12-24, mediums):
+  the CHANGELOG keeps its order — `rotar_pendiente` now returns the fresh
+  `## main — pendiente` to the TOP of the file (each release used to be
+  inserted BELOW the previous one, so 5.82.3 sat under 5.82.2), the real
+  file is reordered accordingly and a new test pins the invariant: pending
+  section first, then versions in descending order; SARIF emits valid
+  URIs (RFC 3986): local absolute paths become `file://` URIs via
+  `Path.as_uri()` and spaces anywhere else are percent-encoded, so code
+  scanning never receives a raw-space URI; the aria-live monitor served
+  by the MCP server is regenerated from `arialive.js` byte for byte (the
+  embedded copy was stale and lacked the `aria-live="off"` guard and the
+  observer disconnect on close) and a sync test pins the equality; the
+  PPM reader honors `maxval` (a pure-white 4-bit image stopped measuring
+  as #0f0f0f: 21:1 now, was 1.1:1), rejects truncated bodies, out-of-range
+  maxvals and malicious 50000x50000 headers BEFORE any allocation, and
+  scales 16-bit samples big-endian; the locale template is regenerated
+  from en.json (all 22 namespaces, no retired-feature leftovers) and
+  test_locales now validates the template against en.json so it cannot
+  drift again. What it does NOT do: the runtime language fallback chain
+  (docs/i18n.md still documents an English fallback some code paths do
+  not honor — that is finding A-04's pt-BR cabling round), and PNG
+  decompression keeps its trusted-input assumption (Playwright
+  screenshots).
+
+- Rendered audits close the keyboard gap the Microsoft a11y-llm-eval panel
+  exposed (its `fail-not-focusable` fixture now triggers it): a full Tab walk
+  with cycle closure flags visible, enabled form fields whose marked position
+  the walk never lands on — `field_taborder_excluded` (medium, 2.1.1), main
+  document only, roving roles (inactive tabs, options, menu items), file
+  inputs, AT-hidden decorations and open-modal backgrounds exempt. No cycle
+  inside the 60-stop budget means truncated coverage and no finding — never a
+  silent clean. It also asks a non-scoring review question
+  (`review_field_helper`) when short visible text sits immediately after a
+  field with no `aria-describedby` on it or any ancestor and no other field
+  follows: the question never claims the text IS help. Labels are never
+  "unassociated help"; hidden error spans and between-fields notes are
+  excluded. What it does NOT do: it does not claim the fields are unreachable
+  by every keyboard path, only that Tab does not reach them; static audits
+  keep their existing tabindex rules and scores move only on pages with the
+  new medium finding.
+- The external audit of 2026-12-24 (81/100 over v5.82.3, every finding
+  reproduced against the live tree) closed its six high-severity
+  integration defects plus three mediums, each pinned by a regression
+  test that was red first: `a11y_route` returns the Spanish explanation
+  in es and the English one in en (the index was off by one: es got the
+  tool name, en got Spanish) and any other requested locale is declared
+  honestly with an explicit `locale` fallback field instead of a silent
+  `lang: "en"` with Spanish text; the write gate no longer audits `.css`
+  as a full HTML document (a new stylesheet stopped being refused over
+  lang/title) and templates and components (.tsx/.jsx/.vue/.svelte/
+  .astro/.php/...) run in fragment mode where element signals such as
+  `img_no_alt` still fire while document-level signals (language, title,
+  bypass, page headings, meta refresh) do not, matching what the CI gate
+  always did; `a11yledger._load` survives an empty valid ledger and
+  hostile non-dict entries and migrates `ultimo_audit` in every legacy
+  entry (the rename line sat outside the loop); the `pair`/`image` CLI
+  uses argparse — a domain error now exits 1 (it always exited 0, a
+  false green in CI), unknown flags exit 2, `--help` works and `--lang`
+  is validated; `parse_color` requires the `#` for hex literals (CSS
+  does too: `facade` and `fff` are no longer colors);
+  `achander-precommit` reconfigures stdio to UTF-8 (cp1252 Windows
+  killed the hook on the first arrow character); and the fix-contrast
+  prompt asks for `aa_suggestion`, the key the tool really returns, with
+  the residual "nearest color" claims replaced by the two-ray heuristic
+  wording on every surface (server docstring and prompt, router,
+  criterion notes, cookbook, skill, llms.txt). tests/test_contrast.py
+  pinned the old rc-0-on-error contract and now pins rc 1. What it does
+  NOT do: .html/.htm gate behavior is unchanged, there is no new CSS
+  rules engine (the gate stays honestly silent on .css files), router
+  texts for pt-BR remain English with the fallback declared (the full
+  pt-BR cabling is finding A-04, a separate round), and the registry
+  entry (server.json semantics), MCP JSON-RPC validation and the
+  remaining mediums are queued with the audit file, not silently
+  dropped.
+
+## 5.82.3 — 2026-12-24
+
+- The README documents the repair verification chain in one place: the new
+  "Verify a repair end to end" subsection under "From a finding to a
+  verified fix" sequences the four existing tools:
+  `a11y_autofix` (closed-list safe fixes, judgment fixes returned as
+  `not_applied` with remediation), `a11y_patches` (sealed SHA-256 digests of
+  source and fixed HTML; `verify` replays the patch set against any copy of
+  the same source and rejects a stale one), `a11y_diff_urls` (added,
+  removed and renamed controls plus focus order changes across two live
+  URLs; incomplete walks stay inconclusive) and `a11y_disprove` (live
+  re-audit marking each earlier finding confirmed or rejected).
+  What it does NOT do: no new tool and no behavior change in the engine;
+  every tool keeps the behavior it already shipped with.
+
 ## 5.82.2 — 2026-12-23
 
 - The project home is achander.com, everywhere (found live in the Claude
@@ -88,23 +241,6 @@
   the XSS test exercises the `page_lang` defense, test_mcp covers `page_lang`
   valid and hostile over stdio, and the A/AA counts are derived from
   MODES_BY_CRITERION instead of stale literals.
-
-## 5.82.3 — 2026-12-24
-
-- The README documents the repair verification chain in one place: the new
-  "Verify a repair end to end" subsection under "From a finding to a
-  verified fix" sequences the four existing tools:
-  `a11y_autofix` (closed-list safe fixes, judgment fixes returned as
-  `not_applied` with remediation), `a11y_patches` (sealed SHA-256 digests of
-  source and fixed HTML; `verify` replays the patch set against any copy of
-  the same source and rejects a stale one), `a11y_diff_urls` (added,
-  removed and renamed controls plus focus order changes across two live
-  URLs; incomplete walks stay inconclusive) and `a11y_disprove` (live
-  re-audit marking each earlier finding confirmed or rejected).
-  What it does NOT do: no new tool and no behavior change in the engine;
-  every tool keeps the behavior it already shipped with.
-
-## main — pendiente
 
 ## 5.82.1 — 2026-12-23
 

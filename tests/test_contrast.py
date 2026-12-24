@@ -99,13 +99,14 @@ assert parse_color('hsl(banana,10%,10%)') is None
 assert parse_color('hsl(10,10%,apple%)') is None
 assert parse_color('rgb(x,y,z)') is None
 assert parse_color('rgb(1,2)') is None
-# CLI: color inválido → JSON de error, exit 0, SIN traceback
+# CLI: color inválido → JSON de error, exit 1 (falso verde fuera: A-06 de la
+# auditoría 24-dic; antes pineaba rc 0 y protegía el bug), SIN traceback
 out = subprocess.run(
     [sys.executable, '-m', 'a11y_toolkit.contrast',
      'pair', 'hsl(banana,10%,10%)', '#ffffff'],
     capture_output=True, text=True)
 d = json.loads(out.stdout)
-assert 'error' in d and out.returncode == 0 and not out.stderr, (d, out.stderr)
+assert 'error' in d and out.returncode == 1 and not out.stderr, (d, out.returncode, out.stderr)
 print('8. unidades de matiz + colores malformados → None/JSON, no crash ✓')
 
 # 9. (revisión externa, 3ª pasada) El UMBRAL juzga el valor EXACTO; el

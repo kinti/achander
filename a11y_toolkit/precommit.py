@@ -33,6 +33,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
     gate = _SEVERITY_RANK[args.fail_severity]
 
+    # M-08 (auditoría 24-dic): los hallazgos llevan →, ≥ y texto localizado;
+    # en Windows una redirección hereda cp1252 y el primer carácter no
+    # codificable mataba el hook con UnicodeEncodeError. El CLI (a11y.py)
+    # ya reconfigura stdio; este entry point no lo hacía.
+    try:
+        from a11y_toolkit.a11y import _utf8_stdio
+        _utf8_stdio()
+    except ImportError:  # noqa: BLE001 — a11y ausente en instalaciones mínimas
+        for _stream in (sys.stdout, sys.stderr):
+            if hasattr(_stream, 'reconfigure'):
+                try:
+                    _stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+                except (ValueError, OSError, AttributeError):
+                    pass
+
     failed = False
     for path in args.staged:
         try:

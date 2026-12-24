@@ -180,6 +180,12 @@ def main(argv=None):
         print(__doc__)
         print('Available subcommands:', ', '.join(sorted(SUBCOMMANDS)))
         return 0
+    # M-11 (auditoría 24-dic): --version global (antes caía en «subcomando
+    # desconocido» rc 2)
+    if argv[0] in ('--version', '-V'):
+        from a11y_toolkit import __version__
+        print(__version__)
+        return 0
     if argv[0] not in SUBCOMMANDS:
         print(__doc__)
         print(f'Unknown subcommand: {argv[0]}. Available:', ', '.join(sorted(SUBCOMMANDS)))

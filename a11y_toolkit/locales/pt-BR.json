@@ -430,6 +430,7 @@
   },
   "dom": {
     "review_frame_resource": "Esses frames com nomes idênticos fornecem conteúdo equivalente? Se seus propósitos diferem, dê a cada um um nome distinto e descritivo.",
+    "review_field_helper": "Um texto curto fica logo depois de um campo de formulário sem aria-describedby. Se for ajuda desse campo, associe-a para que leitores de tela a anunciem junto ao campo (aria-describedby ou uma estrutura que a envolva).",
     "review_language_text": "O idioma declarado para este trecho coincide com as palavras sendo lidas? Verifique citações, estrangeirismos e trechos multilíngues antes de mudar o lang.",
     "review_language_label": "O rótulo referenciado declara um idioma diferente. O nome acessível é pronunciado corretamente no idioma do elemento nomeado?",
     "review_media_text": "Este texto próximo transmite a fala, os sons com significado e o visual relevante? Verifique se o player está claramente identificado como alternativa ao texto.",
@@ -469,6 +470,8 @@
     "focus_static_indicator_rem": "Tabule e observe se algo muda visualmente em cada parada. Se nada muda, adicione um outline real em :focus (ou :focus-visible) — decoração permanente não guia ninguém por teclado.",
     "iframe_taborder_excluded": "{n} iframes retirados da ordem de tabulação (tabindex negativo) cujo documento contém controles visíveis focáveis por teclado: {det}. Usuários de teclado jamais alcançam esses controles.",
     "iframe_taborder_excluded_rem": "Remova o tabindex negativo do iframe, ou oculte seu conteúdo quando não for para ser usado (hidden, display:none, 1 px). Um iframe excluído da ordem de tabulação corta todo controle dentro dele (2.1.1).",
+    "field_taborder_excluded": "{n} campo(s) de formulário visível(is) que uma varredura completa de Tab nunca alcança: {det}. Usuários de teclado não chegam a eles com o tabulador.",
+    "field_taborder_excluded_rem": "Remova o tabindex=\"-1\" dos campos que as pessoas precisam alcançar, ou demonstre o mecanismo de teclado que move o foco (roving com setas, foco programático). Abas inativas, widgets roving, inputs file e decorações ocultas para AT são padrões legítimos e não são acusados.",
     "scroll_region_unfocusable": "{n} regiões roláveis que nem recebem foco nem contêm nada que receba: {det}. Seu conteúdo não pode ser rolado com o teclado.",
     "scroll_region_unfocusable_rem": "Dê tabindex=\"0\" ao contêiner rolável (ou mantenha um controle focável dentro dele) para as setas rolarem. Navegadores que tornam rolagens focáveis por conta própria param de fazê-lo quando o tabindex é negativo (2.1.1).",
     "scroll_region_native_focus": "{n} regiões roláveis dependem do navegador corrente para fornecer o foco: {det}. Revise se podem ser alcançadas e roladas com o teclado nos seus navegadores suportados.",

@@ -430,6 +430,7 @@
   },
   "dom": {
     "review_frame_resource": "¿Ofrecen contenido equivalente estos marcos con el mismo nombre? Si tienen propósitos distintos, da a cada uno un nombre descriptivo diferente.",
+    "review_field_helper": "Un texto corto queda justo después de un campo de formulario sin aria-describedby. Si es ayuda de ese campo, átala para que los lectores de pantalla la anuncien junto al campo (aria-describedby o una estructura que la envuelva).",
     "review_language_text": "¿Coincide el idioma declarado con el texto que se lee? Revisa citas, préstamos y fragmentos multilingües antes de cambiar lang.",
     "review_language_label": "La etiqueta referenciada declara otro idioma. ¿Se pronuncia correctamente el nombre accesible en el idioma del elemento al que da nombre?",
     "review_media_text": "¿Transmite el texto próximo el habla, los sonidos importantes y la información visual relevante? Comprueba si el reproductor se identifica claramente como alternativa al texto.",
@@ -469,6 +470,8 @@
     "focus_static_indicator_rem": "Recorre con Tab y mira si ALGO cambia visualmente en cada parada. Si nada cambia, añade un outline real en :focus (o :focus-visible) — la decoración permanente no guía a nadie por teclado.",
     "iframe_taborder_excluded": "{n} iframes sacados del orden de tabulación (tabindex negativo) cuyo documento contiene controles visibles enfocables con el teclado: {det}. Quien usa teclado nunca llega a esos controles.",
     "iframe_taborder_excluded_rem": "Quita el tabindex negativo del iframe, o oculta su contenido si no debe usarse (hidden, display:none, 1 px). Un iframe fuera del orden de tabulación corta todos los controles que lleva dentro (2.1.1).",
+    "field_taborder_excluded": "{n} campo(s) de formulario visible(s) que un paseo completo de Tab nunca alcanza: {det}. Quien usa teclado no llega a ellos con el tabulador.",
+    "field_taborder_excluded_rem": "Quita tabindex=\"-1\" de los campos que la gente debe alcanzar, o demuestra el mecanismo de teclado que mueve el foco (roving con flechas, foco programático). Las pestañas inactivas, los widgets roving, los input file y la decoración oculta al AT son patrones legítimos y no se acusan.",
     "scroll_region_unfocusable": "{n} zonas desplazables que ni reciben el foco ni contienen nada que lo reciba: {det}. Su contenido no se puede desplazar con el teclado.",
     "scroll_region_unfocusable_rem": "Dale tabindex=\"0\" al contenedor desplazable (o conserva un control enfocable dentro) para que las flechas lo desplacen. Los navegadores que hacen enfocable un contenedor desplazable dejan de hacerlo cuando el tabindex es negativo (2.1.1).",
     "scroll_region_native_focus": "{n} zonas desplazables dependen del navegador actual para recibir el foco: {det}. Revisa si se puede llegar a ellas y desplazarlas con el teclado en los navegadores compatibles.",

@@ -196,7 +196,9 @@ def main(argv):
     print('\nOptional — the agent skill (audit→fix→document→watch loop):')
     print('  git clone --depth 1 https://github.com/kinti/achander.git')
     print('  bash achander/skills/install-skill.sh')
-    return 0
+    # M-11 (auditoría 24-dic): si el gate NO se pudo instalar, el código de
+    # salida lo dice — los automatismos creían instalado lo que no estaba
+    return 1 if res.get('error') else 0
 
 
 if __name__ == '__main__':

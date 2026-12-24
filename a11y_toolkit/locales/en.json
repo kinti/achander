@@ -430,6 +430,7 @@
   },
   "dom": {
     "review_frame_resource": "Do these identically named frames provide equivalent content? If their purposes differ, give each a distinct, descriptive name.",
+    "review_field_helper": "Short text sits immediately after a form field with no aria-describedby. If it is help for that field, associate it so screen readers announce it with the field (aria-describedby or a wrapping structure).",
     "review_language_text": "Does the language declared for this passage match the words being read? Check quotations, borrowed words and multilingual passages before changing lang.",
     "review_language_label": "The referenced label declares a different language. Is the accessible name pronounced correctly in the language of the named element?",
     "review_media_text": "Does this nearby text convey the speech, meaningful sounds and relevant visuals? Check whether the player is clearly identified as an alternative to the text.",
@@ -469,6 +470,8 @@
     "focus_static_indicator_rem": "Tab through and watch whether anything visually changes at each stop. If nothing does, add a real outline on :focus (or :focus-visible) — permanent decoration guides nobody by keyboard.",
     "iframe_taborder_excluded": "{n} iframes taken out of the tab order (negative tabindex) whose document contains visible keyboard-focusable controls: {det}. Keyboard users can never reach those controls.",
     "iframe_taborder_excluded_rem": "Remove the negative tabindex from the iframe, or hide its content when it is not meant to be used (hidden, display:none, 1 px). An iframe excluded from the tab order cuts off every control inside it (2.1.1).",
+    "field_taborder_excluded": "{n} visible form field(s) a complete Tab walk never reaches: {det}. Keyboard users cannot tab to them.",
+    "field_taborder_excluded_rem": "Remove tabindex=\"-1\" from fields people must reach, or show the keyboard mechanism that moves focus (arrow-key roving, programmatic focus). Inactive tabs, roving-tabindex widgets, file inputs and AT-hidden decorations are legitimate patterns and stay unflagged.",
     "scroll_region_unfocusable": "{n} scrollable regions that neither take focus nor contain anything that does: {det}. Their content cannot be scrolled with the keyboard.",
     "scroll_region_unfocusable_rem": "Give the scroll container tabindex=\"0\" (or keep a focusable control inside it) so the arrow keys can scroll it. Browsers that make scrollers focusable on their own stop doing it when tabindex is negative (2.1.1).",
     "scroll_region_native_focus": "{n} scrollable regions rely on the current browser to provide focus: {det}. Review whether they can be reached and scrolled with the keyboard in your supported browsers.",

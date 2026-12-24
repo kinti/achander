@@ -579,8 +579,12 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     redundant_entries = [{'field': f, 'fills': sum(f in seg for seg in segments)}
                          for f in sorted({f for seg in segments for f in seg})
                          if sum(f in seg for seg in segments) >= 2]
+    from . import __version__
     data = {'mode': 'trace', 'url': url,
             'ts': datetime.now(timezone.utc).isoformat(),
+            # M-16: procedencia como en el resto de informes
+            'engine': 'achander',
+            'engine_version': __version__,
             **({'dialog_state_captured': True} if capture_dialog_state else {}),
             'steps': walk,
             **({'silent_routes': silent_routes} if silent_routes else {}),

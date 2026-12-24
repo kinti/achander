@@ -77,14 +77,19 @@ directory:
     shasum -a 256 -c <(python3 -c \\
       "import json;m=json.load(open('MANIFEST.json'));[print(v+'  '+k) for k,v in m['files'].items()]")
 
-The seal `MANIFEST.json.sha256` covers the canonical manifest without the
-seal itself — recompute and compare (see a11ycorpus.py `verify`).
+The seal is the `sha256` field inside `MANIFEST.json` itself: it covers
+the canonical manifest without the seal field — recompute and compare
+(see a11ycorpus.py `verify`).
 
 ## Baseline
 
-`results/reference.json` is this engine's own submission scored by the same
-harness (published WITH the dataset, LSVD-style). A published corpus
-version is never edited; changes ship as a new version + changelog entry.
+`results/reference.json` is this engine's own baseline EVALUATION,
+scored by the same harness and published WITH the dataset (LSVD-style).
+The reproducible submission itself ships as
+`results/reference-submission.jsonl` (one `{{case_id, criteria_found}}`
+per line): `corpus evaluate --submission` accepts it directly. A
+published corpus version is never edited; changes ship as a new
+version + changelog entry.
 """
 
 
@@ -367,11 +372,21 @@ def evaluate(submission, directory='corpus', submission_name='submission'):
     }
 
 
-def reference(directory='corpus'):
+def reference(directory='corpus', submission_path=None):
     """Baseline LSVD-style: este motor sobre el corpus congelado, puntuado
-    por el MISMO arnés que un tercero. Va publicado con el dataset."""
+    por el MISMO arnés que un tercero. Va publicado con el dataset.
+    submission_path: además ESCRIBE la submission reproducible (JSONL por
+    caso) junto al informe — el comando documentado del README la acepta
+    directamente (M-07, auditoría 24-dic: reference.json es un informe de
+    evaluación, no una submission)."""
     from . import server
     sub = engine_submission(directory)
+    if submission_path:
+        os.makedirs(os.path.dirname(submission_path), exist_ok=True)
+        with open(submission_path, 'w', encoding='utf-8') as f:
+            for entry in sub:
+                f.write(json.dumps(entry, ensure_ascii=False,
+                                   sort_keys=True) + '\n')
     res = evaluate(sub, directory, submission_name='a11y-toolkit reference')
     res['engine'] = {'name': 'a11y-toolkit', 'version': server.VERSION}
     return res
@@ -461,22 +476,34 @@ def main(argv):
         return 1 if res['incomplete'] else 0
     if a.action == 'reference':
         outp = os.path.join(a.directory, 'results', 'reference.json')
+        subp = os.path.join(a.directory, 'results', 'reference-submission.jsonl')
         manifest_path = os.path.join(a.directory, 'MANIFEST.json')
         if (os.path.exists(outp) and os.path.exists(manifest_path)
                 and not a.force):
-            # un corpus sellado es inmutable (D22): re-escribir su baseline
-            # tras un bump del motor rompería el sello y el pin del repo
-            print(json.dumps({'error': ('results/reference.json already exists '
-                                        'in a sealed corpus — rewriting it '
-                                        'breaks the manifest; use --force to '
-                                        'publish a NEW engine baseline')},
+            # un corpus sellado es inmutable (D22): la MEDIDA publicada
+            # (reference.json) no se reescribe — pero la submission
+            # reproducible SÍ se publica: es ADITIVA (el manifiesto no
+            # enumera extras, verify la tolera) y hace verdadero el
+            # comando documentado del README (M-07, auditoría 24-dic)
+            sub = engine_submission(a.directory)
+            os.makedirs(os.path.dirname(subp), exist_ok=True)
+            with open(subp, 'w', encoding='utf-8') as f:
+                for entry in sub:
+                    f.write(json.dumps(entry, ensure_ascii=False,
+                                       sort_keys=True) + '\n')
+            _ev = evaluate(sub, a.directory, submission_name='a11y-toolkit reference (additive)')
+            print(json.dumps({'reference': 'kept (sealed corpus, immutable)',
+                              'reference_submission': subp,
+                              'kill_rate': _ev['kill_rate'],
+                              'false_positives': len(_ev['false_positives'])},
                              ensure_ascii=False))
-            return 2
-        res = reference(a.directory)
+            return 0
+        res = reference(a.directory, submission_path=subp)
         os.makedirs(os.path.dirname(outp), exist_ok=True)
         with open(outp, 'w', encoding='utf-8') as f:
             json.dump(res, f, ensure_ascii=False, indent=1, sort_keys=True)
-        print(json.dumps({'reference': outp, 'kill_rate': res['kill_rate'],
+        print(json.dumps({'reference': outp, 'reference_submission': subp,
+                          'kill_rate': res['kill_rate'],
                           'false_positives': len(res['false_positives']),
                           'engine': res['engine']}, ensure_ascii=False))
         return 0

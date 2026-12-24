@@ -425,7 +425,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.3
+    rev: v5.83.0
     hooks:
       - id: achander-audit
 ```
@@ -586,6 +586,8 @@ Image contrast now supports translucent text. [Review the measurement limits and
 Run [existing-tab checks](docs/BROWSER-SMOKE.md) with `make browser-smoke` on a restricted host.
 
 Static checks now flag trailing column headers with no data cells in simple HTML tables and ARIA grids.
+
+Rendered audits flag visible form fields a complete Tab walk never reaches (`field_taborder_excluded`, medium, 2.1.1; roving widgets, file inputs and AT-hidden decorations exempt) and ask a non-scoring review question when short text sits unassociated right after a form field.
 
 **50 of 55 A/AA criteria carry at least one automated signal (91%)** in
 the supported WCAG 2.2 check modes. A signal covers a specific condition

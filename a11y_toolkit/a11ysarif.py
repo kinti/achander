@@ -56,6 +56,26 @@ def _help_uri(criterion_text):
     return _BASE + slug if slug else 'https://www.w3.org/TR/WCAG22/'
 
 
+def _artifact_uri(src):
+    """SARIF 2.1.0 exige una URI válida (RFC 3986): un espacio crudo rompe
+    el consumo en code scanning. Las rutas locales absolutas se convierten
+    con Path.as_uri() (file:// con percent-encoding), las http(s) ya vienen
+    codificadas y los nombres sintéticos ('(html)') se pasan tal cual
+    (M-14, auditoría 24-dic)."""
+    if not isinstance(src, str) or not src:
+        return '(html)'
+    if src.startswith(('http://', 'https://', 'file://')):
+        return src
+    try:
+        from pathlib import Path
+        p = Path(src)
+        if p.is_absolute():
+            return p.resolve().as_uri()
+    except (ValueError, OSError):
+        pass
+    return src.replace(' ', '%20')
+
+
 def from_report(report, driver_version=None, standard=None, target=None):
     """Informe(s) del auditor → dict SARIF 2.1.0.
 
@@ -130,7 +150,7 @@ def from_report(report, driver_version=None, standard=None, target=None):
                 'message': {'text': message},
                 'locations': [{
                     'physicalLocation': {
-                        'artifactLocation': {'uri': url},
+                        'artifactLocation': {'uri': _artifact_uri(url)},
                     },
                 }],
             })

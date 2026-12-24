@@ -67,8 +67,8 @@ ROUTES = [
           'if the text lives on a page: real-region sampling'),
          ('a11y_contrast_image', 'sobre imagen o degradado: píxeles, no suposiciones',
           'over image or gradient: pixels, not guesses'),
-         ('a11y_suggest_color', 'el color más cercano que pasa',
-          'the nearest passing color'),
+         ('a11y_suggest_color', 'un color que pasa (heurística de dos rectas)',
+          'a passing color (two-ray heuristic)'),
      ],
      'cli': 'a11ytoolkit pair "#1f2328" "#fbfaf7"',
      'prompts': ['fix-contrast']},
@@ -208,6 +208,9 @@ _NOTE = {
            'la ruta "start" es por donde empieza todo el mundo.'),
     'en': ('Deterministic goal→tools index: it does not guess. When nothing '
            'matched, the "start" route is where everyone begins.'),
+    'pt-BR': ('Índice determinístico de goals→tools: ele não adivinha. As '
+              'explicações dos passos estão em inglês (fallback declarado em '
+              '"locale"): o pacote pt-BR ainda não cobre o roteador.'),
 }
 
 # ── diagnóstico secuencial: la EVIDENCIA manda, la severidad solo desempata ──
@@ -343,19 +346,28 @@ def route(goal, lang='en', url=None, html=None):
         scored.sort(key=lambda x: -x[0])
         best = scored[0][1]
         alt = [r['id'] for _, r in scored[1:4]]
-    idx = 0 if t == 'es' else 1
+    # A-01 (auditoría 24-dic): las tuplas de route son (tool, es, en). El
+    # índice 0/1 seleccionaba el NOMBRE de la tool en es y el texto español
+    # en en. pt-BR y cualquier otro locale declaran lo que se pidió con
+    # fallback inglés explícito ('locale'), nunca un 'en' silencioso con
+    # texto español.
+    widx = 1 if t == 'es' else 2
     steps_out = []
     for i, one_step in enumerate(best['tools'], 1):
-        steps_out.append({'step': i, 'tool': one_step[0], 'why': one_step[idx]})
-    return {
-        'mode': 'route', 'goal': goal, 'lang': t,
+        steps_out.append({'step': i, 'tool': one_step[0], 'why': one_step[widx]})
+    declared = lang if (isinstance(lang, str) and lang and lang not in ('es', 'en')) else t
+    result = {
+        'mode': 'route', 'goal': goal, 'lang': declared,
         'route': best['id'],
         'alternates': alt,
         'steps': steps_out,
         'prompts': [p for p in best['prompts']],
         'cli': best.get('cli'),
-        'note': _NOTE[t],
+        'note': _NOTE.get(declared, _NOTE[t]),
     }
+    if declared != t:
+        result['locale'] = t  # idioma real de los textos (fallback inglés)
+    return result
 
 
 def main(argv):

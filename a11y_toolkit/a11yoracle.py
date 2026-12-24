@@ -260,11 +260,32 @@ def verify_record_live(record, lang='en', timeout=10):
     if not isinstance(digests, dict) or not digests:
         return base
     import urllib.request
+    # M-15 (auditoría 24-dic): el registro puede venir de una fuente que no
+    # es de confianza — allowlist http/https (file:// era un oráculo de
+    # ficheros locales: devolvía el hash real de un disco ajeno), tope de
+    # 20 MB por recurso y el interruptor de operador
+    # A11Y_FORBID_PRIVATE_ORIGIN (el flujo local documentado sigue
+    # funcionando por defecto).
+    from os import environ as _env
+    from urllib.parse import urlsplit as _urlsplit
+    from .a11yaudit import _redirect_to_private
+    _forbid = _env.get('A11Y_FORBID_PRIVATE_ORIGIN') == '1'
+    _MAX_LIVE_BYTES = 20_000_000
     drift, unreachable = [], []
     for url, sealed in sorted(digests.items()):
+        if not isinstance(url, str) or _urlsplit(url).scheme not in ('http', 'https'):
+            unreachable.append(url if isinstance(url, str) else str(url))
+            continue
+        if _forbid and _redirect_to_private(url):
+            unreachable.append(url)
+            continue
         try:
             with urllib.request.urlopen(url, timeout=timeout) as resp:
-                current = hashlib.sha256(resp.read()).hexdigest()
+                data = resp.read(_MAX_LIVE_BYTES + 1)
+            if len(data) > _MAX_LIVE_BYTES:
+                unreachable.append(url)
+                continue
+            current = hashlib.sha256(data).hexdigest()
         except Exception:  # noqa: BLE001 — red, DNS, timeout: se declara, no se adivina
             unreachable.append(url)
             continue

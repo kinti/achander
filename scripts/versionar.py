@@ -30,20 +30,24 @@ def bump_fichero(ruta, ancla, nuevo_valor, etiqueta):
 
 def rotar_pendiente(texto, nueva, hoy):
     """Cierra la sección "main — pendiente" como la versión que se publica y
-    abre una pendiente nueva VACÍA después de sus bullets (F08, revisión
-    externa 2026-12-23: el replace anterior insertaba la cabecera nueva
-    ENCIMA del marcador y los bullets quedaban dentro de la pendiente,
-    publicando una sección vacía). Devuelve el texto rotado, o None si no
-    hay marcador. Función pura: testable sin tocar el fichero real."""
+    devuelve la pendiente nueva VACÍA a la CABEZA del fichero (M-17,
+    auditoría 24-dic: antes la pendiente se quedaba donde estaba y cada
+    release se insertaba DEBAJO de la anterior — 5.82.3 quedó bajo 5.82.2).
+    Orden resultante: cabecera, pendiente, versiones descendentes.
+    Devuelve el texto rotado, o None si no hay marcador. Función pura:
+    testable sin tocar el fichero real."""
     marcador = '## main — pendiente'
     if marcador not in texto:
         return None
     texto = texto.replace(marcador, f'## {nueva} — {hoy}', 1)
     pos = texto.find(f'## {nueva} — {hoy}')
     fin = texto.find('\n## ', pos)
+    cabeza = texto[:pos].rstrip('\n')
     if fin == -1:
-        return texto.rstrip('\n') + '\n\n## main — pendiente\n'
-    return texto[:fin] + '\n## main — pendiente\n' + texto[fin:]
+        return f'{cabeza}\n\n## main — pendiente\n\n{texto[pos:].rstrip(chr(10))}\n'
+    bloque = texto[pos:fin].rstrip('\n')
+    resto = texto[fin:].lstrip('\n')
+    return f'{cabeza}\n\n## main — pendiente\n\n{bloque}\n\n{resto}'
 
 
 def main():

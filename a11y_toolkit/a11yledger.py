@@ -65,12 +65,22 @@ def _load(path='a11y-ledger.json'):
         try:
             with open(path, encoding='utf-8') as f:
                 ledger = json.load(f)
-            for e in ledger.get('entries', {}).values():
+            # A-05 (auditoría 24-dic): entries hostiles no revientan el
+            # resumen, y la migración de renames 5.11.0 va DENTRO del bucle
+            # (fuera solo migraba la última entrada; vacío daba
+            # UnboundLocalError)
+            entries = ledger.get('entries')
+            if not isinstance(entries, dict):
+                entries = {}
+                ledger['entries'] = entries
+            for e in entries.values():
+                if not isinstance(e, dict):
+                    continue
                 e['active_signals'] = sorted(normalize_signal(x) for x in e.get('active_signals', []))
                 e['resolved_signals'] = sorted(normalize_signal(x) for x in e.get('resolved_signals', []))
                 e['resolutions'] = {normalize_signal(k): v for k, v in (e.get('resolutions') or {}).items()}
-            # renames de claves 5.11.0 (por si un proceso antiguo reescribe después)
-            e['last_audit'] = e.pop('ultimo_audit') if 'ultimo_audit' in e else e.get('last_audit')
+                if 'ultimo_audit' in e:
+                    e['last_audit'] = e.pop('ultimo_audit')
             return ledger
         except json.JSONDecodeError:
             # corrupto (crash a mitad de escritura de una versión anterior):

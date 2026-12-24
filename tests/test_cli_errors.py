@@ -186,10 +186,13 @@ _ver = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_ver)
 _t = '# Changelog\n\n## main — pendiente\n\n- uno\n- dos\n\n## 9.9.9 — vieja\n\n- x\n'
 _r = _ver.rotar_pendiente(_t, '5.82.2', '2026-12-23')
-assert _r.startswith('# Changelog\n\n## 5.82.2 — 2026-12-23\n\n- uno\n- dos\n\n## main — pendiente\n\n## 9.9.9'), _r[:160]
+# M-17 (auditoría 24-dic): la pendiente nueva vuelve a la CABEZA; la versión
+# cerrada queda debajo con sus bullets (antes la pendiente se quedaba abajo
+# y cada release se insertaba bajo la anterior)
+assert _r.startswith('# Changelog\n\n## main — pendiente\n\n## 5.82.2 — 2026-12-23\n\n- uno\n- dos\n\n## 9.9.9'), _r[:160]
 _r2 = _ver.rotar_pendiente('# C\n\n## main — pendiente\n\n## 1 — x\n', '2', 'h')
-assert '## 2 — h\n\n## main — pendiente\n\n## 1 — x' in _r2
+assert _r2 == '# C\n\n## main — pendiente\n\n## 2 — h\n\n## 1 — x\n', _r2
 assert _ver.rotar_pendiente('sin marcador', '1', 'h') is None
-print('7. rotar_pendiente: bullets a la versión, pendiente nueva vacía ✓')
+print('7. rotar_pendiente: bullets a la versión, pendiente nueva en CABEZA ✓')
 
 print('CLI ERRORS OK ✓ (F04 F05 F08 F10 F11 F13 F14: sin tracebacks, contratos estables)')

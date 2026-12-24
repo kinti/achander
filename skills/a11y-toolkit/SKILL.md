@@ -1,6 +1,6 @@
 ---
 name: a11y-toolkit
-description: Use for ALL accessibility work — WCAG 2.2 audits of URLs or HTML, real rendered contrast checks (including text over images, pixel-level), color-pair contrast and nearest passing color, applicability scoping for conformance claims, pre-deploy regression detection (accessible names, tab order), aria-live announcement monitoring, keyboard/focus review. Triggers on "accessibility", "a11y", "WCAG", "contrast", "screen reader", "accesibilidad", "contraste", "auditoría", "target size", "focus order", "aria".
+description: Use for ALL accessibility work — WCAG 2.2 audits of URLs or HTML, real rendered contrast checks (including text over images, pixel-level), color-pair contrast and a passing color (two-ray heuristic), applicability scoping for conformance claims, pre-deploy regression detection (accessible names, tab order), aria-live announcement monitoring, keyboard/focus review. Triggers on "accessibility", "a11y", "WCAG", "contrast", "screen reader", "accesibilidad", "contraste", "auditoría", "target size", "focus order", "aria".
 ---
 
 # Skill: Achander — the WCAG 2.2 loop for agents
@@ -74,7 +74,7 @@ what separates a real audit from a lint run. Use the manual checklist.
 
 Colors accept `#hex`, `rgb()`, `hsl()`, CSS color names; alpha composites over
 the background. The pair tool returns per-criterion verdicts (1.4.3 AA, 1.4.6
-AAA, 1.4.11 non-text) and the nearest passing color. Apply the suggestion to the
+AAA, 1.4.11 non-text) and a passing color from the two-ray heuristic. Apply the suggestion to the
 source, then re-verify the pair. For text over an image, NEVER trust a pair
 check against a guessed color: screenshot the region and use `a11y_contrast_image`
 — if `area_passes_aa_normal_text_4_5` < 100%, you need a scrim, a crop, or to move

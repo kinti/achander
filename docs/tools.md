@@ -103,7 +103,7 @@ Find an element by its accessible name and get its deterministic route selector 
 
 #### `a11y_journey_verdict`
 
-<sub>read-only</sub>
+<sub>mutates state</sub>
 
 Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first. Returns JSON: {verdict pass|partial|fail|blocked, score 0-100, findings [{criterion, severity, signal, issue, remediation, step}], summary, rules} — writes a file only when output_path is given. Run only after a real blindfold attempt (the blindfold-task prompt): the verdict prices the walk, it does not replace it.
 
@@ -353,7 +353,7 @@ The W3C's own parser as a toolkit mode: checks a URL or raw HTML against the Nu 
 
 <sub>read-only · network</sub>
 
-Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspected cycles with Shift+Tab and Escape. Unresolved walks appear in act_skipped. Check alternate exits manually. Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover. — Scope: keyboard traps (2.1.2) + rendered bypass landing; focus visibility is part of a11y_audit_dom. Returns JSON: {tab_stops, trap_detected, escape_releases, findings}. Run on pages with modals, dialogs or embedded apps; a plain content page has nothing to trap.
+Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspected cycles with Shift+Tab and Escape. Unresolved walks appear in act_skipped. Check alternate exits manually. Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover. — Scope: keyboard traps (2.1.2) + rendered bypass landing; focus visibility is part of a11y_audit_dom. Returns JSON: {url, mode, browser, engine, engine_version, score, summary, findings, tab_stops, cycle (escape_releases lives inside it), act_targets, act_skipped, review_prompts, skip_link, steps, select_observations, limits}. A suspected trap that Escape or an alternate exit releases comes back inside cycle, and unresolved walks appear in act_skipped — review them by hand. Run on pages with modals, dialogs or embedded apps; a plain content page has nothing to trap.
 
 
 **Arguments**
@@ -410,7 +410,7 @@ Content on Hover or Focus (1.4.13): finds tooltip/overlay candidates, hovers eac
 
 <sub>read-only · network</sub>
 
-Layout perturbation probes. mode="reflow" (default): 320px reflow (1.4.10), the check axe and Lighthouse do not automate — loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. mode="text-spacing": injects the WCAG 1.4.12 overrides (line-height 1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em) into the real layout and reports only breakage that APPEARS because of them: new clipping and new text-on-text overlap; pre-existing overlap is ignored. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom. — Scope: 320px reflow only (1.4.10); for the full rendered pass use a11y_audit_dom. Returns JSON: {url, viewport, horizontal_scroll, offenders [{selector, width}]}. mode=text-spacing returns {url, mode: text-spacing, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected. Run once per template, not per page: fixed-width layouts are a property of the template. mode=text-spacing measures the page twice (with and without the WCAG overrides); only the delta is a finding.
+Layout perturbation probes. mode="reflow" (default): 320px reflow (1.4.10), the check axe and Lighthouse do not automate — loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. mode="text-spacing": injects the WCAG 1.4.12 overrides (line-height 1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em) into the real layout and reports only breakage that APPEARS because of them: new clipping and new text-on-text overlap; pre-existing overlap is ignored. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom. — Scope: 320px reflow only (1.4.10); for the full rendered pass use a11y_audit_dom. Returns JSON: {url, mode, browser, engine, engine_version, score, summary, findings, limits, measurements} — mode=reflow measures 320px in measurements.reflow_320; mode=text-spacing returns {url, mode, probe, measurements {blocks_scanned, elements_scanned, elements_total}, coverage_truncated, findings [{signal: text_spacing_clip | text_spacing_overlap, …}]} — the probe object states exactly which overrides were injected. Run once per template, not per page: fixed-width layouts are a property of the template. mode=text-spacing measures the page twice (with and without the WCAG overrides); only the delta is a finding.
 
 
 **Arguments**
@@ -547,7 +547,7 @@ Re-audits the original live page and returns its current findings, score and cov
 
 <sub>mutates state · not idempotent</sub>
 
-Coverage ledger (from Cloudflare's security-audit-skill): persistent record of what has been audited, when, and with what result. Actions: record (add audit result), gaps (what has never been checked on a URL), summary (portfolio overview). Accumulates across runs — second audits show resolved findings. record returns the stored entry; gaps returns criteria never checked; summary returns {entries, active_signals, resolved, mean_score}. record after every audit run; gaps before planning the next pass. The ledger file accumulates across runs — give each project its own ledger_path.
+Coverage ledger (from Cloudflare's security-audit-skill): persistent record of what has been audited, when, and with what result. Actions: record (add audit result), gaps (what has never been checked on a URL), summary (portfolio overview). Accumulates across runs — second audits show resolved findings. record returns the stored entry; gaps returns criteria never checked; summary returns {total_urls, mean_score, worst_score, best_score, total_resolved, recent}. record after every audit run; gaps before planning the next pass. The ledger file accumulates across runs — give each project its own ledger_path.
 
 
 **Arguments**

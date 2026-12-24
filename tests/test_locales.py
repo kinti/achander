@@ -145,3 +145,19 @@ _FRASE_EN = _re2.compile(
 _fugas = [(c, t[:60]) for c, row in _C2.items() for t in row[1]['es'] if _FRASE_EN.search(t)]
 assert not _fugas, f'frases inglesas en la rama es de _C: {_fugas[:5]}'
 print('a11ycrit _C rama es sin frases inglesas ✓')
+
+# ── M-12 (auditoría 24-dic): la plantilla es en.json VACIADA, sin deriva ─────
+# La plantilla guía a quien añade un idioma: debe llevar TODOS los
+# namespaces de en.json (ni muertos de funcionalidades retiradas, ni
+# faltantes). Regenerada desde en.json; este pin impide que vuelva a
+# quedarse atrás.
+_tm = json.load(open(os.path.join(ROOT, 'a11y_toolkit', 'locales', '_template.json'), encoding='utf-8'))
+_en = json.load(open(os.path.join(ROOT, 'a11y_toolkit', 'locales', 'en.json'), encoding='utf-8'))
+assert set(_tm) == set(_en), (
+    'plantilla desincronizada: faltan %r, sobran %r' % (
+        sorted(set(_en) - set(_tm))[:6], sorted(set(_tm) - set(_en))[:6]))
+for _ns, _v in _en.items():
+    if isinstance(_v, dict):
+        assert isinstance(_tm.get(_ns), dict), f'plantilla: {_ns} debe ser objeto'
+        assert set(_tm[_ns]) == set(_v), f'plantilla: claves de {_ns} difieren'
+print('plantilla _template.json = en.json vaciado (22 namespaces, sin deriva) ✓')

@@ -1,16 +1,19 @@
 {
  "_meta": {
-  "dir": "ltr or rtl",
-  "name": "Language name in English",
-  "native": "Native endonym",
-  "plural": "CLDR rule over n; True → 'one', False → 'other'; English/Spanish: 'n == 1'"
+  "dir": "",
+  "name": "",
+  "native": "",
+  "plural": ""
  },
  "audit": {
   "aria_owned_invalid": "",
   "aria_owned_invalid_rem": "",
   "accesskey_dup": "",
   "accesskey_dup_rem": "",
-  "aria_hidden_focusable": "",
+  "aria_hidden_focusable": {
+   "one": "",
+   "other": ""
+  },
   "aria_hidden_focusable_rem": "",
   "aria_ref_missing": "",
   "aria_ref_missing_rem": "",
@@ -18,9 +21,30 @@
   "aria_value_invalid_rem": "",
   "audio_desc_missing": "",
   "audio_desc_missing_rem": "",
-  "autocomplete": "",
+  "autocomplete": {
+   "one": "",
+   "other": ""
+  },
   "autocomplete_invalid": "",
   "autocomplete_invalid_rem": "",
+  "autocomplete_mismatch": "",
+  "autocomplete_mismatch_rem": "",
+  "heading_role_removed": "",
+  "heading_role_removed_rem": "",
+  "text_spacing_important": "",
+  "text_spacing_important_rem": "",
+  "a_no_href": "",
+  "a_no_href_rem": "",
+  "nested_main": "",
+  "nested_main_rem": "",
+  "fake_list": "",
+  "fake_list_rem": "",
+  "alert_polite": "",
+  "alert_polite_rem": "",
+  "lang_xml_mismatch": "",
+  "lang_xml_mismatch_rem": "",
+  "headers_attr_bad": "",
+  "headers_attr_bad_rem": "",
   "autocomplete_rem": "",
   "blank_no_warning": "",
   "blank_no_warning_rem": "",
@@ -28,11 +52,17 @@
   "captcha_rem": "",
   "char_shortcut": "",
   "char_shortcut_rem": "",
-  "click_nonfocusable": "",
+  "click_nonfocusable": {
+   "one": "",
+   "other": ""
+  },
   "click_nonfocusable_rem": "",
   "color_only_link": "",
   "color_only_link_rem": "",
-  "ctrl_name": "",
+  "ctrl_name": {
+   "one": "",
+   "other": ""
+  },
   "ctrl_name_rem": "",
   "dom_visual_order": "",
   "dom_visual_order_rem": "",
@@ -40,20 +70,39 @@
   "down_event_rem": "",
   "drag_no_alt": "",
   "drag_no_alt_rem": "",
-  "dup_ids": "",
+  "dup_ids": {
+   "one": "",
+   "other": ""
+  },
   "dup_ids_rem": "",
-  "dup_id_referenced": "",
+  "dup_id_referenced": {
+   "one": "",
+   "other": ""
+  },
   "dup_id_referenced_rem": "",
   "element_lang_invalid": "",
   "element_lang_invalid_rem": "",
-  "empty_heading": "",
+  "empty_heading": {
+   "one": "",
+   "other": ""
+  },
   "empty_heading_rem": "",
   "fetch_error": "",
-  "field_label": "",
+  "waf_blocked_note": "",
+  "field_label": {
+   "one": "",
+   "other": ""
+  },
   "field_label_rem": "",
-  "fieldset_missing": "",
+  "fieldset_missing": {
+   "one": "",
+   "other": ""
+  },
   "fieldset_missing_rem": "",
-  "financial_no_confirm": "",
+  "financial_no_confirm": {
+   "one": "",
+   "other": ""
+  },
   "financial_no_confirm_rem": "",
   "forced_colors_svg": "",
   "forced_colors_svg_rem": "",
@@ -64,17 +113,43 @@
   "heading_quality": "",
   "heading_quality_rem": "",
   "heading_skips": "",
+  "h1_not_first": "",
+  "h1_not_first_rem": "",
   "heading_skips_rem": "",
   "help_inconsistent": "",
   "help_inconsistent_rem": "",
+  "help_inconsistent_example_nota": "",
   "iframe_title": "",
   "iframe_title_rem": "",
-  "images_of_text": "",
+  "images_of_text": {
+   "one": "",
+   "other": ""
+  },
   "images_of_text_rem": "",
-  "img_no_alt": "",
+  "overlay_widgets_note": "",
+  "statement_note": "",
+  "img_no_alt": {
+   "one": "",
+   "other": ""
+  },
   "img_no_alt_rem": "",
-  "input_img_alt": "",
+  "canvas_no_accessible_layer": {
+   "one": "",
+   "other": ""
+  },
+  "canvas_no_accessible_layer_rem": "",
+  "chart_no_data_equivalent": "",
+  "chart_no_data_equivalent_rem": "",
+  "input_img_alt": {
+   "one": "",
+   "other": ""
+  },
   "input_img_alt_rem": "",
+  "object_no_name": {
+   "one": "",
+   "other": ""
+  },
+  "object_no_name_rem": "",
   "label_in_name": "",
   "label_in_name_rem": "",
   "label_orphan": "",
@@ -92,18 +167,29 @@
   "limits": "",
   "list_structure": "",
   "list_structure_rem": "",
+  "dl_structure": "",
+  "dl_structure_rem": "",
   "meta_refresh": "",
   "meta_refresh_rem": "",
+  "meta_refresh_long": "",
+  "meta_refresh_long_rem": "",
   "motion_actuation": "",
   "motion_actuation_rem": "",
   "motion_moving": "",
   "motion_moving_rem": "",
-  "multi_h1": "",
+  "multi_h1": {
+   "one": "",
+   "other": ""
+  },
   "multi_h1_rem": "",
-  "multi_label": "",
+  "multi_label": {
+   "one": "",
+   "other": ""
+  },
   "multi_label_rem": "",
   "nav_inconsistent": "",
   "nav_inconsistent_rem": "",
+  "nav_inconsistent_example_nota": "",
   "no_bypass": "",
   "no_bypass_rem": "",
   "no_h1": "",
@@ -112,11 +198,15 @@
   "no_headings_rem": "",
   "no_multiple_ways": "",
   "no_multiple_ways_rem": "",
+  "no_multiple_ways_partial_nota": "",
   "no_status_regions": "",
   "no_status_regions_rem": "",
   "orientation_lock": "",
   "orientation_lock_rem": "",
-  "placeholder_only": "",
+  "placeholder_only": {
+   "one": "",
+   "other": ""
+  },
   "placeholder_only_rem": "",
   "reduced_motion_ignored": "",
   "reduced_motion_ignored_rem": "",
@@ -126,6 +216,29 @@
   "role_required_attr_rem": "",
   "role_unknown": "",
   "role_unknown_rem": "",
+  "aria_attr_unknown": "",
+  "aria_attr_unknown_rem": "",
+  "aria_attr_not_permitted": "",
+  "aria_attr_not_permitted_rem": "",
+  "aria_name_prohibited": {
+   "one": "",
+   "other": ""
+  },
+  "aria_name_prohibited_rem": "",
+  "aria_name_prohibited_review": {
+   "one": "",
+   "other": ""
+  },
+  "aria_name_prohibited_review_rem": "",
+  "aria_relation_missing": {
+   "one": "",
+   "other": ""
+  },
+  "aria_relation_missing_rem": "",
+  "decorative_exposed": "",
+  "decorative_exposed_rem": "",
+  "presentational_children_focusable": "",
+  "presentational_children_focusable_rem": "",
   "same_name_links": {
    "one": "",
    "other": ""
@@ -138,7 +251,10 @@
   "tabindex_pos_rem": "",
   "table_header_unassigned": "",
   "table_header_unassigned_rem": "",
-  "table_no_th": "",
+  "table_no_th": {
+   "one": "",
+   "other": ""
+  },
   "table_no_th_rem": "",
   "text_spacing_clip": "",
   "text_spacing_clip_rem": "",
@@ -146,16 +262,107 @@
   "title_generic_rem": "",
   "title_missing": "",
   "title_missing_rem": "",
-  "svg_purpose_review": "",
-  "svg_purpose_review_rem": "",
-  "video_autoplay": "",
+  "video_autoplay": {
+   "one": "",
+   "other": ""
+  },
   "video_autoplay_rem": "",
-  "video_captions": "",
+  "video_captions": {
+   "one": "",
+   "other": ""
+  },
   "video_captions_rem": "",
   "zoom_max": "",
   "zoom_max_rem": "",
   "zoom_no": "",
-  "zoom_no_rem": ""
+  "zoom_no_rem": "",
+  "rendered_reason": "",
+  "err_unparseable": "",
+  "err_invalid_links": {
+   "one": "",
+   "other": ""
+  },
+  "err_too_big": "",
+  "err_incomplete_html": "",
+  "err_http_status": "",
+  "err_origin_blocked": "",
+  "err_tls_certificate": "",
+  "err_not_html": "",
+  "role_no_tabindex": {
+   "one": "",
+   "other": ""
+  },
+  "role_no_tabindex_rem": "",
+  "err_redirect_blocked": "",
+  "alt_quality": "",
+  "alt_quality_rem": "",
+  "onfocus_blur": "",
+  "onfocus_blur_rem": "",
+  "nested_interactive": "",
+  "nested_interactive_rem": "",
+  "invoker_command_bad": "",
+  "invoker_command_bad_rem": "",
+  "invoker_no_target_nota": "",
+  "invoker_bad_dialog_nota": "",
+  "invoker_bad_popover_nota": "",
+  "images_of_text_ej_nota": "",
+  "alt_descriptive_nota": "",
+  "heading_descriptive_nota": "",
+  "redundant_entry_nota": "",
+  "title_descriptive_nota": "",
+  "image_no_text_nota": "",
+  "nested_interactive_ej_nota": "",
+  "aria_level_gt6": "",
+  "aria_level_gt6_rem": "",
+  "role_orphan": "",
+  "role_orphan_rem": "",
+  "skip_broken": "",
+  "skip_broken_rem": "",
+  "select_auto_focus": "",
+  "select_auto_focus_rem": "",
+  "select_auto_focus_input": "",
+  "select_auto_focus_input_rem": "",
+  "icon_font_name": "",
+  "icon_font_name_rem": "",
+  "popover_target_bad": "",
+  "popover_target_bad_rem": "",
+  "popover_no_role": "",
+  "popover_no_role_rem": "",
+  "invoker_dead_submit_nota": "",
+  "aria_hidden_document": "",
+  "aria_hidden_document_rem": "",
+  "paste_block": "",
+  "paste_block_rem": "",
+  "svg_purpose_review": "",
+  "svg_purpose_review_rem": "",
+  "audio_no_transcript": "",
+  "audio_no_transcript_rem": "",
+  "live_region_hidden": "",
+  "live_region_hidden_rem": "",
+  "view_transitions_motion": "",
+  "view_transitions_motion_rem": "",
+  "caret_hidden": "",
+  "caret_hidden_rem": "",
+  "table_display_stripped": "",
+  "table_display_stripped_rem": "",
+  "base_select_unnamed": "",
+  "base_select_unnamed_rem": "",
+  "hidden_tab_stop": "",
+  "hidden_tab_stop_rem": "",
+  "dialog_unnamed": "",
+  "dialog_unnamed_rem": "",
+  "caret_contrast_fail": "",
+  "caret_contrast_fail_rem": "",
+  "css_content_no_alt": "",
+  "css_content_no_alt_rem": "",
+  "letter_split_text": "",
+  "letter_split_text_rem": "",
+  "table_complex_no_assoc": "",
+  "table_complex_no_assoc_rem": "",
+  "line_clamp_truncation": "",
+  "line_clamp_truncation_rem": "",
+  "fix_prompt": "",
+  "fix_prompt_element": ""
  },
  "badge": {
   "name": "",
@@ -163,13 +370,7 @@
   "title": ""
  },
  "contrast": {
-  "criteria": [
-   "",
-   "",
-   "",
-   "",
-   ""
-  ],
+  "criteria": "",
   "darkening": "",
   "interp": "",
   "invalid_color": "",
@@ -193,16 +394,37 @@
   "docx_no_lang_rem": "",
   "docx_table_no_header": "",
   "docx_table_no_header_rem": "",
-  "limits": ""
+  "limits": "",
+  "docx_fake_list": "",
+  "docx_fake_list_rem": "",
+  "docx_heading_skips": "",
+  "docx_heading_skips_rem": "",
+  "docx_generic_link": "",
+  "docx_generic_link_rem": ""
  },
  "dom": {
   "review_frame_resource": "",
+  "review_field_helper": "",
   "review_language_text": "",
   "review_language_label": "",
   "review_media_text": "",
   "review_media_audio": "",
   "svg_partial_scope": "",
+  "review_kbd_cycle": "",
+  "review_state_text_change": "",
+  "review_state_list_key": "",
+  "review_state_range_motion": "",
   "review_hidden_image": "",
+  "field_name_missing": "",
+  "field_name_missing_rem": "",
+  "orientation_rotation": "",
+  "orientation_rotation_rem": "",
+  "aria_owned_invalid": "",
+  "aria_owned_invalid_rem": "",
+  "aria_global_prohibited": "",
+  "aria_global_prohibited_rem": "",
+  "table_header_unassigned": "",
+  "table_header_unassigned_rem": "",
   "score_note_rendered": "",
   "contrast_fail": "",
   "contrast_fail_rem": "",
@@ -210,14 +432,58 @@
   "contrast_image_fail_rem": "",
   "contrast_review": "",
   "contrast_review_rem": "",
+  "contrast_enhanced_fail": "",
+  "contrast_enhanced_fail_rem": "",
   "focus_invisible": "",
   "focus_invisible_rem": "",
   "focus_navigates": "",
   "focus_navigates_rem": "",
   "focus_not_focusable": "",
   "focus_not_focusable_rem": "",
+  "focus_static_indicator": "",
+  "focus_static_indicator_rem": "",
+  "iframe_taborder_excluded": "",
+  "iframe_taborder_excluded_rem": "",
+  "field_taborder_excluded": "",
+  "field_taborder_excluded_rem": "",
+  "scroll_region_unfocusable": "",
+  "scroll_region_unfocusable_rem": "",
+  "scroll_region_native_focus": "",
+  "focus_masked_out": {
+   "one": "",
+   "other": ""
+  },
+  "focus_masked_out_rem": "",
+  "focus_masked_partial": {
+   "one": "",
+   "other": ""
+  },
+  "focus_masked_partial_rem": "",
+  "reading_flow_reorder": "",
+  "reading_flow_reorder_rem": "",
+  "forced_colors_focus_shadow": {
+   "one": "",
+   "other": ""
+  },
+  "forced_colors_focus_shadow_rem": "",
+  "scroll_region_native_focus_rem": "",
+  "text_clipped_zoom": "",
+  "text_clipped_zoom_rem": "",
+  "text_clipped_zoom_x_nota": "",
+  "text_clipped_zoom_y_nota": "",
   "focus_obscured": "",
   "focus_obscured_rem": "",
+  "focus_obscured_cause": "",
+  "focus_obscured_cover": "",
+  "focus_obscured_review": "",
+  "focus_obscured_review_rem": "",
+  "target_spacing_nota": "",
+  "example_an_element": "",
+  "contrast_large_nota": "",
+  "contrast_image_det_nota": "",
+  "contrast_image_ej_nota": "",
+  "forced_colors_svg_ej_nota": "",
+  "tab_stop_nota": "",
   "forced_colors_svg": "",
   "forced_colors_svg_rem": "",
   "form_error_missing": "",
@@ -226,25 +492,33 @@
   "form_error_no_suggestion_rem": "",
   "form_navigated": "",
   "form_navigated_rem": "",
+  "form_untestable": "",
+  "form_untestable_rem": "",
   "hover_not_dismissible": "",
   "hover_not_dismissible_rem": "",
   "input_navigates": "",
   "input_navigates_rem": "",
   "kbd_trap": "",
   "kbd_trap_rem": "",
+  "keyboard_limits": "",
+  "skip_target_hidden": "",
+  "skip_target_hidden_rem": "",
+  "placeholder_contrast": "",
+  "placeholder_contrast_rem": "",
+  "label_focus_note": "",
   "limits": "",
   "reduced_motion_ignored": "",
   "reduced_motion_ignored_rem": "",
   "reflow_fail": "",
   "reflow_fail_rem": "",
+  "text_spacing_overlap": "",
+  "text_spacing_overlap_rem": "",
   "state_contrast": "",
   "state_contrast_rem": "",
   "target_small": "",
   "target_small_rem": "",
-  "focus_static_indicator": "Ambiguous focus indicator on {n} controls: they carry a border/shadow that does NOT change on focus ({det}). Permanent decoration is not a demonstrated indicator.",
-  "focus_static_indicator_rem": "Tab through and watch whether anything visually changes at each stop. If nothing does, add a real outline on :focus (or :focus-visible) — permanent decoration guides nobody by keyboard.",
-  "form_untestable": "{n} form(s) with no fillable field taking invalid data (checkboxes/radios/buttons only): error identification was NOT tested on this sample.",
-  "form_untestable_rem": "Test the flow by hand: submit the form with real errors and check the error is announced in text. Required checkboxes can be invalidated too (uncheck them)."
+  "error_not_persistent": "",
+  "error_not_persistent_rem": ""
  },
  "fix": {
   "between": "",
@@ -255,105 +529,87 @@
   "short": "",
   "url": ""
  },
+ "fix_labels": {
+  "unsafe_source": "",
+  "viewport": "",
+  "autocomplete": "",
+  "lang": "",
+  "title": "",
+  "form_errors": "",
+  "page_lang_invalid": ""
+ },
  "journey": {
-  "journey_dialog_trap": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_duplicate_targets": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_dynamic_stale": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_error_silent": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_focus_lost": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_generic_link": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_heading_nav_broken": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_hidden_in_tree": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_landmark_missing": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_mode_confusion": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_no_instruction": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_reach_fail": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_status_silent": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_timeout_confusion": [
-   "",
-   "",
-   "",
-   ""
-  ],
-  "journey_unnamed_control": [
-   "",
-   "",
-   "",
-   ""
-  ]
+  "journey_dialog_trap": "",
+  "journey_drag_only": "",
+  "journey_duplicate_targets": "",
+  "journey_dynamic_stale": "",
+  "journey_error_no_suggestion": "",
+  "journey_error_silent": "",
+  "journey_focus_lost": "",
+  "journey_focus_not_visible": "",
+  "journey_generic_link": "",
+  "journey_heading_nav_broken": "",
+  "journey_hidden_in_tree": "",
+  "journey_hover_only": "",
+  "journey_landmark_missing": "",
+  "journey_mode_confusion": "",
+  "journey_no_instruction": "",
+  "journey_reach_fail": "",
+  "journey_reflow_breaks": "",
+  "journey_status_silent": "",
+  "journey_timeout_confusion": "",
+  "journey_unnamed_control": "",
+  "journey_zoom_blocked": ""
+ },
+ "journey_errors": {
+  "step_not_object": "",
+  "invalid_log": "",
+  "friction_not_object": ""
+ },
+ "patterns": {
+  "pattern_dialog_esc_no_close": "",
+  "pattern_dialog_esc_no_close_rem": "",
+  "pattern_modal_focus_escapes": "",
+  "pattern_modal_focus_escapes_rem": "",
+  "pattern_tabs_arrows_dead": "",
+  "pattern_tabs_arrows_dead_rem": "",
+  "pattern_tabs_no_activation": "",
+  "pattern_tabs_no_activation_rem": "",
+  "pattern_disclosure_state_frozen": "",
+  "pattern_disclosure_state_frozen_rem": "",
+  "pattern_disclosure_keyboard_dead": "",
+  "pattern_disclosure_keyboard_dead_rem": "",
+  "pattern_combobox_no_open": "",
+  "pattern_combobox_no_open_rem": "",
+  "pattern_combobox_esc_no_close": "",
+  "pattern_combobox_esc_no_close_rem": "",
+  "pattern_menu_no_open": "",
+  "pattern_menu_no_open_rem": "",
+  "pattern_menu_esc_no_close": "",
+  "pattern_menu_esc_no_close_rem": "",
+  "pattern_slider_arrows_dead": "",
+  "pattern_slider_arrows_dead_rem": "",
+  "pattern_slider_no_state": "",
+  "pattern_slider_no_state_rem": "",
+  "pattern_dialog_no_focus_return": "",
+  "pattern_dialog_no_focus_return_rem": "",
+  "carousel_autoplay_no_pause": "",
+  "carousel_autoplay_no_pause_rem": "",
+  "carousel_pause_ineffective": "",
+  "carousel_pause_ineffective_rem": ""
  },
  "pdf": {
   "limits": "",
+  "pdf_button_no_name": "",
+  "pdf_button_no_name_rem": "",
   "pdf_encrypted": "",
   "pdf_encrypted_rem": "",
   "pdf_fake_link": "",
   "pdf_fake_link_rem": "",
+  "pdf_form_no_label": "",
+  "pdf_form_no_label_rem": "",
   "pdf_low_contrast": "",
+  "pdf_low_contrast_ej": "",
   "pdf_low_contrast_rem": "",
   "pdf_no_alt": "",
   "pdf_no_alt_rem": "",
@@ -366,103 +622,28 @@
   "pdf_scanned": "",
   "pdf_scanned_rem": "",
   "pdf_untagged": "",
-  "pdf_untagged_rem": ""
+  "pdf_untagged_rem": "",
+  "pdf_ocr_layer_note": "",
+  "pdf_table_no_header": "",
+  "pdf_table_no_header_rem": "",
+  "pdf_no_heading_tags": "",
+  "pdf_no_heading_tags_rem": "",
+  "pdfua_contradiction": "",
+  "pdfua_contradiction_rem": ""
  },
  "scroll": {
   "limits": "",
   "scroll_focus": "",
   "scroll_focus_rem": "",
+  "scroll_focus_where_lost": "",
+  "scroll_focus_where_offscreen": "",
+  "scroll_focus_detail_was_on": "",
   "scroll_no_announce": "",
   "scroll_no_announce_rem": "",
   "scroll_no_end": "",
   "scroll_no_end_rem": "",
   "scroll_no_feed": "",
   "scroll_no_feed_rem": ""
- },
- "statement_states": {
-  "full": [
-   "",
-   ""
-  ],
-  "not_conformant": [
-   "",
-   ""
-  ],
-  "partial": [
-   "",
-   ""
-  ]
- },
- "statement_txt": {
-  "complaints": {
-   "eaa": "",
-   "rd1112": ""
-  },
-  "contact": "",
-  "error_inconsistent": "",
-  "error_status": "",
-  "feedback_default": "",
-  "h_alt_access": "",
-  "h_contact": "",
-  "h_inaccessible": "",
-  "h_preparation": "",
-  "h_status": "",
-  "inaccessible_empty": "",
-  "inaccessible_intro": "",
-  "intro": {
-   "eaa": "",
-   "rd1112": ""
-  },
-  "l_declared": "",
-  "l_evaluation": "",
-  "l_method": "",
-  "l_review": "",
-  "method_default": "",
-  "title": {
-   "eaa": "",
-   "rd1112": ""
-  }
- },
- "vpat_levels": {
-  "does_not_support": "",
-  "not_applicable": "",
-  "not_evaluated": "",
-  "partially_supports": "",
-  "supports": ""
- },
- "vpat_txt": {
-  "col_criteria": "",
-  "col_level": "",
-  "col_remarks": "",
-  "contact": "",
-  "credential": "",
-  "date": "",
-  "description": "",
-  "draft": "",
-  "error_level": "",
-  "error_no_pack": "",
-  "iti_note": "",
-  "legend": [
-   "",
-   "",
-   "",
-   "",
-   ""
-  ],
-  "legend_title": "",
-  "method_default": "",
-  "methods": "",
-  "notes": "",
-  "product": "",
-  "signature": "",
-  "signature_empty": "",
-  "signature_title": "",
-  "standard": "",
-  "standards_section": "",
-  "table_caption": "",
-  "title": "",
-  "version": "",
-  "signature_scope": "Applied applicability scope (human-confirmed exclusions): scope seal <code>{sha}</code>. The pack seal covers the reports; this one covers the exclusions that changed this matrix."
  },
  "vtt": {
   "limits": "",
@@ -478,5 +659,132 @@
   "vtt_overlap_rem": "",
   "vtt_too_fast": "",
   "vtt_too_fast_rem": ""
+ },
+ "wcag3": {
+  "disclaimer": "",
+  "mapping_note": "",
+  "model_tags": "",
+  "model_tiers": "",
+  "no_score": "",
+  "no_equivalent_note": "",
+  "source_error_note": "",
+  "source_http_error": ""
+ },
+ "scope": {
+  "notice": "",
+  "mapping_note": "",
+  "evidence_media_absent": "",
+  "evidence_media_present": "",
+  "evidence_media_embedded": "",
+  "evidence_live_human": "",
+  "evidence_forms_absent": "",
+  "evidence_sample_incomplete": "",
+  "evidence_forms_present": "",
+  "no_features_note": "",
+  "not_applicable_note": "",
+  "families": {
+   "generic": {
+    "title": "",
+    "note": ""
+   },
+   "rtt": {
+    "title": "",
+    "note": ""
+   },
+   "video_capabilities": {
+    "title": "",
+    "note": ""
+   },
+   "hardware": {
+    "title": "",
+    "note": ""
+   },
+   "products_info": {
+    "title": "",
+    "note": ""
+   },
+   "relay_emergency": {
+    "title": "",
+    "note": ""
+   }
+  }
+ },
+ "wiz": {
+  "wiz_q_target": "",
+  "wiz_q_multi": "",
+  "wiz_q_std": "",
+  "wiz_done": "",
+  "wiz_abort": "",
+  "wiz_need_url": ""
+ },
+ "locate": {
+  "loc_no_query": "",
+  "loc_no_match": "",
+  "loc_ambiguous": "",
+  "loc_multiple": "",
+  "loc_partial": "",
+  "loc_partial_ambiguous": ""
+ },
+ "patches": {
+  "pat_bad_format": "",
+  "pat_stale": "",
+  "pat_mismatch": "",
+  "pat_legacy": "",
+  "pat_reproduced": ""
+ },
+ "journeyrec": {
+  "bad_format": ""
+ },
+ "trace_cli": {
+  "invalid_steps": "",
+  "invalid_script": "",
+  "load_failed": "",
+  "dialog_not_captured": "",
+  "dialog_actions": "",
+  "dialog_no_steps": "",
+  "dialog_no_state": "",
+  "expected_trace": "",
+  "capture_failed": "",
+  "expected_steps": "",
+  "invalid_step": "",
+  "invalid_action_status": "",
+  "failed_action": "",
+  "reference_error": "",
+  "candidate_error": "",
+  "bad_script_file": "",
+  "browser_missing": "",
+  "bad_trace_file": "",
+  "invalid_action": "",
+  "different_actions": "",
+  "comparison_note": "",
+  "dialog_note": "",
+  "expect_failed": "",
+  "expect_inconclusive": "",
+  "expect_inconclusive_diff": "",
+  "expect_changed": "",
+  "expect_note": "",
+  "expect_reason_not_announced": "",
+  "expect_reason_region_missing": "",
+  "expect_reason_not_rendered": "",
+  "expect_reason_action_failed": "",
+  "expect_reason_not_announcing_node": "",
+  "expect_reason_live_off": "",
+  "expect_reason_region_hidden": "",
+  "expect_reason_busy_pending": "",
+  "expect_reason_no_data": ""
+ },
+ "oraclerec": {
+  "unmeasured_report": "",
+  "bad_format": "",
+  "no_questions": "",
+  "note": "",
+  "binding": "",
+  "binding_resources": "",
+  "drift_detected": "",
+  "bad_digest": "",
+  "bad_question_id": "",
+  "bad_source": "",
+  "verified": "",
+  "tampered": ""
  }
 }

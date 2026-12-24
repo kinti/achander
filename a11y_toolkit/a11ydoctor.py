@@ -96,13 +96,26 @@ def verdict(checks):
 
 
 def doctor_main(argv=None):
+    # M-11 (auditoría 24-dic): argparse de verdad — --help funciona, un flag
+    # desconocido da rc 2 (antes se ignoraban y corrían los checks igual)
+    import argparse
+    ap = argparse.ArgumentParser(
+        prog='achander doctor',
+        description='Environment self-check: interpreter, optional engines, locale packs.')
+    ap.add_argument('--json', action='store_true',
+                    help='machine-readable output (checks + verdict)')
+    args = ap.parse_args(argv)
     checks = run_checks()
+    code = verdict(checks)
+    if args.json:
+        import json as _json
+        print(_json.dumps({'checks': checks, 'verdict': code}, ensure_ascii=False, indent=1))
+        return code
     for c in checks:
         mark = {'ok': '+', 'optional': '~', 'missing': 'x'}[c['status']]
         print(f'[{mark}] {c["name"]}: {c["detail"]}')
         if c['remedy']:
             print(f'      remedy: {c["remedy"]}')
-    code = verdict(checks)
     print({0: 'READY', 1: 'DEGRADED (core works; optional pieces missing)',
            2: 'CRITICAL PIECES MISSING'}[code])
     return code

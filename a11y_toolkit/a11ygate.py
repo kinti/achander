@@ -35,7 +35,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .a11yaudit import audit_html, normalize_signal, incomplete_measurement
+from .a11yaudit import audit_html, normalize_signal, incomplete_measurement, compute_score
 from .a11ybudget import _instance_delta, _page_index
 
 USER_SUFFIXES = ('.html', '.htm', '.css', '.jsx', '.tsx', '.vue', '.svelte',
@@ -128,10 +128,32 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
     # it contributes NO findings. Auditing '' would report phantom findings
     # (lang_missing, title_missing, no_bypass, no_headings) and a brand-new
     # file missing only <html lang>/<title> would be allowed as "known".
+    # A-02 (auditoría 24-dic): un fragmento NO es un documento. El gate de
+    # CI (audit_changed) nunca auditó css/jsx/vue como HTML; el gate de
+    # escritura sí y bloqueaba guardar un styles.css por lang/title de
+    # página. CSS aún no tiene reglas propias: silencio honesto. Plantillas
+    # y componentes (.tsx/.jsx/.vue/.svelte/...): modo FRAGMENTO — señales
+    # de elemento sí, señales de documento (idioma, título, bypass,
+    # encabezados de página, meta refresh) fuera.
+    _lname = (path or '').lower()
+    _is_css = _lname.endswith('.css')
+    _is_doc = _lname.endswith(('.html', '.htm'))
+    _FRAG_DOC_SIGNALS = frozenset((
+        'lang_missing', 'lang_invalid', 'lang_region_invalid', 'title_missing',
+        'no_bypass', 'no_headings', 'no_h1', 'multi_h1', 'h1_not_first',
+        'meta_refresh'))
+
     def _audit_side(content, side):
         if content is None or not content.strip():
             return {'findings': []}
+        if _is_css:
+            return {'findings': []}
         report = audit_html(content, url=f'({side}) {path}', lang=lang)
+        if not _is_doc:
+            kept = [f for f in (report.get('findings') or [])
+                    if f.get('signal') not in _FRAG_DOC_SIGNALS]
+            report['findings'] = kept
+            report['score'] = compute_score(kept)
         if incomplete_measurement(report) and 'error' not in report:
             detail = report.get('omitted_candidates', {})
             reason = 'Cobertura incompleta' if lang == 'es' else 'Incomplete coverage'

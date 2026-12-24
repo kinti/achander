@@ -430,7 +430,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.82.3
+    rev: v5.83.0
     hooks:
       - id: achander-audit
 ```
@@ -576,6 +576,8 @@ El contraste sobre imágenes admite texto semitransparente. [Consulta los límit
 En entornos restringidos, `make browser-smoke` permite [probar el motor en una pestaña abierta](docs/BROWSER-SMOKE.md).
 
 El análisis estático detecta cabeceras finales de columna sin celdas de datos en tablas HTML y cuadrículas ARIA sencillas.
+
+La auditoría renderizada señala los campos de formulario visibles que un paseo completo de Tab nunca alcanza (`field_taborder_excluded`, medium, 2.1.1; exentos los widgets roving, los input file y la decoración oculta al AT) y formula una pregunta de revisión sin nota cuando un texto corto queda sin atar justo después de un campo.
 
 **50 de los 55 criterios A/AA de WCAG 2.2 cuentan con al menos una señal
 automatizada (91 %)** en los modos de comprobación disponibles. Una señal

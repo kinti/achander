@@ -22,6 +22,7 @@ import re
 import sys
 import zlib
 from . import a11yi18n
+from . import __version__
 
 T = a11yi18n.pair('pdf')  # locales/<lang>.json — community-editable
 
@@ -424,6 +425,9 @@ def pdf_screen(path_or_bytes, lang='en'):
     findings.sort(key=lambda h: order[h['severity']])
     _report = {
         'mode': 'pdf', 'file': name,
+        # M-16: procedencia como en el resto de informes
+        'engine': 'achander',
+        'engine_version': __version__,
         'pages': n_pages or None,
         'tagged': bool(tagged and marked),
         'encrypted': encrypted,

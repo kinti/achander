@@ -214,7 +214,10 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
     if not isinstance(answers, dict):
         raise ValueError('answers must be an object keyed by criterion code')
 
-    codes_aa = sorted(k for k, v in _C.items() if v[0] in ('A', 'AA'))
+    # M-13 (auditoría 24-dic): orden NUMÉRICO, no lexicográfico — 1.4.2 va
+    # antes que 1.4.10 y quien lee el alcance no reordena de cabeza
+    _numkey = lambda c: tuple(int(p) for p in c.split('.'))  # noqa: E731
+    codes_aa = sorted((k for k, v in _C.items() if v[0] in ('A', 'AA')), key=_numkey)
     criteria = []
     for code in codes_aa:
         name = (_C[code][1].get(lang) or _C[code][1]['en'])[0]
@@ -294,6 +297,25 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
 
     std508_block = None   # 508 GSA tree: moved to the private pro layer
 
+    # M-13: una respuesta que no se pudo aplicar se DECLARA, jamás se
+    # descarta en silencio — quien cree que excluyó un criterio tiene que
+    # poder ver que su exclusión no entró
+    ignored_answers = []
+    _known = set()
+    for r in criteria:
+        _code = str(r.get('criterion', '')).split(' ')[0]
+        if _code:
+            _known.add(_code)
+    for key, ans in (answers.items() if isinstance(answers, dict) else []):
+        _k = key if isinstance(key, str) else str(key)
+        _a = {'status': ans} if isinstance(ans, str) else (
+            ans if isinstance(ans, dict) else None)
+        _matched = any(_k == c or _k.startswith(c + '.') for c in _known)
+        if not _matched:
+            ignored_answers.append({'criterion': _k, 'reason': 'unknown criterion'})
+        elif not _a or _a.get('status') not in STATUS_ORDER:
+            ignored_answers.append({'criterion': _k, 'reason': 'invalid status'})
+
     counters = {
         'criteria': len(criteria),
         'in_scope': sum(1 for r in criteria if r['status'] == 'in-scope'),
@@ -325,6 +347,7 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         'criteria': criteria,
         'counters': counters,
         'notice': tx.get('notice'),
+        **({'ignored_answers': ignored_answers} if ignored_answers else {}),
     }
     if not features_seen:
         scope['limitations'] = [tx.get('no_features_note')]

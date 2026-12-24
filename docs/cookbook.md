@@ -45,13 +45,13 @@ That review led to a correction in the toolkit's text contrast check.
 ## 3. Fixing a contrast failure the honest way
 
 ```bash
-# measure the pair (verdicts per criterion + nearest passing color)
+# measure the pair (verdicts per criterion + a passing color via the two-ray heuristic)
 at pair "#767676" "#ffffff"
 # text sits on a photo/gradient? sample the REAL background pixels
 at image hero.jpg --text "#fff" --region 120,40,420,90
 ```
 
-`pair` composites alpha over the background and suggests the nearest color
+`pair` composites alpha over the background and suggests a passing color (two-ray heuristic)
 that passes; `image` measures only the background that was actually behind
 the glyphs.
 

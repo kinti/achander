@@ -1253,7 +1253,8 @@ _JS_LOOP_STATE = r'''
   };
 '''
 
-_JS = r'''(maxEj, maskNodes = []) => {
+_JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
+  fieldTabNodes = fieldTabNodes || [];
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
   const POINTER_TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, area[href], '
     + '[role~="button" i], [role~="link" i], [role~="checkbox" i], [role~="radio" i], '
@@ -2825,6 +2826,64 @@ _JS = r'''(maxEj, maskNodes = []) => {
     }
   }
 
+  // ---- campos de formulario fuera del orden de Tab (hueco del panel
+  // microsoft/a11y-llm-eval fail-not-focusable, 2.1.1). Solo el documento
+  // principal: los iframes excluidos del tab ya tienen su señal (akn7bn) y
+  // el paseo de Tab desde Python no atraviesa marcos. Excluidos a propósito:
+  // roles roving (pestañas inactivas, opciones), input file (el botón
+  // asociado lleva el foco) y lo oculto al AT (aria-hidden/inert/hidden). ----
+  {
+    out.fieldTabCandidates = [];
+    out.fieldTabTotal = 0;
+    if (window.self === window.top) {
+      const modalTab = openModal();
+      const ROVING = new Set(['tab', 'option', 'menuitem', 'menuitemradio',
+        'menuitemcheckbox', 'gridcell', 'rowheader', 'columnheader', 'treeitem', 'row']);
+      for (const el of deepQ('input,select,textarea,button')) {
+        if (explicitTabIndex(el) !== -1) continue;
+        if (el.tagName === 'INPUT' && (el.type === 'hidden' || el.type === 'file')) continue;
+        if (el.disabled || el.matches(':disabled')) continue;
+        if (ROVING.has(computedRoleOf(el))) continue;
+        if (hiddenStatic(el) || notRendered(el) || visibleBox(el) === null) continue;
+        if (modalTab && !modalTab.contains(el)) continue;
+        out.fieldTabTotal++;
+        if (out.fieldTabCandidates.length < 20) {
+          fieldTabNodes.push(el);
+          out.fieldTabCandidates.push({path: path(el), i: fieldTabNodes.length - 1});
+        }
+      }
+    }
+  }
+  // ---- texto de ayuda pegado al campo sin atar (pregunta, sin nota): un
+  // elemento de texto corto justo después de un campo sin aria-describedby.
+  // No afirma que SEA ayuda: pregunta si lo es y cómo se ha de atar.
+  // Exclusiones: la asociación puede vivir a nivel de GRUPO (un ancestro con
+  // aria-describedby cubre al campo: fieldset, radiogroup, wrappers con la
+  // ayuda atada al grupo) y el texto seguido de OTRO campo es nota entre
+  // campos (p. ej. una nota global de requeridos), no ayuda del campo. ----
+  for (const el of deepQ('input,select,textarea')) {
+    if (el.tagName === 'INPUT' && (el.type === 'hidden' || el.type === 'file')) continue;
+    if ((el.getAttribute('aria-describedby') || '').trim()) continue;
+    let groupDescribed = false;
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      if ((n.getAttribute('aria-describedby') || '').trim()) { groupDescribed = true; break; }
+    }
+    if (groupDescribed) continue;
+    if (hiddenStatic(el) || notRendered(el)) continue;
+    const sib = el.nextElementSibling;
+    if (!sib) continue;
+    // la etiqueta <label> ya ES la asociación del campo: jamás es «ayuda sin atar»
+    if (sib.tagName === 'LABEL') continue;
+    // mensajes de error y pistas ocultas hasta el fallo (display:none) no son
+    // texto de ayuda visible: medir el hermano, no solo el campo
+    if (notRendered(sib)) continue;
+    const txt = (sib.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length > 160) continue;
+    if (sib.querySelector('input,select,textarea,button,a[href],iframe,svg')) continue;
+    if (sib.nextElementSibling && sib.nextElementSibling.matches('input,select,textarea')) continue;
+    ask('field_helper', [el, sib]);
+  }
+
   // Cobertura del selector de diagnóstico `body, body *` fuera: se corta a
   // propósito en 200 nombres y no representa un hallazgo. El resto queda en el
   // informe para que un presupuesto agotado nunca sea invisible.
@@ -3216,6 +3275,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
         _add(findings, lang, 'medium', '2.4.3', 'tabindex_pos',
                 examples=data['tabindex'],
                 n=data.get('tabindexTotal') or len(data['tabindex']))
+    if data.get('fieldTabExcluded') and (data.get('fieldTabWalk') or {}).get('complete'):
+        _add(findings, lang, 'medium', '2.1.1', 'field_taborder_excluded',
+                examples=data['fieldTabExcluded'][:5],
+                n=len(data['fieldTabExcluded']),
+                det=', '.join(data['fieldTabExcluded'][:3]))
     if data.get('dlBad'):
         _add(findings, lang, 'medium', '1.3.1', 'dl_structure',
                 examples=data['dlBad'],
@@ -4610,6 +4674,65 @@ def _probe_masks(page, data, nodes):
         data['coverageTruncated'] = True
 
 
+_FTAB_BUDGET = 60
+
+
+def _probe_field_tab(page, data, nodes):
+    """2.1.1: campos visibles y habilitados con tabindex="-1" que un paseo
+    completo de Tab nunca alcanza. El paseo parte del body; el ciclo queda
+    demostrado cuando una parada repite la primera (el foco dio la vuelta).
+    Sin ciclo dentro del presupuesto no se acusa nada: cobertura truncada,
+    jamás un silencio limpio."""
+    candidates = data.get('fieldTabCandidates') or []
+    total = data.get('fieldTabTotal', 0)
+    probes = data['fieldTabProbes'] = []
+    if not candidates:
+        data['fieldTabWalk'] = {'complete': False, 'stops': 0}
+        data.setdefault('coverage', []).append({
+            'selector': 'field tab walk', 'found': total, 'examined': 0,
+            'budget': _FTAB_BUDGET, 'truncated': False, 'unavailable': 0,
+            'skipped': total, 'reason': 'no candidates'})
+        return
+    page.evaluate('(nodes) => nodes.forEach((el, i) => el.setAttribute("data-a11yftab", String(i)))', nodes)
+    complete = False
+    stops = 0
+    try:
+        page.evaluate("() => { const a = document.activeElement; "
+                      "if (a && a !== document.body && a.blur) a.blur(); }")
+        first = None
+        for _ in range(_FTAB_BUDGET):
+            page.keyboard.press('Tab')
+            info = page.evaluate('''() => {
+                const a = document.activeElement;
+                if (!a || a === document.body) return {k: 'body', m: null};
+                const m = a.getAttribute('data-a11yftab');
+                return m === null ? {k: a.tagName, m: null} : {k: 'c' + m, m: Number(m)}; }''')
+            stops += 1
+            if info.get('m') is not None:
+                probes.append(info['m'])
+            if first is None:
+                first = info.get('k')
+            elif info.get('k') == first:
+                complete = True
+                break
+    finally:
+        try:
+            page.evaluate('(nodes) => nodes.forEach(el => el.removeAttribute("data-a11yftab"))', nodes)
+        except Exception:  # noqa: BLE001 — la página pudo navegar: no resta nada
+            pass
+    data['fieldTabWalk'] = {'complete': complete, 'stops': stops}
+    seen = set(probes)
+    data['fieldTabExcluded'] = [c['path'] for c in candidates
+                                if complete and c.get('i') not in seen]
+    data.setdefault('coverage', []).append({
+        'selector': 'field tab walk', 'found': total, 'examined': len(candidates),
+        'budget': _FTAB_BUDGET, 'truncated': not complete, 'unavailable': 0,
+        'skipped': max(0, total - len(candidates)),
+        'reason': '' if complete else 'cycle'})
+    if not complete:
+        data['coverageTruncated'] = True
+
+
 # Muestras acotadas por documento. Los totales se agregan por separado.
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable', 'scrollNativeFocus',
@@ -5741,11 +5864,19 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
         if before_scan is not None:
             before_scan(page, _resp)
         mask_sources = []
+        _ftab_holder = {}
 
         def collect(frame):
             nodes = frame.evaluate_handle('() => []')
-            result = frame.evaluate('([max, nodes]) => (' + _JS + ')(max, nodes)',
-                                    [MAX_EXAMPLES, nodes])
+            # el documento principal llega como Page (collect(page)), los
+            # subframes como Frame: solo el principal lleva el handle de
+            # candidatos de campo
+            is_main = frame is page or frame is page.main_frame
+            ftnodes = frame.evaluate_handle('() => []') if is_main else None
+            result = frame.evaluate('([max, nodes, ftnodes]) => (' + _JS + ')(max, nodes, ftnodes)',
+                                    [MAX_EXAMPLES, nodes, ftnodes])
+            if is_main and ftnodes is not None:
+                _ftab_holder['main'] = ftnodes
             if result.get('maskTotal'):
                 mask_sources.append((result, nodes))
             else:
@@ -5753,6 +5884,8 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             return result
 
         data = collect(page)
+        if 'main' in _ftab_holder:
+            data['_fieldTabNodes'] = _ftab_holder.pop('main')
         # Sondas de cambio de estado (ACT propuestas): ANTES de las
         # inyecciones de estilo (spacing/contraste) para muestrear la
         # página natural. Observaciones para revisión, sin puntuación.
@@ -5820,6 +5953,20 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             pass
         for source, nodes in mask_sources:
             _probe_masks(page, source, nodes)
+        # campos fuera del orden de Tab (2.1.1): paseo completo con cierre de
+        # ciclo; sin ciclo → cobertura truncada, ninguna acusación
+        _ftab_nodes = data.pop('_fieldTabNodes', None)
+        try:
+            if _ftab_nodes is not None:
+                _probe_field_tab(page, data, _ftab_nodes)
+        except Exception:  # noqa: BLE001 — sin paseo no se acusa nada
+            pass
+        finally:
+            if _ftab_nodes is not None:
+                try:
+                    _ftab_nodes.dispose()
+                except Exception:  # noqa: BLE001
+                    pass
         page_url_final = page.url
         try:
             _probe_orientation(page, data)
