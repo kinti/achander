@@ -17,7 +17,15 @@ import statistics
 import sys
 import time
 
-from a11y_toolkit.a11yaudit import audit_html
+# Bootstrap del árbol (la casa de tests entera lo lleva): sys.path[0] es el
+# DIRECTORIO del script — sin esto, el import resuelve contra el paquete
+# INSTALADO en la máquina del autor (stale) y en CI no hay paquete: la
+# v5.89.2 reventó en TODAS las lanes por esto, no por el presupuesto.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from a11y_toolkit.a11yaudit import audit_html  # noqa: E402
 
 FIELDS = 2000
 HTML = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'

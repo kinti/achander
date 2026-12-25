@@ -134,10 +134,14 @@ main run died at the timeout. Playbook, in order:
    A red tag CI blocks every store; a cancelled main run blocks nothing.
 5. Machine-dependent budgets (wall-clock performance tests) enforce on
    the LOCAL release gate and DECLARE the skip on CI (`CI=true`): a
-   fixed wall-clock threshold is not reproducible across runners (the
-   P3 budget threw six CI lanes at once on v5.89.0/v5.89.1 while passing
-   on both authors' Macs). A declared skip carries its measurement and
-   reason — never a disguised green.
+   fixed wall-clock threshold is not reproducible across runners. A
+   declared skip carries its measurement and reason — never a disguised
+   green. And every suite file keeps the `sys.path` bootstrap to the
+   repo tree: without it the import resolves against the INSTALLED
+   package on the author's machine (stale) and crashes with
+   ModuleNotFoundError on CI, where nothing is installed (the v5.89.0
+   to v5.89.2 tags went red on exactly that — three blocked releases
+   for one missing bootstrap line).
 
 ## Comparative validation
 

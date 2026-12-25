@@ -2,7 +2,29 @@
 
 ## main — pendiente
 
-- The performance-budget test (P3) is a development-machine alarm now, not
+## 5.89.3 — 2026-12-25
+
+- The suite-import bootstrap that every other test file carries: the
+  performance-budget test (P3) imported the engine bare, so on the
+  authors' machines it resolved against the INSTALLED package (stale,
+  not the tree) and on CI — where nothing is installed — it crashed with
+  ModuleNotFoundError on all six lanes. This is what actually threw the
+  v5.89.0, v5.89.1 and v5.89.2 CI runs (three blocked releases for one
+  missing bootstrap line); the previous entry's attribution to the
+  wall-clock budget was a misdiagnosis — the budget never even ran on
+  CI. Both honest guards now stand: the test declares the skip on CI
+  with its measured median (verified against the tree with `python3 -S`,
+  no site-packages, the real runner condition), enforces the 1.5 s
+  budget locally (53-62 ms measured), and the bootstrap makes the suite
+  import the TREE on every machine. AGENTS.md's CI section records both
+  rules. What it does NOT do: it does not unblock the three red tags
+  (immutable; their GitHub releases carry notes that never published to
+  any store — the stores hold 5.88.1 until this release lands), it does
+  not add a lint rule that enforces the bootstrap (a grep check would
+  false-positive on files that import nothing from the engine), and it
+  does not change the engine — the runtime is byte-identical to 5.89.2.
+
+## 5.89.2 — 2026-12-25
   a CI assertion: the 1.5 s budget for the 2,000-field static audit threw
   EVERY lane of the v5.89.0 and v5.89.1 CI runs (both tags red, all three
   publish jobs blocked) because GitHub runners vary in speed machine to

@@ -1,7 +1,7 @@
 {
   "name": "a11y-toolkit",
   "displayName": "Achander",
-  "version": "5.89.2",
+  "version": "5.89.3",
   "description": "Achander: WCAG 2.2 accessibility audits for Claude Code: 34 MCP tools (static and rendered audits, contrast math and pixel sampling, keyboard traps, reflow, SARIF, regression budgets) plus a skill that routes the full audit-fix-watch loop.",
   "author": {
     "name": "Jesús Quintana",
