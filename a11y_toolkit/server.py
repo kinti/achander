@@ -58,6 +58,7 @@ Register in an MCP client (no clone needed):
 """
 
 import json
+import math
 import os
 import sys
 
@@ -986,14 +987,39 @@ def _validate_tool_call(name, args):
         if not isinstance(spec, dict):
             continue  # propiedad no declarada: invoke decide (aliases históricos)
         t = spec.get('type')
+        numeric = False
         if t == 'number':
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
+            numeric = True
+            # Solo los float pueden ser inf/NaN (json.loads no los produce,
+            # pero el validador es una API interna y recibe llamadas directas).
+            # isfinite sobre un int gigante lanzaría OverflowError al
+            # convertirlo a float; un int de JSON siempre es finito.
+            if (isinstance(v, bool) or not isinstance(v, (int, float))
+                    or (isinstance(v, float) and not math.isfinite(v))):
                 problems.append(f'parameter {k}: expected number')
+        elif t == 'integer':
+            numeric = True
+            # bool es subclase de int en Python, pero JSON Schema lo separa:
+            # true/false no son un entero válido (F06, auditoría 25-dic).
+            if isinstance(v, bool) or not isinstance(v, int):
+                problems.append(f'parameter {k}: expected integer')
         elif t == 'boolean':
             if not isinstance(v, bool):
                 problems.append(f'parameter {k}: expected boolean')
         elif t in js_types and not isinstance(v, js_types[t]):
             problems.append(f'parameter {k}: expected {t}')
+        # F06: integer/number respetan minimum y maximum DECLARADOS. El
+        # validador no inventa límites: si el esquema no los declara, el
+        # dominio decide después.
+        if numeric and not any(f'parameter {k}' in p for p in problems):
+            minimum = spec.get('minimum')
+            maximum = spec.get('maximum')
+            if (isinstance(minimum, (int, float)) and not isinstance(minimum, bool)
+                    and v < minimum):
+                problems.append(f'parameter {k}: minimum is {minimum}')
+            if (isinstance(maximum, (int, float)) and not isinstance(maximum, bool)
+                    and v > maximum):
+                problems.append(f'parameter {k}: maximum is {maximum}')
         if isinstance(spec.get('enum'), list) and v not in spec['enum']:
             problems.append(f'parameter {k}: value not in enum')
     return problems

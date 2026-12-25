@@ -43,8 +43,12 @@ jobs:
           for attempt in {1..100}; do
             ready=true
             for workflow in ci.yml precision.yml; do
-              result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$sha&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "pending"')
-              echo "$workflow $sha $result"
+              # F07 (auditoría 25-dic): branch=$TAG identifica la ejecución
+              # EXACTA que disparó la etiqueta. Un push a main y un push a
+              # la etiqueta pueden compartir SHA; sin este filtro el orden
+              # devuelto por la API decidía cuál se inspeccionaba.
+              result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$sha&event=push&branch=$TAG&per_page=1" --jq 'if (.workflow_runs | length) == 0 then "missing" else (.workflow_runs[0].conclusion // "pending") end')
+              echo "$workflow $sha $TAG $result"
               case "$result" in
                 success) ;;
                 pending) ready=false ;;

@@ -1151,6 +1151,14 @@ def _no_host_attr(tag, attrs):
     return False
 
 
+def _href_present(attrs):
+    """¿El atributo href EXISTE? HTML distingue ausente de vacío: un
+    <a href=""> es un hipervínculo a la URL del documento; un <a> sin
+    atributo es un ancla pura. Las reglas que miran la semántica de enlace
+    deben usar esta función, nunca la verdad booleana del valor."""
+    return attrs.get('href') is not None
+
+
 # Roles cuyos hijos se presentan como decorativos: WAI-ARIA 1.2 «Children
 # Presentational: True», la misma lista del fondo de la regla ACT 307n5z.
 _PRESENTATIONAL_CHILDREN = frozenset('''button checkbox img menuitemcheckbox menuitemradio meter
@@ -1270,7 +1278,7 @@ def _name_prohibited(tag, attrs, stack):
             if _first in (None, 'none', 'presentation'):
                 continue
             return _first not in _PRESENTATIONAL_CHILDREN
-        if _atag in ('button', 'summary') or (_atag == 'a' and _a.get('href')) \
+        if _atag in ('button', 'summary') or (_atag == 'a' and _href_present(_a)) \
                 or (_atag == 'input' and (_a.get('type') or '').strip().lower() in (
                     'button', 'submit', 'reset', 'image')):
             return False
@@ -1305,7 +1313,7 @@ def _attr_not_permitted(tag, attrs):
     elif tag == 'img' and 'alt' in attrs and not (attrs.get('alt') or '').strip():
         return None        # decorativo: fuera del árbol de accesibilidad
     elif tag in ('a', 'area'):
-        role = 'link' if (attrs.get('href') or '').strip() else None
+        role = 'link' if _href_present(attrs) else None
     elif tag in _IMPLICIT_ROLE_FIXED:
         role = _IMPLICIT_ROLE_FIXED[tag]
     elif tag in _HTML_NO_ROLE:
@@ -1350,7 +1358,7 @@ def _is_native_focusable(tag, attrs):
     """Control nativo que recibe foco (no deshabilitado, sin type=hidden)."""
     kind = (attrs.get('type') or 'text').lower()
     return (tag in ('button', 'select', 'textarea', 'summary', 'iframe')
-            or (tag in ('a', 'area') and bool((attrs.get('href') or '').strip()))
+            or (tag in ('a', 'area') and _href_present(attrs))
             or (tag == 'input' and kind != 'hidden')
             or (tag in ('video', 'audio') and 'controls' in attrs))
 
@@ -2485,6 +2493,15 @@ class _Auditor(HTMLParser):
         self._hidden_stack = [(False, False)]   # (hidden_cualquiera, hidden_aria)
         self._css_hidden_stack = [False]        # hidden por hidden/display:none/visibility:hidden
         self._visual_hidden_stack = [False]     # oculto SOLO a la vista por estilo en línea (clip, 1px, opacity 0)
+        # Estados HTML cuyo contenido está inicialmente no renderizado (F04/F05,
+        # auditoría 25-dic). Las pilas guardan el contexto PARA LOS HIJOS:
+        # <dialog> cerrado oculta todo su subárbol; <details> cerrado oculta
+        # todo salvo el subárbol del <summary>; [popover] sin defaultopen está
+        # cerrado; <noscript> no renderiza con JS habilitado.
+        self._closed_dialog_stack = [False]
+        self._closed_details_stack = [False]
+        self._closed_popover_stack = [False]
+        self._noscript_depth = 0
         self._ah_true_stack = []    # un bool por elemento abierto: ¿él mismo aria-hidden=true?
         self._ah_true_depth = 0     # ancestros abiertos con aria-hidden=true (6cfa84)
         self._inert_depth = 0       # elementos abiertos con [inert]: nada dentro es enfocable
@@ -3120,9 +3137,24 @@ class _Auditor(HTMLParser):
         _inh, _inh_aria = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
         _hidden_aria = _inh_aria or _ah_val == 'true'
+        # F04/F05 (auditoría 25-dic): el ESTADO INICIAL de ciertos contenedores
+        # HTML también oculta su contenido. <dialog> cerrado es display:none;
+        # <details> cerrado oculta todo salvo su <summary> directo; [popover]
+        # sin defaultopen está cerrado; <noscript> no renderiza con JS.
+        # El elemento contenedor en sí se juzga con su contexto heredado; el
+        # estado que oculta HIJOS se empuja abajo.
+        _parent_tag = self._el_stack[-1][0] if self._el_stack else None
+        _in_closed_dialog = self._closed_dialog_stack[-1]
+        _in_closed_details = self._closed_details_stack[-1]
+        _in_closed_popover = self._closed_popover_stack[-1]
+        _details_summary_exempt = (tag == 'summary' and _parent_tag == 'details'
+                                   and _in_closed_details)
+        _in_closed_details = _in_closed_details and not _details_summary_exempt
+        _display_hidden = (_in_closed_dialog or _in_closed_details
+                           or _in_closed_popover or self._noscript_depth > 0)
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
-        _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a
+        _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a or _display_hidden
         # <template> es contenido INERTE (spec HTML): no renderiza, no recibe
         # foco, sus ids no existen — se audita como oculto y los colectores
         # que no consultan _hidden llevan guardia explícita
@@ -3162,14 +3194,31 @@ class _Auditor(HTMLParser):
                 for owned_id in (a.get('aria-owns') or '').split():
                     if owned_id != context.element_id:
                         self._owned_by.setdefault(owned_id, context)
+        # Estados que ocultan a los HIJOS de este elemento en su estado
+        # inicial. open/defaultopen anulan el cierre declarativo.
+        _dialog_hides_children = tag == 'dialog' and 'open' not in a
+        _details_hides_children = tag == 'details' and 'open' not in a
+        _popover_hides_children = ('popover' in a and 'defaultopen' not in a
+                                   and 'open' not in a)
         if tag not in _VOID:
             self._depth += 1
             self._hidden_stack.append((_hidden, _hidden_aria))
-            self._css_hidden_stack.append(_own_hidden
-                                          or self._css_hidden_stack[-1])
+            self._css_hidden_stack.append(
+                self._css_hidden_stack[-1] or _own_hidden or _display_hidden)
             self._visual_hidden_stack.append(
-                self._visual_hidden_stack[-1]
-                or _own_hidden or bool(self._RE_VISUAL_ONLY.search(a.get('style') or '')))
+                self._visual_hidden_stack[-1] or _own_hidden
+                or bool(self._RE_VISUAL_ONLY.search(a.get('style') or ''))
+                or _display_hidden)
+            # Pilas de los estados iniciales PARA LOS HIJOS (el elemento
+            # actual ya se juzgó con el contexto heredado).
+            self._closed_dialog_stack.append(
+                _in_closed_dialog or _dialog_hides_children)
+            self._closed_details_stack.append(
+                _in_closed_details or _details_hides_children)
+            self._closed_popover_stack.append(
+                _in_closed_popover or _popover_hides_children)
+            if tag == 'noscript':
+                self._noscript_depth += 1
             self._ah_true_stack.append(_ah_val == 'true')
             if _ah_val == 'true':
                 self._ah_true_depth += 1
@@ -3347,14 +3396,20 @@ class _Auditor(HTMLParser):
         elif tag in _CONTROLS:
             if tag == 'button' and self._label_depth and self._label_button is None:
                 self._label_button = a
-            # Enlace no interactivo (ancla pura sin href): no se audita.
-            if tag == 'a' and not (a.get('href') or '').strip():
-                if (a.get('role') or '').strip().lower() == 'menuitem':
-                    # …salvo que declare role=menuitem: es un control por rol y
-                    # exige nombre accesible (ACT m6b1q3), como cualquier elemento
+            # Enlace no interactivo (ancla pura sin href): no se audita…
+            # …salvo que declare un rol que exige nombre accesible: button,
+            # link, menuitem, tab, progressbar… Entonces ES un control por rol
+            # y sigue las mismas reglas que un div/span con ese rol (F03,
+            # auditoría 25-dic): <a role="button" tabindex="0"></a> debe
+            # producir ctrl_name como <button></button>.
+            if tag == 'a' and not _href_present(a):
+                _anchor_role = _explicit or ''
+                if _anchor_role == 'menuitem' or _anchor_role in ('button', 'link') \
+                        or _anchor_role in _NAME_REQUIRED_CONTROLS:
                     self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                        'inner_img': False, 'img_attrs': [], 'hidden': _hidden,
-                                       'depth': self._depth, 'kind': 'role:menuitem'})
+                                       'depth': self._depth, 'kind': 'role:' + _anchor_role,
+                                       'author_only': _anchor_role in _AUTHOR_ONLY_NAME})
             else:
                 self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                    'inner_img': False,
@@ -3938,7 +3993,7 @@ class _Auditor(HTMLParser):
         _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
         _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')
-                   or (tag in ('a', 'area') and (a.get('href') or '').strip())
+                   or (tag in ('a', 'area') and _href_present(a))
                    or (tag == 'input' and (a.get('type') or 'text').lower() != 'hidden')
                    or (tag in ('video', 'audio') and 'controls' in a))
         _enfocable = ((_native and 'disabled' not in a)
@@ -3979,7 +4034,7 @@ class _Auditor(HTMLParser):
                 _explicit in _PRESENTATIONAL_CHILDREN or (tag == 'button' and not _explicit)):
             self._pc_open.append(
                 (self._depth, f'{tag}[role={_explicit}]' if _explicit else tag, a))
-        if tag == 'area' and (a.get('href') or '').strip():
+        if tag == 'area' and _href_present(a):
             # <area> es void: sin pila de control — se registra directo (el
             # nombre le llega del alt)
             self.controls_raw.append(('area', a, '', [], _hidden))
@@ -4079,7 +4134,7 @@ class _Auditor(HTMLParser):
                     continue        # el propio elemento ya viaja en la pila
                 _anc_inter = _anc_tag in _INTER_HOST
                 if _anc_tag == 'a':
-                    if not (_anc_a.get('href') or '').strip():
+                    if not _href_present(_anc_a):
                         _anc_inter = False        # ancla sin href: no interactiva
                     elif tag == 'a' and not (_anc_a.get('role') or a.get('role')):
                         _anc_inter = False        # a>a puro: reparado a hermanos
@@ -4109,7 +4164,7 @@ class _Auditor(HTMLParser):
             # anuncia como tal aunque sea enfocable y le echen un click.
             # Exento: tabindex=-1 (ancla objetivo legítima) y <a> puro con id
             # (ancla con nombre de toda la vida).
-            if tag == 'a' and not (a.get('href') or '').strip():
+            if tag == 'a' and not _href_present(a):
                 _anchor_role = (a.get('role') or '').strip().lower()
                 _anchor_tabbable = _ti_num is not None and _ti_num >= 0
                 _viva = ((a.get('onclick') or '')
@@ -4219,6 +4274,14 @@ class _Auditor(HTMLParser):
                     self._hidden_stack.pop()
                     self._css_hidden_stack.pop()
                     self._visual_hidden_stack.pop()
+                    if self._closed_dialog_stack:
+                        self._closed_dialog_stack.pop()
+                    if self._closed_details_stack:
+                        self._closed_details_stack.pop()
+                    if self._closed_popover_stack:
+                        self._closed_popover_stack.pop()
+                if _etag == 'noscript':
+                    self._noscript_depth = max(0, self._noscript_depth - 1)
                 if self._ah_true_stack and self._ah_true_stack.pop():
                     self._ah_true_depth = max(0, self._ah_true_depth - 1)
                 if 'inert' in _eattrs:

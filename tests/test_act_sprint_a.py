@@ -23,7 +23,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 from a11y_toolkit.a11yaudit import T, audit_html  # noqa: E402
-from a11y_toolkit.a11yact import ACT_MAP, act_ids, act_rules_for  # noqa: E402
+from a11y_toolkit.a11yact import act_ids, act_rules_for  # noqa: E402
 from a11y_toolkit.a11ycrit import _SIGNAL_CRIT  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
@@ -141,11 +141,14 @@ assert finding(page('<details><summary>Opening times</summary><summary></summary
 # …y el primero vacío se acusa una sola vez aunque el segundo traiga texto
 assert total(page('<details><summary></summary><summary>Opening times</summary><p>x</p></details>'),
              'ctrl_name') == 1
-# …cada details tiene SU summary: dos details vacíos son dos instancias (también anidados)
+# …cada details tiene SU summary: dos details vacíos y hermanos son dos
+# instancias. Anidado, el details interior está dentro del contenido oculto
+# del exterior: su summary no está expuesto en el estado inicial (F05,
+# auditoría 25-dic) y solo cuenta el summary exterior.
 assert total(page('<details><summary></summary><p>a</p></details><details><summary></summary><p>b</p></details>'),
              'ctrl_name') == 2
 assert total(page('<details><summary></summary><details><summary></summary><p>b</p></details></details>'),
-             'ctrl_name') == 2
+             'ctrl_name') == 1
 # no aplicable: fuera de un details, o sin ser hijo directo
 assert finding(page('<div><summary></summary><p>We are open on weekdays.</p></div>'), 'ctrl_name') is None
 assert finding(page('<details><div><summary></summary></div><p>We are open.</p></details>'),
