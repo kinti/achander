@@ -132,6 +132,12 @@ main run died at the timeout. Playbook, in order:
    gate queries CI with `branch=$TAG`, so it polls the tag's own run
    exactly and never confuses it with a main push sharing the same SHA.
    A red tag CI blocks every store; a cancelled main run blocks nothing.
+5. Machine-dependent budgets (wall-clock performance tests) enforce on
+   the LOCAL release gate and DECLARE the skip on CI (`CI=true`): a
+   fixed wall-clock threshold is not reproducible across runners (the
+   P3 budget threw six CI lanes at once on v5.89.0/v5.89.1 while passing
+   on both authors' Macs). A declared skip carries its measurement and
+   reason — never a disguised green.
 
 ## Comparative validation
 

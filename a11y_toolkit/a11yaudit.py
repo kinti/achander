@@ -1156,7 +1156,9 @@ def _href_present(attrs):
     <a href=""> es un hipervínculo a la URL del documento; un <a> sin
     atributo es un ancla pura. Las reglas que miran la semántica de enlace
     deben usar esta función, nunca la verdad booleana del valor."""
-    return attrs.get('href') is not None
+    # Un atributo booleano escrito sin valor llega como {'href': None};
+    # 'in' es la ÚNICA prueba fiel de presencia (F01/F02, 2ª auditoría).
+    return 'href' in attrs
 
 
 # Roles cuyos hijos se presentan como decorativos: WAI-ARIA 1.2 «Children
@@ -1270,7 +1272,7 @@ def _name_prohibited(tag, attrs, stack):
         return explicit in _NAME_PROHIBITED_ROLES
     if tag not in _NAME_PROHIBITED_TAGS or '-' in tag:
         return False
-    if tag in ('a', 'area') and attrs.get('href') is not None:
+    if tag in ('a', 'area') and _href_present(attrs):
         return False
     for _atag, _a, _, _ in reversed(stack):
         if (_a.get('role') or '').strip():
@@ -2192,20 +2194,28 @@ def _css_declarations(style, pattern=_CSS_DECL_RX):
     return out
 
 
-def _inline_hidden(attrs):
-    """Resolve repeated inline declarations before testing visibility."""
+def _inline_css_visibility(attrs):
+    """(display, visibility) resueltos del estilo EN LÍNEA, con comentarios,
+    strings y repeticiones saneados. display:none no es restaurable por un
+    descendiente; visibility:hidden/collapse SÍ (F03, 2ª auditoría)."""
     if not attrs.get('style'):
-        return False
+        return '', ''
+    style = attrs['style']
     # Anchor names at declaration boundaries. Retrying an unanchored
     # property match at every byte of a long invalid token is quadratic.
-    style = attrs['style']
     if '/*' in style:
         style = _CSS_COMMENT_RX.sub(' ', style)
     if '"' in style or "'" in style:
         style = _CSS_STRING_RX.sub('""', style)
     declarations = _css_declarations(style, _CSS_VISIBILITY_RX)
-    return (declarations.get('display', ('',))[0].lower() == 'none'
-            or declarations.get('visibility', ('',))[0].lower() in ('hidden', 'collapse'))
+    return (declarations.get('display', ('',))[0].strip().lower(),
+            declarations.get('visibility', ('',))[0].strip().lower())
+
+
+def _inline_hidden(attrs):
+    """Resolve repeated inline declarations before testing visibility."""
+    display, visibility = _inline_css_visibility(attrs)
+    return display == 'none' or visibility in ('hidden', 'collapse')
 
 
 def _inline_display_visible(attrs):
@@ -2215,15 +2225,7 @@ def _inline_display_visible(attrs):
     por la hoja del agente, pero el estilo de autor (origen author) vence a
     la hoja UA: display:block/flex/contents los muestra en el estado inicial.
     display:revert devuelve el valor del agente, así que NO reabre."""
-    if not attrs.get('style'):
-        return False
-    style = attrs['style']
-    if '/*' in style:
-        style = _CSS_COMMENT_RX.sub(' ', style)
-    if '"' in style or "'" in style:
-        style = _CSS_STRING_RX.sub('""', style)
-    declarations = _css_declarations(style, _CSS_VISIBILITY_RX)
-    value = declarations.get('display', ('',))[0].strip().lower()
+    value = _inline_css_visibility(attrs)[0]
     return (bool(value) and value != 'none'
             and not value.startswith(('revert', 'var(', 'env(')))
 
@@ -2511,7 +2513,8 @@ class _Auditor(HTMLParser):
         # referenciados pueden declararse DESPUÉS del elemento, así que la
         # decisión de nombre se toma post-parse, no en streaming
         self._hidden_stack = [(False, False)]   # (hidden_cualquiera, hidden_aria)
-        self._regular_css_hidden_stack = [False]  # hidden por autor (hidden/style), SIN el estado inicial HTML
+        self._regular_css_hidden_stack = [False]  # display:none/[hidden] por autor, SIN el estado inicial HTML
+        self._visibility_hidden_stack = [False]  # visibility:hidden heredable y REVERSIBLE por un descendiente
         self._css_hidden_stack = [False]        # hidden por hidden/display:none/visibility:hidden
         self._visual_hidden_stack = [False]     # oculto SOLO a la vista por estilo en línea (clip, 1px, opacity 0)
         # Estados HTML cuyo contenido está inicialmente no renderizado (F04/F05,
@@ -2559,6 +2562,7 @@ class _Auditor(HTMLParser):
         self._responsive_images = {}
         self.oracle_images = []  # oráculo: (tag, attrs, hidden, rendered, ancestro con nombre)
         self._details_with_summary = {}  # id(attrs del details) → attrs: ya tiene SU summary (ACT 2t702h)
+        self._summary_control = {}      # id(attrs summary) → ¿es el botón efectivo o control por rol?
         self.headings_raw = []   # (nivel, attrs, texto, hidden)
         self.fields_raw = []     # (tag, kind, attrs, dentro_de_label, hidden)
         self._heading_attrs = {}
@@ -2747,7 +2751,9 @@ class _Auditor(HTMLParser):
         if parent is not None and parent[0] == 'details':
             first = id(parent[1]) not in self._details_with_summary
             self._details_with_summary.setdefault(id(parent[1]), parent[1])
-        return first if role in ('', 'none', 'presentation') else True
+        result = first if role in ('', 'none', 'presentation') else True
+        self._summary_control[id(a)] = result
+        return result
 
     def _close_control(self, tag):
         if not self._ctrl:
@@ -3163,7 +3169,16 @@ class _Auditor(HTMLParser):
         if self.root_tag is None:
             self.root_tag = tag
         # aria-hidden=false cannot expose descendants of a hidden ancestor.
-        _own_hidden = 'hidden' in a or _inline_hidden(a)
+        # display:none/[hidden] tampoco; visibility:hidden SÍ se reabre desde
+        # un descendiente con visibility:visible (F03, 2ª auditoría).
+        _inline_display, _inline_visibility = _inline_css_visibility(a)
+        _own_hidden = ('hidden' in a or _inline_display == 'none'
+                       or _inline_visibility in ('hidden', 'collapse'))
+        _visibility_hidden = self._visibility_hidden_stack[-1]
+        if _inline_visibility in ('hidden', 'collapse'):
+            _visibility_hidden = True
+        elif _inline_visibility == 'visible':
+            _visibility_hidden = False
         _inh, _inh_aria = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
         _hidden_aria = _inh_aria or _ah_val == 'true'
@@ -3177,20 +3192,25 @@ class _Auditor(HTMLParser):
         _in_closed_dialog = self._closed_dialog_stack[-1]
         _in_closed_details = self._closed_details_stack[-1]
         _in_closed_popover = self._closed_popover_stack[-1]
+        # Un details cerrado mantiene visibles TODOS sus summary directos
+        # (la hoja UA usa `details:not([open]) > summary`); solo el PRIMERO
+        # es el botón del desplegable. El matiz F04 no es de visibilidad,
+        # sino de INTERACTIVIDAD: el resto no son hosts interactivos.
         _details_summary_exempt = (tag == 'summary' and _parent_tag == 'details'
                                    and _in_closed_details)
         _in_closed_details = _in_closed_details and not _details_summary_exempt
         _display_hidden = (_in_closed_dialog or _in_closed_details
                            or _in_closed_popover or self._noscript_depth > 0)
         _regular_css_hidden = (self._regular_css_hidden_stack[-1]
-                               or _own_hidden)
+                               or 'hidden' in a or _inline_display == 'none')
         _initial_state = ('closed_dialog' if _in_closed_dialog else
                           'closed_details' if _in_closed_details else
                           'closed_popover' if _in_closed_popover else
                           'noscript' if self._noscript_depth > 0 else '')
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
-        _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a or _display_hidden
+        _hidden = (_inh or _regular_css_hidden or _visibility_hidden
+                   or _hidden_aria or 'inert' in a or _display_hidden)
         # <template> es contenido INERTE (spec HTML): no renderiza, no recibe
         # foco, sus ids no existen — se audita como oculto y los colectores
         # que no consultan _hidden llevan guardia explícita
@@ -3242,10 +3262,12 @@ class _Auditor(HTMLParser):
             self._depth += 1
             self._hidden_stack.append((_hidden, _hidden_aria))
             self._regular_css_hidden_stack.append(_regular_css_hidden)
+            self._visibility_hidden_stack.append(_visibility_hidden)
             self._css_hidden_stack.append(
-                _regular_css_hidden or _display_hidden)
+                _regular_css_hidden or _visibility_hidden or _display_hidden)
             self._visual_hidden_stack.append(
-                self._visual_hidden_stack[-1] or _own_hidden
+                self._visual_hidden_stack[-1]
+                or _regular_css_hidden or _visibility_hidden
                 or bool(self._RE_VISUAL_ONLY.search(a.get('style') or ''))
                 or _display_hidden)
             # Pilas de los estados iniciales PARA LOS HIJOS (el elemento
@@ -4178,14 +4200,22 @@ class _Auditor(HTMLParser):
         # Ancestros por el ÁRBOL REAL (_el_stack), no por _ctrl (malformados).
         # Exento a>a puro: todos los navegadores lo reparan a hermanos.
         _INTER_HOST = ('a', 'button', 'summary', 'select', 'textarea')
-        if tag in _INTER_HOST or (tag == 'input' and (a.get('type') or 'text')
-                                  not in ('hidden', 'submit', 'button', 'reset', 'image')) \
-                or (a.get('role') or '').strip().lower() in ('button', 'link'):
+        if not _hidden and not self._in_template and (
+                tag in _INTER_HOST
+                or (tag == 'input' and (a.get('type') or 'text')
+                    not in ('hidden', 'submit', 'button', 'reset', 'image'))
+                or (a.get('role') or '').strip().lower() in ('button', 'link')):
             for _anc_tag, _anc_a, _, _ in reversed(self._el_stack):
                 if _anc_a is a:
                     continue        # el propio elemento ya viaja en la pila
                 _anc_inter = _anc_tag in _INTER_HOST
-                if _anc_tag == 'a':
+                if _anc_tag == 'summary':
+                    # F04 (2ª auditoría): un summary NO efectivo (segundo
+                    # summary de un details, o un summary huérfano) no es un
+                    # host interactivo. El botón interno sigue visible y se
+                    # audita; la pareja anidada no existe.
+                    _anc_inter = self._summary_control.get(id(_anc_a), False)
+                elif _anc_tag == 'a':
                     if not _href_present(_anc_a):
                         _anc_inter = False        # ancla sin href: no interactiva
                     elif tag == 'a' and not (_anc_a.get('role') or a.get('role')):
@@ -4326,6 +4356,8 @@ class _Auditor(HTMLParser):
                     self._hidden_stack.pop()
                     if self._regular_css_hidden_stack:
                         self._regular_css_hidden_stack.pop()
+                    if self._visibility_hidden_stack:
+                        self._visibility_hidden_stack.pop()
                     self._css_hidden_stack.pop()
                     self._visual_hidden_stack.pop()
                     if self._closed_dialog_stack:

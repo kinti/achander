@@ -8,13 +8,13 @@
     "url": "https://github.com/kinti/achander",
     "source": "github"
   },
-  "version": "5.89.1",
+  "version": "5.89.2",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "a11y-toolkit",
-      "version": "5.89.1",
+      "version": "5.89.2",
       "transport": {
         "type": "stdio"
       },
@@ -39,7 +39,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@kinti/a11y-toolkit",
-      "version": "5.89.1",
+      "version": "5.89.2",
       "transport": {
         "type": "stdio"
       },

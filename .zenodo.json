@@ -1,0 +1,21 @@
+{
+  "title": "Achander — WCAG 2.2 accessibility engine (MCP server + CLI)",
+  "description": "Zero-dependency (stdlib-only) WCAG 2.2 audit engine: static and rendered audits over 90+ signals mapped to WCAG 2.2 criteria, served as an MCP server, a CLI and a Python package. Sealed evidence, honest coverage declarations and a scored audit whose arithmetic is documented.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Jesús Quintana Fernández"
+    }
+  ],
+  "keywords": [
+    "accessibility",
+    "WCAG 2.2",
+    "a11y",
+    "static analysis",
+    "MCP",
+    "Model Context Protocol",
+    "CLI"
+  ]
+}

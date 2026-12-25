@@ -2,6 +2,61 @@
 
 ## main — pendiente
 
+- The performance-budget test (P3) is a development-machine alarm now, not
+  a CI assertion: the 1.5 s budget for the 2,000-field static audit threw
+  EVERY lane of the v5.89.0 and v5.89.1 CI runs (both tags red, all three
+  publish jobs blocked) because GitHub runners vary in speed machine to
+  machine and a fixed wall-clock threshold is not a reproducible measure
+  there — it passed on both authors' Macs and failed on six CI lanes at
+  once. On CI the test now DECLARES the skip with its measured median and
+  the reason (no disguised green), and it stays enforced on the release
+  gates, which run locally where the budget means what it says. The rule
+  is documented in AGENTS.md's CI section: machine-dependent budgets
+  enforce locally and declare on CI. What it does NOT do: it does not
+  weaken the budget locally (62 ms measured against 1.5 s), it does not
+  fix the two red tags retroactively (tags are immutable; their publish
+  jobs stay failed and the stores hold 5.88.1 until this release lands),
+  and it does not turn the perf budget into a CI-relative baseline.
+
+## 5.89.2 — 2026-12-25
+
+- Second precision audit: HTML attribute PRESENCE is now tested with `in`,
+  not with `is not None`. A bare boolean attribute arrives as `{'href': None}`
+  and is present HTML syntax, so `<a href></a>` now receives `ctrl_name` like
+  `<a href=""></a>`, `<a href tabindex="0">Home</a>` no longer receives
+  `a_no_href`, and `<a href role="button"></a>` receives only the justified
+  `ctrl_name` (F01/F02). CSS hiding is split into non-restorable
+  (`display:none`, `[hidden]`) and restorable (`visibility:hidden/collapse`):
+  a descendant with `visibility:visible` contributes to the accessible name
+  again (F03). The multiple-summary case was confirmed in Chromium: every
+  direct `summary` of a closed `details` stays visible, but only the FIRST is
+  the disclosure button / interactive host; a second summary is no longer a
+  nested-interactive ancestor, so `<details><summary>More</summary><summary>
+  <button></button></summary></details>` reports only the justified
+  `ctrl_name` for the visible button (F04). Nested-interactive checks also
+  skip genuinely hidden subtrees. The equivalence family is pinned by the new
+  `tests/test_audit_precision2.py` and `tests/test_precision2_rendered.py` (bare/empty/quoted/uppercase href,
+  boolean-attribute casing, visibility restoration and multi-summary cases).
+  What it does NOT do: `visibility` restoration is implemented for inline
+  declarations, not for stylesheet classes; media alternatives and three-letter
+  language tags remain review decisions; and the historical 209-example panel
+  is unchanged by design because these corrections cover syntax families the
+  panel does not represent.
+
+- Zenodo metadata for the archived releases: the repository is linked to
+  Zenodo (every GitHub release mints a versioned DOI under concept DOI
+  10.5281/zenodo.22906125), but without a metadata file each record was
+  born with the bare GitHub defaults — no readable authors, no license.
+  `.zenodo.json` now travels with the repo: software upload type, open
+  access, MIT license, the same public author name pyproject and npm
+  already publish (pinned by `tests/test_zenodo_meta.py` so they cannot
+  drift), title, description and keywords. What it does NOT do: the file
+  carries no version — Zenodo fills it from the release tag; existing
+  records are not rewritten by this change (only future releases get the
+  metadata), and the bogus v1.0.0 record minted from the deleted test
+  release remains on Zenodo's side until the owner deletes it from the
+  dashboard (DOIs cannot be retracted from outside).
+
 ## 5.89.1 — 2026-12-25
 
 - The release ritual now creates the GitHub Release itself, closing the
