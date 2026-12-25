@@ -1030,6 +1030,9 @@ MAX_EXAMPLES = 5
 class _FindingPaths(list):
     """Bounded display paths plus compact, complete stable identities when available."""
     identities = None
+    # M-18: (line, col) por instancia, ALINEADA con las paths mostradas
+    # (mismo orden, mismo tope) — None si el elemento no tiene posición.
+    locations = None
 
 
 def _anchor_id(anchor):
@@ -2397,6 +2400,7 @@ class _Auditor(HTMLParser):
         # resolver la ruta de LO QUE COGIERON sin cambiar sus tuplas.
         self._paths = _ElementPaths()
         self._elem_paths = {}      # id(attrs) → índice de ruta
+        self._elem_pos = {}        # id(attrs) → (línea, col) del '<' (getpos, M-18)
         self._path_anchors = {}    # ruta posicional → selector estable (si lo tiene)
         super().__init__(convert_charrefs=True)
         self.imgs_no_alt = []
@@ -3082,6 +3086,9 @@ class _Auditor(HTMLParser):
                 for _sp in self._stray_pend:
                     _sp[3] = True
         self._elem_paths[id(a)] = self._paths.start(tag)
+        # M-18: la posición del tag de apertura (getpos en handle_starttag
+        # apunta AL '<' de ESTE tag) — la misma vida que _elem_paths
+        self._elem_pos[id(a)] = self.getpos()
         anchor = _stable_anchor(a)
         if anchor:
             self._path_anchors[self._paths.format(self._elem_paths[id(a)])] = anchor
@@ -4411,10 +4418,14 @@ class _Auditor(HTMLParser):
     def _finding_paths(self, elements):
         paths = _FindingPaths()
         identities = []
+        locations = []
         for attrs in elements:
             path = self.element_path(attrs)
             if path and len(paths) < MAX_PATHS:
                 paths.append(path)
+                # M-18: alineada con `paths` — solo entra cuando la path
+                # entra; None = el elemento no tiene posición registrada
+                locations.append(self._elem_pos.get(id(attrs)))
             anchor = self._path_anchors.get(path)
             if identities is not None:
                 if anchor and len(identities) < 4096:
@@ -4425,6 +4436,8 @@ class _Auditor(HTMLParser):
                 break
         if identities and len(identities) > len(paths):
             paths.identities = identities
+        if any(loc is not None for loc in locations):
+            paths.locations = locations
         return paths
 
     def element_path(self, attrs):
@@ -5451,6 +5464,15 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 # alineada con `paths` (null = el elemento no tiene atributo
                 # estable): identidad que sobrevive a insertar un hermano delante
                 h['stable_paths'] = anchors
+            _locs = getattr(paths, 'locations', None)
+            if _locs:
+                # M-18: posición del tag de apertura por instancia, alineada
+                # con `paths` (línea 1-based, columna 0-based del '<'; null =
+                # sin posición). Los hallazgos de documento no llevan
+                # `locations`: no hay UNA línea que señalar.
+                h['locations'] = [
+                    {'line': _l, 'column': _c} if _l else None
+                    for _l, _c in _locs]
         if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing'):
             h['requires_review'] = True
         findings.append(_with_fix_prompt(lang, h))
@@ -6830,6 +6852,19 @@ _WEB_TOUCHED = {'.css', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.astro
                 '.php', '.erb', '.twig', '.liquid', '.hbs', '.ejs', '.md', '.svg'}
 _AUDITABLE = {'.html', '.htm'}
 
+# A-02/M-18: un fragmento NO es un documento. Plantillas y componentes
+# auditados con --file corren en modo fragmento: señales de elemento sí,
+# señales de documento (idioma, título, bypass, encabezados, meta refresh)
+# fuera, nota y summary recalculados sobre lo que queda. a11ygate importa
+# AMBAS constantes: una sola fuente de verdad para la doctrina.
+FRAGMENT_EXTENSIONS = ('.jsx', '.tsx', '.vue', '.svelte', '.astro', '.ejs',
+                       '.hbs', '.mustache', '.erb', '.twig', '.liquid',
+                       '.jinja', '.jinja2', '.php')
+FRAGMENT_DOC_SIGNALS = frozenset((
+    'lang_missing', 'lang_invalid', 'lang_region_invalid', 'title_missing',
+    'no_bypass', 'no_headings', 'no_h1', 'multi_h1', 'h1_not_first',
+    'meta_refresh'))
+
 
 def audit_changed(base='HEAD', lang='en', cwd='.'):
     """Audit ONLY what changed since `base` — the CI gate.
@@ -6978,6 +7013,19 @@ def main(argv):
         except OSError as e:
             print(json.dumps({'error': f'could not read {a.file}: {e}'}))
             return 1
+        # M-18: plantillas y componentes por --file corren en modo FRAGMENTO
+        # (la doctrina A-02 del gate de escritura). El informe lo DECLARA
+        # (mode: 'fragment') y la nota/summary se recalculan sobre lo que
+        # queda — nunca un score stale del documento fantasma.
+        if 'error' not in res \
+                and os.path.splitext(a.file)[1].lower() in FRAGMENT_EXTENSIONS:
+            kept = [h for h in (res.get('findings') or [])
+                    if h.get('signal') not in FRAGMENT_DOC_SIGNALS]
+            res['findings'] = kept
+            res['score'] = compute_score(kept)
+            res['summary'] = {s: sum(1 for h in kept if h['severity'] == s)
+                             for s in ('high', 'medium', 'low')}
+            res['mode'] = 'fragment'
     # site/changed no pasan por audit_html: enriquecer post-hoc para que
     # --standard nunca se descarte en silencio en NINGUNA ruta del CLI
     res = _apply_standard(res, a.standard, a.target, a.lang)

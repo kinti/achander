@@ -57,6 +57,7 @@ class _Locator(HTMLParser):
     def __init__(self, html_text, implicit_tbody=True):
         super().__init__(convert_charrefs=True)
         self.route_offset = {}      # path index → insertion offset
+        self.route_pos = {}         # path index → (line, col) del '<' (M-18)
         self._line_starts = None    # built lazily at feed()
         self._paths = _ElementPaths(implicit_tbody)
         self.feed(html_text)
@@ -78,7 +79,13 @@ class _Locator(HTMLParser):
             abs_off = self._line_starts[pos[0] - 1] + pos[1]
         except IndexError:
             return
-        self.route_offset[self._paths.start(tag)] = abs_off + 1 + len(tag)
+        # start() EMPILA la ruta: UNA sola llamada por tag (la segunda
+        # llamada delataría el índice y corrompería la pila)
+        index = self._paths.start(tag)
+        self.route_offset[index] = abs_off + 1 + len(tag)
+        # M-18: la posición viaja con la marca — quién consuma `marks` no
+        # tiene que re-parsear para saber la línea del elemento
+        self.route_pos[index] = pos
 
     def handle_endtag(self, tag):
         self._paths.end(tag)
@@ -86,6 +93,10 @@ class _Locator(HTMLParser):
     def insertion_offset(self, path):
         if isinstance(path, str):
             return self.route_offset.get(self._paths.lookup(path))
+
+    def position_for(self, path):
+        if isinstance(path, str):
+            return self.route_pos.get(self._paths.lookup(path))
 
 
 def annotate(html_text, report, lang='en'):
@@ -137,18 +148,27 @@ def annotate(html_text, report, lang='en'):
         did_place = False
         for path in (h.get('paths') or []):
             off = loc.insertion_offset(path)
+            source = loc
             # Older reports use a direct table>tr path for implicit tbody.
             if off is None and isinstance(path, str) and _DIRECT_TABLE_ROW.search(path):
                 if legacy is None:
                     legacy = _Locator(html_text, implicit_tbody=False)
                 off = legacy.insertion_offset(path)
+                source = legacy
             if off is None:
                 continue
             if off not in by_off:
                 by_off[off] = f'm{len(by_off) + 1}'
-            marks.append({'id': by_off[off], 'path': path,
-                          'criterion': h.get('criterion'), 'severity': h.get('severity'),
-                          'signal': h.get('signal')})
+            _mark = {'id': by_off[off], 'path': path,
+                     'criterion': h.get('criterion'), 'severity': h.get('severity'),
+                     'signal': h.get('signal')}
+            # M-18: la posición del tag de apertura (línea 1-based, columna
+            # 0-based del '<'), del MISMO locator que colocó la marca
+            _pos = source.position_for(path)
+            if _pos:
+                _mark['line'] = _pos[0]
+                _mark['column'] = _pos[1]
+            marks.append(_mark)
             did_place = True
         if not did_place:
             unplaced.append({'criterion': h.get('criterion'), 'signal': h.get('signal')})

@@ -124,7 +124,14 @@ Already using a11y-toolkit? Your installations, MCP configurations and
 
 
 Each finding includes a WCAG criterion, severity and remediation, plus a
-ready-to-paste `fix_prompt` for your coding agent. Check `not_measured` for
+ready-to-paste `fix_prompt` for your coding agent. Element findings also
+carry `locations`: the source position of each instance's opening tag
+(1-based line, column of the `<`), aligned with `paths`, so editors, SARIF
+exporters and `annotate` marks all land on the element instead of guessing.
+Auditing a component or template file (`--file widget.astro`) runs in
+fragment mode: element findings fire with their lines, page-level signals
+(language, title, bypass, page headings) do not apply to a file that is not
+a document, and the report says `mode: "fragment"`. Check `not_measured` for
 the criteria that this audit did not measure. Run
 `achander route --url https://example.com` to see what to check next, and
 `achander doctor` to see what this machine can run right now (no network, no
@@ -320,7 +327,8 @@ environment where submissions are expected. [Examples and command options](docs/
 
 Run these commands on the same local HTML file. The annotated copy marks
 the elements the report can locate in the original source, and
-`marks.json` lists the path of each marked element.
+`marks.json` lists the path of each marked element plus its `line` and
+`column` in the source.
 
 ```sh
 # Static audits keep scanning after oversized tabindex and ARIA integers.
@@ -425,7 +433,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.86.0
+    rev: v5.87.0
     hooks:
       - id: achander-audit
 ```

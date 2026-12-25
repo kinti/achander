@@ -54,6 +54,23 @@ with tempfile.TemporaryDirectory(prefix='sarif uri-') as work:
     check('from_report: la URI del fichero local es file://',
           uris and uris[0].startswith('file://'), str(uris))
 
+# M-18: la ubicación con línea viaja al region de SARIF (startLine 1-based,
+# como SARIF exige). Un informe con locations → region; sin locations →
+# sin region (un documento no tiene UNA línea, no se inventa 1).
+_rep18 = from_report({'file': path, 'mode': 'static', 'findings': [
+    {'criterion': '1.1.1 Non-text Content', 'severity': 'high',
+     'signal': 'img_no_alt', 'issue': 'x',
+     'paths': ['html > body > img:nth-of-type(1)'],
+     'locations': [{'line': 6, 'column': 2}]},
+    {'criterion': '3.1.1 Language of Page', 'severity': 'medium',
+     'signal': 'lang_missing', 'issue': 'y'}]})
+_regions = [r['locations'][0]['physicalLocation'].get('region')
+            for r in _rep18['runs'][0]['results']]
+check('from_report: el finding con locations lleva region.startLine',
+      _regions[0] == {'startLine': 6}, str(_regions))
+check('from_report: el finding de documento NO lleva region',
+      _regions[1] is None, str(_regions))
+
 print('\nOK test_sarif_uri' if not failures else '')
 if failures:
     print('FALLOS:', failures)

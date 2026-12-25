@@ -1,7 +1,10 @@
 # Achander for VS Code
 
 Audit the open HTML file or your current Git changes against WCAG 2.2.
-Findings land in the **Problems** panel with criterion, severity and remediation.
+Findings land in the **Problems** panel with criterion, severity and
+remediation, anchored at the element's real line and column (`locations` from
+the engine). Component and template files (`.vue`, `.astro`, `.tsx`…) audit in
+fragment mode: element findings with their lines, no phantom page signals.
 
 - **Audit current file**: Command Palette → `a11y: Audit current file`
 - **Audit what changed** runs `audit --changed` in the workspace. It checks HTML

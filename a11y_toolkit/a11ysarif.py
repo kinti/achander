@@ -150,15 +150,20 @@ def from_report(report, driver_version=None, standard=None, target=None):
             message = issue
             if h.get('remediation'):
                 message += ' — Fix: ' + str(h['remediation'])
+            # M-18: la primera ubicacion con linea real viaja al region de
+            # SARIF (startLine 1-based, como SARIF exige); sin locations no
+            # se inventa region — un hallazgo de documento no tiene UNA linea
+            _loc = next((_l for _l in (h.get('locations') or [])
+                         if isinstance(_l, dict)
+                         and isinstance(_l.get('line'), int) and _l['line'] >= 1), None)
+            _phys = {'artifactLocation': {'uri': _artifact_uri(url)}}
+            if _loc:
+                _phys['region'] = {'startLine': _loc['line']}
             results.append({
                 'ruleId': rule_id,
                 'level': LEVEL.get(h.get('severity'), 'note'),
                 'message': {'text': message},
-                'locations': [{
-                    'physicalLocation': {
-                        'artifactLocation': {'uri': _artifact_uri(url)},
-                    },
-                }],
+                'locations': [{'physicalLocation': _phys}],
             })
     run = {
         'tool': {'driver': {

@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const { EventEmitter } = require('node:events');
-const { readFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
 const { test } = require('node:test');
@@ -12,10 +14,71 @@ const source = readFileSync(path.join(__dirname, 'extension.js'), 'utf8');
 const workspace = path.resolve('test-workspace');
 const uri = (name) => pathToFileURL(path.resolve(workspace, name));
 
-const finding = {
-  criterion: '1.1.1 Non-text Content', issue: 'Missing alt', signal: 'img_no_alt',
-  severity: 'high', remediation: 'Give the image a text alternative.', line: 12,
-};
+// M-18: el test consume la SALIDA REAL del motor (CLI vía python3). El
+// finding inventado con `line: 12` ocultaba que audit_html nunca emitía
+// líneas y todos los diagnósticos caían en la 0. Con el informe real, la
+// línea esperada se escribe AQUÍ desde el fixture y cualquier mentira del
+// motor (o de la extensión) rompe el test.
+const ROOT = path.resolve(__dirname, '..');
+const ENGINE_SHIM = 'import sys; sys.path.insert(0, ' + JSON.stringify(ROOT) + '); '
+  + 'from a11y_toolkit.a11y import main; sys.exit(main(sys.argv[1:]))';
+
+const DOC = [
+  '<!doctype html>',
+  '<html>',
+  '<head><title>t</title></head>',
+  '<body>',
+  '  <main><h1>k</h1>',
+  '  <img src="x.png">',
+  '  <button>ok</button></main>',
+  '</body>',
+  '</html>',
+].join('\n');            // el <img> sin alt vive en la línea 6 (1-based), columna 2
+
+const ASTRO = [
+  '---',
+  'const src = "hero.png";',
+  '---',
+  '<img src="hero.png">',
+].join('\n');             // componente astro: el img vive en la línea 4, col 0
+
+const VUE = [
+  '<template>',
+  '  <img src="hero.png">',
+  '  <input type="email" name="c">',
+  '</template>',
+].join('\n');             // un componente NO es un documento: modo fragmento
+                          // (el <template> raíz es contenido inerte para el
+                          // motor: el audit del FUENTE no es el del build)
+
+function engineReport(name, fixture, lang) {
+  try {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'a11y-vscode-'));
+    const file = path.join(dir, name);
+    writeFileSync(file, fixture);
+    const run = spawnSync('python3',
+      ['-c', ENGINE_SHIM, 'audit', '--file', file, '--lang', lang],
+      { encoding: 'utf8', cwd: ROOT, timeout: 60000 });
+    if (run.error || run.status !== 0 || !run.stdout) return null;
+    return JSON.parse(run.stdout);
+  } catch {
+    return null;
+  }
+}
+
+const DOC_REPORT = engineReport('doc.html', DOC, 'en');
+const ES_REPORT = engineReport('doc-es.html', DOC, 'es');
+const ASTRO_REPORT = engineReport('Hero.astro', ASTRO, 'en');
+const VUE_REPORT = engineReport('widget.vue', VUE, 'en');
+const ENGINE_LIVE = !!(DOC_REPORT && ES_REPORT && ASTRO_REPORT && VUE_REPORT);
+if (!ENGINE_LIVE) {
+  console.error('DECLARED SKIP: the real engine could not run here '
+    + '(python3 or a11y_toolkit unavailable) — the M-18 line contract is '
+    + 'UNVERIFIED in this environment, not passing.');
+}
+
+const bySignal = (report, signal) => (report.findings || []).find((f) => f.signal === signal);
+const imgFinding = (report) => bySignal(report, 'img_no_alt');
 
 function activate(language = 'en') {
   const commands = new Map(), diagnostics = new Map(), responses = [];
@@ -35,7 +98,7 @@ function activate(language = 'en') {
     Diagnostic: class {
       constructor(range, message, severity) { Object.assign(this, { range, message, severity }); }
     },
-    Range: class { constructor(line) { this.line = line; } },
+    Range: class { constructor(line, start, endLine, end) { Object.assign(this, { line, start, endLine, end }); } },
     Uri: { file: pathToFileURL },
     env: { language },
     l10n: { t(key, ...args) {
@@ -82,22 +145,35 @@ function activate(language = 'en') {
   return { run: (command) => commands.get(command)(), reply, responses, diagnostics, warnings, errors, infos, calls };
 }
 
-test('exit 2 shows per-file Problems and exit 0 removes stale branch findings', async () => {
+test('real engine report: diagnostics land on the element line, not line 0', async (t) => {
+  if (!ENGINE_LIVE) return t.skip('engine unavailable (declared)');
+  // el informe REAL dice la verdad que el fixture escribe: img en la línea 6
+  assert.deepEqual(imgFinding(DOC_REPORT).locations[0], { line: 6, column: 2 });
+  assert.equal(imgFinding(DOC_REPORT).locations.length, imgFinding(DOC_REPORT).paths.length);
+  assert.ok(!('locations' in bySignal(DOC_REPORT, 'lang_missing')),
+    'a document-level finding has no single line to point at');
+
   const editor = activate();
-  editor.reply(0, { findings: [finding] });
+  editor.reply(0, DOC_REPORT);
   await editor.run('a11y.auditFile');
+  const diagnostics = editor.diagnostics.get(uri('manual.html').href);
+  const img = diagnostics.find((d) => d.message.includes('img_no_alt'));
+  assert.equal(img.range.line, 5, 'VS Code lines are 0-based: file line 6');
+  assert.equal(img.range.start, 2, "the squiggle starts at the tag's '<'");
+  const docLevel = diagnostics.find((d) => d.message.includes('lang_missing'));
+  assert.equal(docLevel.range.line, 0, 'no single line → top of file, honestly');
+  assert.equal(editor.errors.length, 0);
 
   editor.reply(2, { blocking: 2, reports: ['pages/inicio.html', 'pages/catálogo.html'].map((url) => ({
-    url, findings: [finding],
+    url, findings: DOC_REPORT.findings,
   })) });
   await editor.run('a11y.auditChanged');
   assert.equal(editor.calls.at(-1).cwd, workspace);
   assert.match(editor.warnings[0], /2 blocking/);
   assert.equal(editor.errors.length, 0);
-  const [diagnostic] = editor.diagnostics.get(uri('pages/catálogo.html').href);
-  assert.equal(diagnostic.range.line, 11);
-  assert.match(diagnostic.message, /img_no_alt/);
-  assert.equal(editor.diagnostics.get(uri('pages/inicio.html').href).length, 1);
+  const changed = editor.diagnostics.get(uri('pages/catálogo.html').href);
+  assert.equal(changed.find((d) => d.message.includes('img_no_alt')).range.line, 5);
+  assert.ok(editor.diagnostics.get(uri('pages/inicio.html').href).length >= 1);
 
   editor.reply(0, { blocking: 0, reports: [] });
   await editor.run('a11y.auditChanged');
@@ -113,11 +189,34 @@ test('exit 1 surfaces a JSON error even when stderr is empty', async () => {
   assert.equal(editor.warnings.length, 0);
 });
 
-test('Spanish editor uses the Spanish audit and translated failure message', async () => {
+test('Spanish editor uses the Spanish audit and translated failure message', async (t) => {
+  if (!ENGINE_LIVE) return t.skip('engine unavailable (declared)');
   const editor = activate('es');
-  editor.reply(2, { blocking: 1, reports: [{ url: 'página.html', findings: [finding] }] });
+  editor.reply(2, { blocking: 1, reports: [{ url: 'página.html', findings: ES_REPORT.findings }] });
   await editor.run('a11y.auditChanged');
   assert.equal(editor.calls[0].args.at(-1), 'es');
   assert.match(editor.warnings[0], /panel Problemas/);
-  assert.match(editor.diagnostics.get(uri('página.html').href)[0].message, /corrección/);
+  const diagnostic = editor.diagnostics.get(uri('página.html').href)
+    .find((d) => d.message.includes('img_no_alt'));
+  assert.ok(diagnostic.message.includes(imgFinding(ES_REPORT).remediation),
+    'the diagnostic carries the engine remediation verbatim, in Spanish');
+});
+
+test('real CLI output: components audit in fragment mode', async (t) => {
+  if (!ENGINE_LIVE) return t.skip('engine unavailable (declared)');
+  // .astro: markup sin envolver — la señal de elemento VIVE con su línea
+  assert.equal(ASTRO_REPORT.mode, 'fragment');
+  const astro = ASTRO_REPORT.findings.map((f) => f.signal);
+  assert.ok(astro.includes('img_no_alt'), astro.join());
+  assert.deepEqual(imgFinding(ASTRO_REPORT).locations[0], { line: 4, column: 0 });
+  // .vue: el <template> raíz es contenido inerte para el motor; el modo
+  // fragmento mata los FANTASMAS de documento (lang/title/bypass), que es
+  // lo que la extensión listaba como falsos positivos (M-18)
+  assert.equal(VUE_REPORT.mode, 'fragment');
+  const vue = VUE_REPORT.findings.map((f) => f.signal);
+  for (const doc of ['lang_missing', 'title_missing', 'no_bypass', 'no_headings']) {
+    assert.ok(!vue.includes(doc), `${doc} is a document signal; a fragment is not a document`);
+  }
+  assert.ok(!vue.includes('img_no_alt'),
+    'the source audit is not the build audit: template content is inert');
 });

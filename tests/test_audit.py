@@ -956,3 +956,27 @@ _dosf = audit_html('<!doctype html><html lang="en"><head><title>t</title></head>
                    '<button>Send</button></form></main></body></html>')
 assert not [q for q in _dosf.get('questions', []) if q.get('signal') == 'redundant_entry']
 print('3.3.7: pregunta con datos medibles; sin nota; dos formularios distintos no disparan ✓')
+
+# 5. M-18 (auditoría 23-dic): posiciones reales en los findings. getpos() en
+# handle_starttag → `locations` alineada con `paths` (línea 1-based, columna
+# 0-based del '<'); el hallazgo de documento (lang_missing, paths de lista
+# plana) NO lleva locations — no hay UNA línea que señalar.
+_doc18 = ('<!doctype html>\n<html>\n<head><title>t</title></head>\n<body>\n'
+          '  <main><h1>k</h1>\n'
+          '  <img src="x.png">\n'
+          '  <button>ok</button></main>\n'
+          '</body>\n</html>\n')
+_r18 = audit_html(_doc18)
+_img18 = next(h for h in _r18['findings'] if h['signal'] == 'img_no_alt')
+assert _img18['locations'][0] == {'line': 6, 'column': 2}, _img18.get('locations')
+assert len(_img18['locations']) == len(_img18['paths'])
+_lang18 = next(h for h in _r18['findings'] if h['signal'] == 'lang_missing')
+assert 'locations' not in _lang18, _lang18.get('locations')
+# instancias múltiples: cada path con SU posición, mismo orden
+_doc18b = ('<html lang="en"><head><title>t</title></head><body>\n'
+           '<main><h1>k</h1>\n'
+           '<img src="a.png">\n<img src="b.png">\n</main></body></html>\n')
+_r18b = audit_html(_doc18b)
+_img18b = next(h for h in _r18b['findings'] if h['signal'] == 'img_no_alt')
+assert [_l for _l in _img18b['locations']] == [{'line': 3, 'column': 0}, {'line': 4, 'column': 0}], _img18b.get('locations')
+print('M-18: locations reales alineadas con paths; hallazgos de documento sin línea ✓')

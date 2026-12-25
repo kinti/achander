@@ -50,6 +50,17 @@ check('lang_missing marca <html>', bool(html_mark)
 check('las marcas llevan criterio y severidad',
       all(x.get('criterion') and x.get('severity') and x.get('signal') for x in res['marks']))
 
+# M-18 (auditoría 23-dic): las marcas llevan SU posición en el documento
+# (línea 1-based, columna 0-based del '<'), la misma que el parseo vio.
+check('la marca de img 1 lleva su línea y columna',
+      img1.get('line') == 3 and img1.get('column') == 2,
+      f"line={img1.get('line')} column={img1.get('column')}")
+check('la marca de img 2 lleva su línea y columna',
+      img2.get('line') == 5 and img2.get('column') == 2,
+      f"line={img2.get('line')} column={img2.get('column')}")
+_html_mark_line = html_mark[0].get('line') if html_mark else None
+check('la marca de <html> apunta a la línea 1', _html_mark_line == 1, repr(_html_mark_line))
+
 print('== 2. preservación de bytes')
 stripped = re.sub(r' data-a11y-id="m\d+"', '', res['annotated_html'])
 check('original + solo los attrs inyectados', stripped == DOC)

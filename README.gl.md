@@ -283,7 +283,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.86.0
+    rev: v5.87.0
     hooks:
       - id: achander-audit
 ```

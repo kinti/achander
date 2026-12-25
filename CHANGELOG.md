@@ -2,6 +2,37 @@
 
 ## main — pendiente
 
+## 5.87.0 — 2026-12-25
+
+- M-18 of the external audit (2026-12-23) closed: every static finding that
+  carries element paths now carries `locations` too — the source position of
+  each instance's opening tag (1-based line, 0-based column of the `<`),
+  aligned with `paths` and capped by the same `MAX_PATHS`; a slot is `null`
+  when an element has no recorded position, and document-level findings
+  (language, title, bypass, page headings) carry no `locations` at all
+  because there is no single line to point at. Consumers: the VS Code
+  extension anchors each diagnostic at the element's real line and column
+  instead of dropping everything at line 0, and its test now feeds REAL
+  engine output through the real CLI — the fabricated `line: 12` finding hid
+  the bug and can no longer exist; SARIF export adds `region.startLine` to
+  each located result so code scanning shows the line (a document finding
+  gets no invented region); `annotate` marks gain `line`/`column` from the
+  same locator that placed them. The tanda also takes the A-02 fragment
+  doctrine to the CLI: `audit --file` on templates and components (.jsx,
+  .tsx, .vue, .svelte, .astro, .ejs, .hbs, .mustache, .erb, .twig, .liquid,
+  .jinja, .jinja2, .php) runs in fragment mode — document signals out,
+  score and summary recomputed over what remains, `mode: "fragment"`
+  declared — and the write gate now imports the extension list and the
+  document-signal set from the engine (one source of truth, byte-identical
+  gate behavior). What it does NOT do: no score moves for HTML documents —
+  `locations` is additive and no signal was added or recalibrated; a `.vue`
+  source whose markup sits inside the `<template>` wrapper still audits as
+  inert template content (the source audit is not the build audit, and the
+  report no longer claims a phantom document around it); CSS via `--file`
+  still parses as text (the write gate keeps its honest silence there);
+  `locate` does not return positions yet, and the rendered (DOM) family is
+  untouched — `locations` is a static-pass capability.
+
 ## 5.86.0 — 2026-12-24
 
 - The second external audit (2026-12-24, 78/100 over v5.85.1) closed

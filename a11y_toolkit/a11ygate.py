@@ -35,12 +35,14 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .a11yaudit import audit_html, normalize_signal, incomplete_measurement, compute_score
+from .a11yaudit import (audit_html, normalize_signal, incomplete_measurement,
+                         compute_score, FRAGMENT_DOC_SIGNALS, FRAGMENT_EXTENSIONS)
 from .a11ybudget import _instance_delta, _page_index
 
-USER_SUFFIXES = ('.html', '.htm', '.css', '.jsx', '.tsx', '.vue', '.svelte',
-                 '.astro', '.ejs', '.hbs', '.mustache', '.erb', '.twig',
-                 '.liquid', '.jinja', '.jinja2', '.php')
+# A-02/M-18: una sola fuente de verdad — las extensiones y las señales de
+# documento del modo fragmento viven en a11yaudit (el CLI --file las usa ya).
+# ('.html', '.htm', '.css') van aparte: documento y silencio honesto.
+USER_SUFFIXES = ('.html', '.htm', '.css') + FRAGMENT_EXTENSIONS
 BLOCKING = {'high', 'medium'}
 _SEV_ORDER = {'high': 0, 'medium': 1, 'low': 2}
 _LIST_CAP = 6
@@ -138,10 +140,8 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
     _lname = (path or '').lower()
     _is_css = _lname.endswith('.css')
     _is_doc = _lname.endswith(('.html', '.htm'))
-    _FRAG_DOC_SIGNALS = frozenset((
-        'lang_missing', 'lang_invalid', 'lang_region_invalid', 'title_missing',
-        'no_bypass', 'no_headings', 'no_h1', 'multi_h1', 'h1_not_first',
-        'meta_refresh'))
+    # la lista vive en a11yaudit desde M-18 (el CLI --file la comparte)
+    _FRAG_DOC_SIGNALS = FRAGMENT_DOC_SIGNALS
 
     def _audit_side(content, side):
         if content is None or not content.strip():

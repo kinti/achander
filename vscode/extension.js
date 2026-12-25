@@ -23,11 +23,16 @@ function runEngine(args, cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPat
 
 function diagnosticsFor(report) {
   return (report.findings || []).map((f) => {
-    const line = Math.max(0, (f.line || 1) - 1);
+    // M-18: the engine reports real source positions per instance
+    // (`locations`, 1-based line, 0-based column of the '<'); a
+    // document-level finding has none and lands at the top of the file.
+    const loc = (f.locations || []).find((l) => l && Number.isInteger(l.line) && l.line >= 1);
+    const line = loc ? loc.line - 1 : 0;
+    const column = loc ? Math.max(0, loc.column || 0) : 0;
     const sev = f.severity === 'high' ? vscode.DiagnosticSeverity.Error
               : f.severity === 'medium' ? vscode.DiagnosticSeverity.Warning
               : vscode.DiagnosticSeverity.Information;
-    const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 200),
+    const d = new vscode.Diagnostic(new vscode.Range(line, column, line, column + 1),
       vscode.l10n.t('{0} — {1} ({2}) · fix: {3}', f.criterion, f.issue, f.signal, f.remediation), sev);
     d.source = 'a11y-toolkit';
     return d;

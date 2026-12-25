@@ -68,6 +68,51 @@ assert r.returncode == 0 and json.loads(r.stdout)['score'] == 100, r.stderr[-300
 r = run('audit', '--file', FIX_MAL, '--lang', 'en')
 signals = {h['signal'] for h in json.loads(r.stdout)['findings']}
 assert {'img_no_alt', 'zoom_no', 'autocomplete', 'title_missing'} <= signals, signals
+
+# M-18: --file sobre plantillas/componentes corre en MODO FRAGMENTO (la
+# doctrina A-02 del gate de escritura, ahora también en el CLI): señales de
+# documento fuera, nota y summary recalculados sobre lo que queda; un .html
+# va igual que siempre. Dos formas reales: .astro (marcado sin envolver, la
+# señal de elemento VIVE con su línea) y .vue (el <template> raíz es
+# contenido inerte para el motor — el audit del FUENTE no es el del build).
+import tempfile
+_d18 = tempfile.mkdtemp()
+_astro18 = os.path.join(_d18, 'Hero.astro')
+open(_astro18, 'w', encoding='utf-8').write(
+    '---\nconst src = "hero.png";\n---\n<img src="hero.png">\n')
+r = run('audit', '--file', _astro18)
+assert r.returncode == 0, r.stderr[-300:]
+rep = json.loads(r.stdout)
+assert rep['mode'] == 'fragment', rep.get('mode')
+signals = {h['signal'] for h in rep['findings']}
+assert 'img_no_alt' in signals, signals
+assert not ({'lang_missing', 'title_missing', 'no_bypass'} & signals), signals
+_img18 = next(h for h in rep['findings'] if h['signal'] == 'img_no_alt')
+assert _img18['locations'][0] == {'line': 4, 'column': 0}, _img18.get('locations')
+assert sum(rep['summary'].values()) == len(rep['findings'])
+# nota RECALCULADA sobre lo que queda (un score stale del documento fallaría)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from a11y_toolkit.a11yaudit import compute_score as _score18
+assert rep['score'] == _score18(rep['findings']), rep['score']
+_vue18 = os.path.join(_d18, 'widget.vue')
+open(_vue18, 'w', encoding='utf-8').write(
+    '<template>\n  <img src="hero.png">\n  <input type="email" name="c">\n</template>\n')
+r = run('audit', '--file', _vue18)
+rep_vue = json.loads(r.stdout)
+assert rep_vue['mode'] == 'fragment', rep_vue.get('mode')
+_vue_signals = {h['signal'] for h in rep_vue['findings']}
+assert not ({'lang_missing', 'title_missing', 'no_bypass', 'no_headings'} & _vue_signals), _vue_signals
+assert 'autocomplete' in _vue_signals, _vue_signals
+assert not [h for h in rep_vue['findings'] if h['signal'] == 'img_no_alt'], \
+    'template raíz = contenido inerte: el audit del FUENTE no es el del build'
+_html18 = os.path.join(_d18, 'page.html')
+open(_html18, 'w', encoding='utf-8').write('<img src="x.png">')
+r = run('audit', '--file', _html18)
+rep_doc = json.loads(r.stdout)
+assert rep_doc['mode'] == 'static', rep_doc.get('mode')
+assert {h['signal'] for h in rep_doc['findings']} >= {'lang_missing', 'title_missing'}
+print('CLI: --file fragment mode (.astro vivo, .vue honesto) + .html documento ✓')
 r = run('criterion', '2.5.8', '--lang', 'en')
 assert r.returncode == 0 and 'Target Size' in r.stdout
 r = run('criterion', '--signal', 'kbd_trap')

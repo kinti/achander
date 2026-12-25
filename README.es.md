@@ -119,7 +119,15 @@ Si ya usas a11y-toolkit, tus instalaciones, configuraciones MCP y scripts con
 [Migración y compatibilidad](docs/migration-achander.md)
 
 Cada hallazgo incluye el criterio WCAG, la gravedad, cómo corregirlo y un
-`fix_prompt` listo para pegar en tu agente de programación. Consulta
+`fix_prompt` listo para pegar en tu agente de programación. Los hallazgos de
+elemento llevan además `locations`: la posición en el código de la etiqueta
+de apertura de cada instancia (línea 1-based, columna del `<`), alineada con
+`paths`: los editores, la exportación SARIF y las marcas de `annotate`
+aterrizan en el elemento en vez de adivinar. Auditar un componente o
+plantilla (`--file widget.astro`) va en modo fragmento: los hallazgos de
+elemento saltan con su línea, las señales de página (idioma, título, bypass,
+encabezados) no aplican a un fichero que no es un documento, y el informe
+declara `mode: "fragment"`. Consulta
 `not_measured` para ver qué criterios quedan pendientes en esta auditoría.
 Ejecuta `achander route --url https://example.com` para ver qué
 comprobaciones conviene hacer después, y `achander doctor` para ver qué
@@ -321,7 +329,8 @@ de pruebas o en un entorno preparado para recibir esos envíos.
 
 Ejecuta estos comandos sobre el mismo archivo HTML. La copia anotada
 marca los elementos que el informe puede localizar en el código original, y
-`marks.json` indica la ruta de cada elemento marcado.
+`marks.json` indica la ruta de cada elemento marcado más su `line` y su
+`column` en el código.
 
 ```sh
 # La auditoría estática continúa tras enteros muy largos en tabindex y ARIA.
@@ -430,7 +439,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.86.0
+    rev: v5.87.0
     hooks:
       - id: achander-audit
 ```
