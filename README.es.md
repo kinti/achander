@@ -254,8 +254,12 @@ preguntas que superan las 20 muestras. No alteran la puntuación. La
 [captura ACT complementaria](docs/ACT-SUPPLEMENT.md) también registra cambios
 de foco y estructura en ejemplos locales de confianza.
 
-El contenido de un `<details>` cerrado no se acusa como sin nombre ni sin
-foco. `a11y_snapshot` puede ejecutarse justo después de una auditoría de
+La auditoría estática honra la exposición inicial del HTML como el pase
+renderizado: el contenido de un `<dialog>` cerrado, de un `<details>`
+cerrado (salvo su `summary`, que sigue expuesto), de un `[popover]` sin
+abrir y de un `<noscript>` no se acusa como sin nombre ni sin foco, y un
+`<a href="">` se audita como el enlace real que dice el HTML.
+`a11y_snapshot` puede ejecutarse justo después de una auditoría de
 navegador en la misma sesión, y `a11y_contrast_dom` devuelve un timeout de
 carga como objeto de error. Si `load` agota el timeout pero el DOM está
 completo, `a11y_audit_dom` audita la página renderizada y la anota en
@@ -439,7 +443,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.87.0
+    rev: v5.88.0
     hooks:
       - id: achander-audit
 ```

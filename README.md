@@ -257,7 +257,10 @@ includes prompts beyond the 20 samples. These questions do not affect
 the score. The [supplementary ACT capture](docs/ACT-SUPPLEMENT.md) also
 records keyboard and structural changes in trusted local examples.
 
-Closed `<details>` content is not reported as unnamed or unfocusable.
+The static audit honors HTML initial exposure like the rendered pass:
+closed `<dialog>`, closed `<details>` (its summary stays exposed), closed
+`[popover]` and `<noscript>` content are not reported as unnamed or
+unfocusable, and `<a href="">` is audited as the real link HTML says it is.
 `a11y_snapshot` runs right after a browser audit in the same session, and
 `a11y_contrast_dom` returns a load timeout as an error object. When `load`
 exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
@@ -433,7 +436,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.87.0
+    rev: v5.88.0
     hooks:
       - id: achander-audit
 ```

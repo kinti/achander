@@ -2,6 +2,41 @@
 
 ## main — pendiente
 
+## 5.88.0 — 2026-12-25
+
+- The independent audit of 2026-12-25 closed F01-F07, each pinned by
+  `tests/test_audit25_fixes.py`. The static audit now honors what HTML
+  actually distinguishes. An absent href is not an empty one: `<a href="">`
+  is a real hyperlink to this document, so it is focusable, carries the
+  link role and demands an accessible name like any other link (focus
+  checks, roles, areas, `a_no_href`, nested interactives and navigation
+  all use the new `_href_present` rule — F01/F02). Conversely, a bare
+  `<a>` (no href attribute) that carries a role requiring a name
+  (`button`, `menuitem`, ...) enters the same name-required circuit as
+  `<button>` or `<div role="button">` (F03). The audit also honors the
+  INITIAL exposure of stateful containers: closed `<dialog>` hides its
+  subtree, closed `<details>` hides everything except its exposed
+  `<summary>` (ACT 2t702h, nested-details expectation updated in
+  `test_act_sprint_a`), `[popover]` without `open`/`defaultopen` is
+  closed and `<noscript>` does not render — findings no longer fire
+  inside containers the reader never saw open (F04/F05). MCP protocol:
+  the tool-call validator enforces `integer` (a JSON bool is not an
+  integer), declared `minimum`/`maximum` bounds and non-finite floats —
+  `pages=false`, `-1`, `1.5`, over-maximum and `"abc"` values return a
+  clean `-32602` instead of reaching the tool (F06). Release
+  infrastructure: the tag gate queries CI runs with `branch=$TAG` (a main
+  push and the tag push share the SHA; without the filter the API's
+  ordering decided which run was inspected) and a missing run reads
+  `missing` and fails instead of masquerading as `pending` — verified
+  against the live GitHub API (`head_branch: v5.87.0`) (F07). What it
+  does NOT do: the rendered pass always saw what the browser renders —
+  this closes the STATIC pass to the same initial-state semantics; the
+  validator still validates scalar parameters only (M-05 scope);
+  audit scores move on pages with `<a href="">` links, ARIA-roled bare
+  anchors, or content inside initially-closed containers, and the
+  sealed benchmark and ACT suites were re-run green on the new
+  semantics.
+
 ## 5.87.0 — 2026-12-25
 
 - M-18 of the external audit (2026-12-23) closed: every static finding that
