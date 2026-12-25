@@ -2208,6 +2208,26 @@ def _inline_hidden(attrs):
             or declarations.get('visibility', ('',))[0].lower() in ('hidden', 'collapse'))
 
 
+def _inline_display_visible(attrs):
+    """¿Un estilo EN LÍNEA reabre un contenedor que HTML cierra por defecto?
+
+    Un <dialog> sin open o un [popover] sin defaultopen están display:none
+    por la hoja del agente, pero el estilo de autor (origen author) vence a
+    la hoja UA: display:block/flex/contents los muestra en el estado inicial.
+    display:revert devuelve el valor del agente, así que NO reabre."""
+    if not attrs.get('style'):
+        return False
+    style = attrs['style']
+    if '/*' in style:
+        style = _CSS_COMMENT_RX.sub(' ', style)
+    if '"' in style or "'" in style:
+        style = _CSS_STRING_RX.sub('""', style)
+    declarations = _css_declarations(style, _CSS_VISIBILITY_RX)
+    value = declarations.get('display', ('',))[0].strip().lower()
+    return (bool(value) and value != 'none'
+            and not value.startswith(('revert', 'var(', 'env(')))
+
+
 def _css_blocks(css, conditional=False):
     """(selector, cuerpo, condicional) de cada regla de una hoja. Lo que está
     dentro de un at-rule con bloque (@media, @supports…) es condicional: no se
@@ -2491,6 +2511,7 @@ class _Auditor(HTMLParser):
         # referenciados pueden declararse DESPUÉS del elemento, así que la
         # decisión de nombre se toma post-parse, no en streaming
         self._hidden_stack = [(False, False)]   # (hidden_cualquiera, hidden_aria)
+        self._regular_css_hidden_stack = [False]  # hidden por autor (hidden/style), SIN el estado inicial HTML
         self._css_hidden_stack = [False]        # hidden por hidden/display:none/visibility:hidden
         self._visual_hidden_stack = [False]     # oculto SOLO a la vista por estilo en línea (clip, 1px, opacity 0)
         # Estados HTML cuyo contenido está inicialmente no renderizado (F04/F05,
@@ -2531,6 +2552,9 @@ class _Auditor(HTMLParser):
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
         self.controls_raw = []   # (kind, attrs, texto, [nombres imgs internas], hidden)
+        self.controls_initial_state = {}   # id(attrs) → estado inicial que lo oculta
+        self.controls_potential_text = {} # id(attrs) → texto que nombraría al abrir
+        self.controls_potential_imgs = {} # id(attrs) → imágenes internas para lo mismo
         self._picture_sources = {}
         self._responsive_images = {}
         self.oracle_images = []  # oráculo: (tag, attrs, hidden, rendered, ancestro con nombre)
@@ -2761,6 +2785,12 @@ class _Auditor(HTMLParser):
                                       '' if c.get('author_only') else text,
                                       [] if c.get('author_only') else c.get('img_attrs', []),
                                       c.get('hidden', False)))
+            if c.get('initial_state'):
+                self.controls_initial_state[id(a)] = c['initial_state']
+                self.controls_potential_text[id(a)] = ''.join(
+                    c.get('potential_text', [])).strip()
+                self.controls_potential_imgs[id(a)] = c.get(
+                    'potential_img_attrs', [])
         # 4.1.2: icon fonts — el nombre son glifos de uso privado Unicode:
         # no vacío pero sin significado en ningún lector. aria-label manda
         # (precedencia accname): PUA ahí también es veneno; con
@@ -3152,6 +3182,12 @@ class _Auditor(HTMLParser):
         _in_closed_details = _in_closed_details and not _details_summary_exempt
         _display_hidden = (_in_closed_dialog or _in_closed_details
                            or _in_closed_popover or self._noscript_depth > 0)
+        _regular_css_hidden = (self._regular_css_hidden_stack[-1]
+                               or _own_hidden)
+        _initial_state = ('closed_dialog' if _in_closed_dialog else
+                          'closed_details' if _in_closed_details else
+                          'closed_popover' if _in_closed_popover else
+                          'noscript' if self._noscript_depth > 0 else '')
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
         _hidden = _inh or _own_hidden or _hidden_aria or 'inert' in a or _display_hidden
@@ -3196,15 +3232,18 @@ class _Auditor(HTMLParser):
                         self._owned_by.setdefault(owned_id, context)
         # Estados que ocultan a los HIJOS de este elemento en su estado
         # inicial. open/defaultopen anulan el cierre declarativo.
-        _dialog_hides_children = tag == 'dialog' and 'open' not in a
+        _dialog_hides_children = (tag == 'dialog' and 'open' not in a
+                                   and not _inline_display_visible(a))
         _details_hides_children = tag == 'details' and 'open' not in a
         _popover_hides_children = ('popover' in a and 'defaultopen' not in a
-                                   and 'open' not in a)
+                                   and 'open' not in a
+                                   and not _inline_display_visible(a))
         if tag not in _VOID:
             self._depth += 1
             self._hidden_stack.append((_hidden, _hidden_aria))
+            self._regular_css_hidden_stack.append(_regular_css_hidden)
             self._css_hidden_stack.append(
-                self._css_hidden_stack[-1] or _own_hidden or _display_hidden)
+                _regular_css_hidden or _display_hidden)
             self._visual_hidden_stack.append(
                 self._visual_hidden_stack[-1] or _own_hidden
                 or bool(self._RE_VISUAL_ONLY.search(a.get('style') or ''))
@@ -3354,6 +3393,12 @@ class _Auditor(HTMLParser):
                 self._ctrl[-1]['img_attrs'].append(a)
                 if self._ctrl[-1]['tag'] == 'a':
                     self._ctrl[-1].setdefault('link_parts', []).append(a)
+            elif self._ctrl and _initial_state and not _hidden_aria \
+                    and not _regular_css_hidden and not self._in_template:
+                # E2: para el problema POTENCIAL al abrir el contenedor, la
+                # imagen interna también aportaría nombre aunque ahora esté
+                # bajo el display:none inicial.
+                self._ctrl[-1].setdefault('potential_img_attrs', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
             self._collect_graphic(a, _hidden, native=True)
             if image_name and not self._in_template:
@@ -3409,7 +3454,8 @@ class _Auditor(HTMLParser):
                     self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                        'inner_img': False, 'img_attrs': [], 'hidden': _hidden,
                                        'depth': self._depth, 'kind': 'role:' + _anchor_role,
-                                       'author_only': _anchor_role in _AUTHOR_ONLY_NAME})
+                                       'author_only': _anchor_role in _AUTHOR_ONLY_NAME,
+                                       'initial_state': _initial_state})
             else:
                 self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                    'inner_img': False,
@@ -3417,7 +3463,8 @@ class _Auditor(HTMLParser):
                                    # <summary> que no es el botón de un details:
                                    # no es control, no se le exige nombre (ACT 2t702h)
                                    'unnamed_ok': tag == 'summary'
-                                   and not self._summary_is_details_summary(a)})
+                                   and not self._summary_is_details_summary(a),
+                                   'initial_state': _initial_state})
                 href = (a.get('href') or '').strip()
                 if self._in_nav and href and not href.startswith('#'):
                     _nv = href.split('#')[0].rstrip('/')
@@ -3462,6 +3509,8 @@ class _Auditor(HTMLParser):
                 # input de botón (submit y reset tienen etiqueta por defecto
                 # salvo que el value venga vacío)
                 self.controls_raw.append((f'input:{kind}', a, '', [], _hidden))
+                if _initial_state:
+                    self.controls_initial_state[id(a)] = _initial_state
             if kind == 'search' or re.search(r'search|busqueda|b[uú]squeda', (a.get('name') or '') + (a.get('id') or ''), re.I):
                 self.has_search = True
             if kind in _FIELDS:
@@ -3643,7 +3692,8 @@ class _Auditor(HTMLParser):
                                    'inner_img': False,
                                    'img_attrs': [], 'hidden': _hidden, 'depth': self._depth,
                                    'kind': 'role:' + _role_v,
-                                   'author_only': _role_v in _AUTHOR_ONLY_NAME})
+                                   'author_only': _role_v in _AUTHOR_ONLY_NAME,
+                                   'initial_state': _initial_state})
                 # 2.1.1: un rol interactivo en tag NO enfocable de nacimiento
                 # exige tabindex — sin él el control es inalcanzable por
                 # teclado (el JS podría añadirlo en runtime: señal de revisión,
@@ -4038,6 +4088,8 @@ class _Auditor(HTMLParser):
             # <area> es void: sin pila de control — se registra directo (el
             # nombre le llega del alt)
             self.controls_raw.append(('area', a, '', [], _hidden))
+            if _initial_state:
+                self.controls_initial_state[id(a)] = _initial_state
         if tag == 'main' and not self._in_template:
             # main es top-level por definición: anidado
             # en section/aside/nav/article/main/header/footer no es ni landmark
@@ -4272,6 +4324,8 @@ class _Auditor(HTMLParser):
                             self.stray_click_elems.append(_sp[1])
                 if len(self._hidden_stack) > 1:
                     self._hidden_stack.pop()
+                    if self._regular_css_hidden_stack:
+                        self._regular_css_hidden_stack.pop()
                     self._css_hidden_stack.pop()
                     self._visual_hidden_stack.pop()
                     if self._closed_dialog_stack:
@@ -4674,6 +4728,10 @@ class _Auditor(HTMLParser):
                     self._label_text_current.append(data)
             if self._ctrl and not _hidden_ah:
                 self._ctrl[-1]['text'].append(data)
+                if (self._ctrl[-1].get('initial_state')
+                        and not self._regular_css_hidden_stack[-1]
+                        and not self._hidden_class_style()):
+                    self._ctrl[-1].setdefault('potential_text', []).append(data)
             if self._ctrl and not self._css_hidden_stack[-1] \
                     and not self._visual_hidden_stack[-1] \
                     and not self._hidden_class_style():
@@ -5313,6 +5371,32 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                       for i in (a.get('aria-labelledby') or '').split()).strip()
         return lb, (a.get('aria-label') or '').strip(), (a.get('title') or '').strip()
 
+    def _control_unnamed(kind, a, text, img_attrs):
+        """¿El control no tiene nombre accesible? Misma decisión para el
+        hallazgo visible y para el canal de problemas POTENCIALES en estados
+        inicialmente ocultos (E2, análisis integral v5.88.1)."""
+        lb, al, ti = _name_sources(a)
+        if kind.startswith('input:'):
+            # input de botón: su nombre es el value. submit y reset SIN el
+            # atributo ponen la etiqueta por defecto del navegador; type=button
+            # no pone ninguna, y value="" las deja a todas sin nombre
+            return not (al or lb or ti or p.native_label(a)
+                        or (a.get('value') or '').strip()
+                        or (kind != 'input:button' and 'value' not in a))
+        _img_names = []
+        for ia in img_attrs:
+            # el interior aria-hidden NO es nombre (accname: excluido del
+            # name-from-content) — el icono decorativo junto al texto no miente
+            if (ia.get('aria-hidden') or '').strip().lower() == 'true':
+                _img_names.append('')
+                continue
+            ilb, ial, iti = _name_sources(ia)
+            _img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
+        return not (text.strip() or al or lb or ti
+                    or ' '.join(x for x in _img_names if x).strip()
+                    or (kind == 'area' and (a.get('alt') or '').strip())
+                    or (kind == 'button' and p.native_label(a)))
+
     # 4.1.2: diálogos sin nombre (visibles). El nombre del diálogo viene del
     # autor: aria-label, aria-labelledby resuelto o title — nunca del contenido
     for a in p._dialogs_pend:
@@ -5434,37 +5518,28 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         if not ((a.get('title') or '').strip() or al or lb):
             p.iframes_no_title.append((a.get('src') or '')[:100])
             p.iframes_no_title_elems.append(a)
+    p.controls_pending = []      # (kind, attrs, estado inicial) sin nombre
+    p.controls_examined = 0
     for kind, a, text, img_attrs, hidden in p.controls_raw:
-        # disabled/hidden quedan fuera. El value de un <button> NO es su
+        # disabled queda fuera siempre. El value de un <button> NO es su
         # nombre (solo lo es en inputs) ni role=none exime (ACT 97a4e1)
-        if hidden or 'disabled' in a:
+        if 'disabled' in a:
             continue
-        lb, al, ti = _name_sources(a)
-        if kind.startswith('input:'):
-            # input de botón: su nombre es el value. submit y reset SIN el
-            # atributo ponen la etiqueta por defecto del navegador; type=button
-            # no pone ninguna, y value="" las deja a todas sin nombre
-            if al or lb or ti or p.native_label(a) or (a.get('value') or '').strip() \
-                    or (kind != 'input:button' and 'value' not in a):
-                continue
-            # su rol implícito es button: cuentan con los <button> (un hallazgo,
-            # no uno por type)
-            p.controls_by_kind.setdefault('button', []).append(a)
+        if hidden:
+            # E2: un control sin nombre dentro de un estado inicialmente
+            # oculto NO puntúa como fallo presente, pero se conserva como
+            # problema POTENCIAL con su estado de exposición.
+            _state = p.controls_initial_state.get(id(a))
+            if _state and _control_unnamed(
+                    kind, a,
+                    p.controls_potential_text.get(id(a), text),
+                    p.controls_potential_imgs.get(id(a), img_attrs)):
+                p.controls_pending.append((kind, a, _state))
             continue
-        _img_names = []
-        for ia in img_attrs:
-            # el interior aria-hidden NO es nombre (accname: excluido del
-            # name-from-content) — el icono decorativo junto al texto no miente
-            if (ia.get('aria-hidden') or '').strip().lower() == 'true':
-                _img_names.append('')
-                continue
-            ilb, ial, iti = _name_sources(ia)
-            _img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
-        if not (text.strip() or al or lb or ti
-                or ' '.join(x for x in _img_names if x).strip()
-                or (kind == 'area' and (a.get('alt') or '').strip())
-                or (kind == 'button' and p.native_label(a))):
-            p.controls_by_kind.setdefault(kind, []).append(a)
+        p.controls_examined += 1
+        if _control_unnamed(kind, a, text, img_attrs):
+            p.controls_by_kind.setdefault(
+                'button' if kind.startswith('input:') else kind, []).append(a)
     for level, a, text, hidden in p.headings_raw:
         if hidden:
             continue
@@ -6190,6 +6265,30 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     if p.labels_for_dups:
         add('low', '3.3.2', 'multi_label', n=len(p.labels_for_dups))
 
+    # E2 (análisis integral v5.88.1): controles sin nombre dentro de estados
+    # inicialmente ocultos. No entran en `findings` ni en el score — no son un
+    # fallo presente —, pero se conservan como problema POTENCIAL con su
+    # estado de exposición para que abrir el diálogo/desplegable se pueda
+    # planificar antes de que la barrera llegue al usuario.
+    potential_groups = {}
+    for _kind, _attrs, _state in p.controls_pending:
+        potential_groups.setdefault((_state, _kind), []).append(_attrs)
+    potential_findings = []
+    for (_state, _kind), _elems in potential_groups.items():
+        _tag = 'button' if _kind.startswith('input:') else _kind
+        _n = len(_elems)
+        potential_findings.append({
+            'severity': 'high',
+            'criterion': _crit(lang, '4.1.2'),
+            'signal': 'ctrl_name',
+            'potential': True,
+            'initial_state': _state,
+            'count': _n,
+            'issue': _t(lang, 'ctrl_name', n=_n).format(n=_n, tag=_tag),
+            'remediation': _t(lang, 'ctrl_name_rem'),
+            'paths': p._finding_paths(_elems)[:MAX_PATHS],
+        })
+
     severity_order = {'high': 0, 'medium': 1, 'low': 2}
     findings.sort(key=lambda h: severity_order[h['severity']])
     summary = {s: sum(1 for h in findings if h['severity'] == s)
@@ -6216,11 +6315,18 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         'score_note': _t(lang, 'score_note'),
         'not_measured': _not_measured(lang),
         'elements_scanned': p.elements,
+        'control_coverage': {
+            'examined': p.controls_examined,
+            'affected': sum(len(v) for v in p.controls_by_kind.values()),
+            'pending': len(p.controls_pending),
+        },
         'summary': summary,
         'findings': findings,
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if potential_findings:
+        res['potential_findings'] = potential_findings
     # Candidate budgets are genuine coverage gaps, unlike sampled examples.
     omitted = {'label_in_name': p.label_in_name_seen - len(p.label_in_name_raw),
                'aria_name_prohibited': p._name_proh_omitted}

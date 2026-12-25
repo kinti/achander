@@ -30,6 +30,7 @@ import argparse
 import json
 import sys
 from datetime import datetime, timezone
+from . import __version__ as VERSION
 from . import a11yi18n
 
 # Friction catalogue: the recurring ways a task breaks non-visually, each with
@@ -205,7 +206,6 @@ def seal_record(task, steps, outcome, url='', lang='en', trace=None):
     v = verdict(task, steps, outcome, url=url, lang=lang)
     if 'error' in v:
         return v
-    from .server import VERSION   # lazy: server imports this module
     record = {
         'format': JOURNEY_FORMAT,
         'engine_version': VERSION,

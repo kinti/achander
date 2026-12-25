@@ -29,6 +29,7 @@ import json
 import re
 from datetime import datetime, timezone
 
+from . import __version__ as VERSION
 from . import a11yi18n
 
 ORACLE_FORMAT = 'a11y-oracle/1'
@@ -175,7 +176,6 @@ def oracle(report, answers, lang='en', answered_by='human', resource_digests=Non
     answers = [a for a in (answers if isinstance(answers, list) else []) if isinstance(a, dict)]
     answered_by = ' '.join(str(answered_by or 'human').split())[:120] or 'human'
     results, rejected, unmatched = _judge(questions, answers, answered_by)
-    from .server import VERSION   # lazy: server imports this module
     record = {
         'format': ORACLE_FORMAT,
         'engine_version': VERSION,
@@ -259,7 +259,6 @@ def verify_record_live(record, lang='en', timeout=10):
     digests = record.get('resource_digests') if isinstance(record, dict) else None
     if not isinstance(digests, dict) or not digests:
         return base
-    import urllib.request
     # M-15 (auditoría 24-dic): el registro puede venir de una fuente que no
     # es de confianza — allowlist http/https (file:// era un oráculo de
     # ficheros locales: devolvía el hash real de un disco ajeno), tope de
@@ -271,7 +270,6 @@ def verify_record_live(record, lang='en', timeout=10):
     # literal '1') y la descarga pasa por _OPENER: un salto 302 a otro
     # netloc privado se corta SIEMPRE, no solo con el flag (antes urlopen
     # directo seguía el salto y traía el contenido interno).
-    from os import environ as _env
     from urllib.parse import urlsplit as _urlsplit
     from .a11yaudit import _OPENER, _forbid_private, _redirect_to_private
     _forbid = _forbid_private()

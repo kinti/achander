@@ -33,6 +33,7 @@ import hashlib
 import json
 import sys
 
+from . import __version__ as VERSION
 from .a11yfix import autofix as _autofix, _PAGE_LANG_RE
 from . import a11yi18n
 
@@ -53,7 +54,6 @@ def _sha(text):
 def build(html_text, lang=None, title=None, form_errors=True, page_lang=None):
     """Run the deterministic autofix once; return its sealed patch-set and
     the fixed html. The record is a fact about this run, not a promise."""
-    from .server import VERSION   # lazy: server importa este módulo arriba
     res = _autofix(html_text, lang=lang, title=title, form_errors=form_errors, page_lang=page_lang)
     if res.get('error'):
         # `not_applied` del registro sellado nace de la auditoría que falló:

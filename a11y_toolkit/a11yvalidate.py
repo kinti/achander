@@ -19,15 +19,15 @@ import sys
 import urllib.parse
 import urllib.request
 
+from . import __version__ as VERSION
 from .a11yaudit import compute_score
 
 BASE = 'https://validator.w3.org/nu/'
 
 
 def _ua():
-    # lazy: server importa este módulo arriba; la versión vive en un solo
-    # sitio (antes: UA hardcodeado dos majors atrás)
-    from .server import VERSION
+    # La versión vive en un solo sitio (antes: UA hardcodeado dos majors
+    # atrás). Se importa del paquete, nunca de server (sin ciclo).
     return f'a11y-toolkit/{VERSION} (WCAG audit; github.com/kinti/achander)'
 
 
@@ -90,7 +90,7 @@ def _process(resp, origin, lang='en'):
         })
     order = {'high': 0, 'medium': 1, 'low': 2}
     findings.sort(key=lambda h: order[h['severity']])
-    from .server import VERSION as _version
+    _version = VERSION
     return {
         'url': origin,
         'mode': 'w3c-nu',

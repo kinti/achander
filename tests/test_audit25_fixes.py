@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from a11y_toolkit.a11yaudit import (  # noqa: E402
     _in_tab_order, _is_native_focusable, audit_html)
+from a11y_toolkit import server  # noqa: E402
 from a11y_toolkit.server import _validate_tool_call  # noqa: E402
 
 
@@ -130,6 +131,40 @@ for idx in range(2, 7):
     assert err.get('code') == -32602, (idx, responses.get(idx), proc.stderr)
     assert 'pages' in json.dumps(err), (idx, err)
 assert 'result' in responses.get(99, {}), (responses.get(99), proc.stderr)
+
+# ── E1 (análisis integral): display en línea reabre dialog/popover cerrados ─
+for visible_html in (
+        '<dialog style="display:block"><button></button></dialog>',
+        '<dialog style="display:flex"><button></button></dialog>',
+        '<div popover style="display:block" role="note"><button></button></div>'):
+    assert finding(page(visible_html), 'ctrl_name') is not None, visible_html
+for hidden_html in (
+        '<dialog style="display:none"><button></button></dialog>',
+        '<dialog style="display:revert"><button></button></dialog>',
+        '<dialog style="display:var(--x)"><button></button></dialog>'):
+    assert finding(page(hidden_html), 'ctrl_name') is None, hidden_html
+
+# ── E2: los problemas POTENCIALES no puntúan, pero quedan con su estado ────
+_pot = page('<dialog aria-label="Test"><button></button></dialog>'
+            '<details><summary>More</summary><button></button></details>'
+            '<div popover role="note"><button></button></div>'
+            '<noscript><button></button></noscript>')
+assert not [f for f in _pot['findings'] if f['signal'] == 'ctrl_name'], _pot['findings']
+assert _pot['control_coverage'] == {'examined': 1, 'affected': 0, 'pending': 4}, _pot['control_coverage']
+_states = sorted(pf['initial_state'] for pf in _pot.get('potential_findings', []))
+assert _states == ['closed_details', 'closed_dialog', 'closed_popover', 'noscript'], _states
+for pf in _pot['potential_findings']:
+    assert pf['potential'] is True and pf['signal'] == 'ctrl_name' and pf['severity'] == 'high'
+# Un control CON nombre dentro del estado oculto no genera pendiente.
+_named_pending = page('<dialog><button>Save</button></dialog>')
+assert _named_pending['control_coverage']['pending'] == 0
+assert 'potential_findings' not in _named_pending
+
+# ── E3: la API Python directa valida igual que la ruta JSON-RPC ─────────────
+for bad_pages in ('abc', False, -1, 1.5, 21):
+    _bad_invoke = server.invoke('a11y_audit_url', {'html': '<p>x</p>', 'pages': bad_pages})
+    assert _bad_invoke.get('isError') is True, (bad_pages, _bad_invoke)
+    assert 'pages' in _bad_invoke['content'][0]['text'], (bad_pages, _bad_invoke)
 
 # ── F07: la publicación consulta la ejecución de la ETIQUETA, no la rama ────
 release_check = (ROOT / '.github/workflows/release-check.yml').read_text(encoding='utf-8')

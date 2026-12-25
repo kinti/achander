@@ -627,6 +627,11 @@ Each finding groups every instance of one signal on a page: 100 unlabeled
 images are one finding with `count: 100`, so the score measures signal types,
 not element counts. Heuristic findings that ask for review, such as a vague
 heading, weigh like any other finding of their severity.
+`control_coverage` reports `examined`, `affected` and `pending` controls.
+Unnamed controls inside a container that starts hidden (`dialog`, closed
+`details`, closed `popover`, `noscript`) do not lower the score yet; they
+appear in `potential_findings` with their `initial_state` so the barrier is
+planned before that state opens.
 It reflects what the automated checks saw; it is not a share of WCAG. Python
 callers can turn it into a level with `compute_verdict(findings, score)`: one
 of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where

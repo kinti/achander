@@ -126,9 +126,9 @@ main run died at the timeout. Playbook, in order:
    is ~17). If a lane dies at 50 TOO, stop calling it a slow runner:
    reproduce locally on that channel and find the hung suite by name.
 4. Publication is never affected by a cancelled main run: the release
-   gate polls the tag's own CI run (created last, so `per_page=1`
-   reads it). A red tag CI blocks every store; a cancelled main run
-   blocks nothing.
+   gate queries CI with `branch=$TAG`, so it polls the tag's own run
+   exactly and never confuses it with a main push sharing the same SHA.
+   A red tag CI blocks every store; a cancelled main run blocks nothing.
 
 ## Comparative validation
 

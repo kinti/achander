@@ -1027,6 +1027,15 @@ def _validate_tool_call(name, args):
 
 def invoke(name, args):
     args = {PARAM_ALIASES.get(k, k): v for k, v in (args or {}).items()}
+    # E3 (análisis integral v5.88.1): la API Python directa usa el MISMO
+    # validador que la ruta JSON-RPC. Antes `server.invoke('a11y_audit_url',
+    # {'pages': 'abc'})` llegaba al dominio y podía estallar con un TypeError
+    # interno; ahora devuelve result+isError controlado y descriptivo.
+    _problems = [problem for problem in _validate_tool_call(name, args)
+                 if 'value not in enum' not in problem]
+    if _problems:
+        return _content({'error': 'invalid tool call',
+                         'problems': _problems})
     if name == 'a11y_contrast_pair':
         return _content(pair_fn(args['fg'], args['bg'], lang=args.get('lang', 'en')))
     if name == 'a11y_contrast_image':

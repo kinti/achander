@@ -78,6 +78,17 @@ if (!ENGINE_LIVE) {
 }
 
 const bySignal = (report, signal) => (report.findings || []).find((f) => f.signal === signal);
+
+test('the npm engine version is pinned to the extension version', () => {
+  assert.match(source, /NPM_PKG = '@kinti\/a11y-toolkit@' \+ require\('\.\/package\.json'\)\.version/);
+  const editor = activate();
+  editor.reply(0, DOC_REPORT);
+  const promise = editor.run('a11y.auditFile');
+  return promise.then(() => {
+    assert.equal(editor.calls[0].args[0], '-y');
+    assert.equal(editor.calls[0].args[1], '@kinti/a11y-toolkit@' + require('./package.json').version);
+  });
+});
 const imgFinding = (report) => bySignal(report, 'img_no_alt');
 
 function activate(language = 'en') {

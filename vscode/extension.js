@@ -6,7 +6,10 @@ const vscode = require('vscode');
 const { spawn } = require('child_process');
 const path = require('path');
 
-const NPM_PKG = '@kinti/a11y-toolkit';
+// E6 (análisis integral v5.88.1): la extensión fija la MISMA versión que
+// publica. Antes npx podía descargar un motor futuro y cambiar el contrato
+// de diagnóstico sin tocar la extensión.
+const NPM_PKG = '@kinti/a11y-toolkit@' + require('./package.json').version;
 
 function runEngine(args, cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath) {
   return new Promise((resolve) => {

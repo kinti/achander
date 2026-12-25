@@ -379,7 +379,7 @@ def reference(directory='corpus', submission_path=None):
     caso) junto al informe — el comando documentado del README la acepta
     directamente (M-07, auditoría 24-dic: reference.json es un informe de
     evaluación, no una submission)."""
-    from . import server
+    from . import __version__ as VERSION
     sub = engine_submission(directory)
     if submission_path:
         os.makedirs(os.path.dirname(submission_path), exist_ok=True)
@@ -388,7 +388,7 @@ def reference(directory='corpus', submission_path=None):
                 f.write(json.dumps(entry, ensure_ascii=False,
                                    sort_keys=True) + '\n')
     res = evaluate(sub, directory, submission_name='a11y-toolkit reference')
-    res['engine'] = {'name': 'a11y-toolkit', 'version': server.VERSION}
+    res['engine'] = {'name': 'a11y-toolkit', 'version': VERSION}
     return res
 
 

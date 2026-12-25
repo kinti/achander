@@ -11,8 +11,8 @@ fragment mode: element findings with their lines, no phantom page signals.
   files changed since `HEAD`, including untracked files. High and medium findings
   block the audit. Open the **Problems** panel to find the affected files.
 
-Runs the self-contained npm package (`npx -y @kinti/a11y-toolkit`): the
-pure-stdlib Python engine ships inside it — only `python3` (≥3.9) must
+Runs the self-contained npm package with the SAME version as the
+extension (`npx -y @kinti/a11y-toolkit@<extension-version>`): the pure-stdlib Python engine ships inside it — only `python3` (≥3.9) must
 exist on the machine. No settings, no telemetry.
 
 Install a `.vsix` from the Command Palette with **Extensions: Install from

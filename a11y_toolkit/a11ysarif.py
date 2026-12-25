@@ -17,6 +17,7 @@ CLI:
 import argparse
 import json
 
+from . import __version__ as VERSION
 from .a11yact import _NOT_DEAD
 from .a11yaudit import normalize_signal  # noqa: E402  (compat 5.10)
 import sys
@@ -95,8 +96,7 @@ def from_report(report, driver_version=None, standard=None, target=None):
     if driver_version is None:
         # versión del driver = fuente única (estaba congelada en '3.2.0' con el
         # motor en 5.26: GitHub mostraba una versión muerta en code scanning)
-        from .server import VERSION as _V   # lazy: server importa este módulo
-        driver_version = _V
+        driver_version = VERSION
     from . import a11yen301549 as _enstd
     rules = {}
     results = []

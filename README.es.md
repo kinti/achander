@@ -621,6 +621,11 @@ Cada hallazgo agrupa todas las instancias de una misma señal en una página:
 tipos de señal, no número de elementos. Los hallazgos heurísticos que piden
 revisión, como un encabezado vago, pesan como cualquier hallazgo de su
 severidad.
+`control_coverage` informa de controles `examined`, `affected` y `pending`.
+Los controles sin nombre dentro de un contenedor que empieza oculto
+(`dialog` cerrado, `details` contraído, `popover` cerrado, `noscript`) no
+bajan todavía la nota; aparecen en `potential_findings` con su
+`initial_state` para planificar la barrera antes de abrir ese estado.
 Refleja lo que vieron las comprobaciones automáticas; no es un porcentaje de
 WCAG. Quien usa el motor desde Python puede convertirla en un nivel con
 `compute_verdict(findings, score)`: uno entre `serious_findings`, `clean`,
