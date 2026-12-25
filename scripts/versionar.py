@@ -50,6 +50,28 @@ def rotar_pendiente(texto, nueva, hoy):
     return f'{cabeza}\n\n## main — pendiente\n\n{bloque}\n\n{resto}'
 
 
+def pendiente_guard(texto):
+    """Regla VITAL en formato máquina (AGENTS.md): una pendiente VACÍA no
+    puede versionarse. Cubre los dos casos: no hay nada que publicar, o un
+    cambio de capacidades públicas llegó sin su publicación — el caso real
+    del 25-dic (commit de motor sin CHANGELOG) solo lo cazaba test_solido
+    DESPUÉS del bump, con mensaje críptico y los ficheros ya versionados.
+    Sin marcador también se niega: antes era un ⚠ y la release seguía sin
+    rotar (el mismo fallo, pero llegando tarde). Función pura, como
+    rotar_pendiente: None = seguir; str = negativa con la regla a la vista."""
+    marcador = '## main — pendiente'
+    if marcador not in texto:
+        return ('CHANGELOG sin sección "## main — pendiente": no se puede '
+                'cerrar lo que no existe; arréglalo antes de versionar.')
+    cuerpo = texto.split(marcador, 1)[1].split('\n## ', 1)[0]
+    if not any(linea.strip() for linea in cuerpo.splitlines()):
+        return ('la sección "## main — pendiente" está VACÍA: o no hay nada '
+                'que publicar, o un cambio llegó sin su publicación (regla '
+                'VITAL en AGENTS.md: CHANGELOG y READMEs en el mismo commit). '
+                'Escribe la entrada y repite la orden.')
+    return None
+
+
 def main():
     if len(sys.argv) < 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1] or ''):
         print(__doc__)
@@ -88,18 +110,24 @@ def main():
     else:
         print(f'versionando {actual} → {nueva}')
     if not ya_versionado:
-        # CHANGELOG: la sección "main — pendiente" se cierra como la versión
-        # que se publica (F08 de la revisión externa 2026-12-23) y se abre una
-        # pendiente nueva vacía. El histórico queda fechado por release.
+        # REGLA VITAL (AGENTS.md) en formato máquina, ANTES de tocar nada:
+        # una pendiente vacía no puede versionarse (nada que publicar, o un
+        # cambio sin su publicación — el commit de motor sin CHANGELOG del
+        # 25-dic solo lo cazaba la suite tras el bump, tarde y a medias)
         import datetime as _dt
         _chg = os.path.join(AQUI, 'CHANGELOG.md')
+        _aviso = pendiente_guard(open(_chg, encoding='utf-8').read())
+        if _aviso:
+            print(_aviso)
+            return 2
+        # CHANGELOG: la sección "main — pendiente" se cierra como la versión
+        # que se publica (F08 de la revisión externa 2026-12-23) y se abre una
+        # pendiente nueva vacía. El histórico queda fechado por release. El
+        # guard ya garantizó el marcador: sin él la negativa fue antes.
         _texto = open(_chg, encoding='utf-8').read()
         _rotado = rotar_pendiente(_texto, nueva, _dt.date.today().isoformat())
-        if _rotado is not None:
-            open(_chg, 'w', encoding='utf-8').write(_rotado)
-            print(f'  ✓ CHANGELOG: sección {nueva} — {_dt.date.today().isoformat()} cerrada, pendiente nueva abierta')
-        else:
-            print('  ⚠ CHANGELOG sin sección "main — pendiente": sin rotar')
+        open(_chg, 'w', encoding='utf-8').write(_rotado)
+        print(f'  ✓ CHANGELOG: sección {nueva} — {_dt.date.today().isoformat()} cerrada, pendiente nueva abierta')
         # la rev del ejemplo pre-commit viaja con el release (test_solido la
         # pinea a la versión empaquetada): READMEs x3 + .pre-commit-hooks.yaml
         for _rf in ('README.md', 'README.es.md', 'README.gl.md', '.pre-commit-hooks.yaml'):

@@ -49,7 +49,9 @@ change and needs its regression test in the same commit.
 - Release flow: `make release V=X.Y.Z` (atomic bump, full-suite gate — every
   `tests/test_*.py` by discovery, single
   v-prefixed commit, tag, push — PyPI publishes the tag). No intermediate work
-  commits; the working tree is picked up whole.
+  commits; the working tree is picked up whole. The bump REFUSES an empty or
+  missing `## main — pendiente` (the VITAL rule made mechanical: the
+  publication rides in the same commit or the release does not start).
 - Internal/strategy material NEVER goes in this repo (pre-commit guard blocks
   it; drafts live outside). Public docs are English; CHANGELOG keeps history.
 - Bilingual output: every user-facing message exists in es AND en catalogs.

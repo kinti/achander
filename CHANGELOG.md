@@ -2,6 +2,33 @@
 
 ## main — pendiente
 
+## 5.88.1 — 2026-12-25
+
+- The release ritual closes its two honest gaps, both live lessons of this
+  week. `make release` now refuses to run when the CHANGELOG's
+  `main — pendiente` section is empty: an empty pendiente means either
+  nothing to release or a capability change that arrived without its
+  publication — the VITAL rule of AGENTS.md made mechanical, stopping
+  BEFORE any file is bumped (engine changes once reached the release gate
+  with an empty pendiente; only the test suite caught it, after the bump,
+  with a cryptic message). A missing pendiente marker is now a hard
+  refusal too, where before it printed a warning and released without
+  rotating. And the publish workflow verifies the MCP registry the way it
+  already verified PyPI and npm: after publishing `server.json` it polls
+  the canonical registry endpoint
+  (`/v0.1/servers/io.github.kinti%2Fa11y-toolkit/versions/X`) until the
+  registry really serves that exact name and version, failing red after a
+  bounded 10-minute wait — the third store's verification was manual on
+  every release until now. Pinned by `tests/test_changelog_order.py`
+  (guard contract plus wiring order) and the new `tests/test_publish_gates.py`
+  (step presence, canonical endpoint, bounded retries, unconditional run,
+  placement after the publish step). What it does NOT do: the guard judges
+  the pendiente's EXISTENCE, not its truth — whether the entry honestly
+  describes the change stays human judgment; the registry check trusts the
+  registry's own response (it verifies name and version, nothing beyond);
+  and the VS Code marketplace publication remains credential-gated exactly
+  as before.
+
 ## 5.88.0 — 2026-12-25
 
 - The independent audit of 2026-12-25 closed F01-F07, each pinned by

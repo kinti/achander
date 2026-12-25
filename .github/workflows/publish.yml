@@ -102,6 +102,28 @@ jobs:
           mcp-publisher login github-oidc
           mcp-publisher publish
 
+      # Regla VITAL del ritual (25-dic): la tercera tienda también se
+      # VERIFICA. PyPI y npm ya tienen su espera; el registro se publicaba
+      # y nadie comprobaba que lo SIRViera (verificación manual en cada
+      # release). Siempre corre: cuando el publish se saltó por versión ya
+      # registrada, la verificación lo confirma igual. El endpoint canónico
+      # es /v0.1/servers/<id>/versions/X (el /v0/servers?search= está
+      # paginado y devuelve versiones viejas).
+      - name: Verify the registry serves this version
+        run: |
+          VERSION="$(python3 -c "import json; print(json.load(open('server.json'))['version'])")"
+          echo "server.json version: ${VERSION}"
+          for attempt in $(seq 1 40); do
+            if curl -fsS --max-time 12 "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kinti%2Fa11y-toolkit/versions/${VERSION}" \
+                 | python3 -c 'import json,sys; s = json.load(sys.stdin)["server"]; sys.exit(0 if s["name"] == "io.github.kinti/a11y-toolkit" and s["version"] == sys.argv[1] else 1)' "$VERSION"; then
+              echo "the MCP registry serves ${VERSION} (attempt ${attempt})"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::the MCP registry does not serve ${VERSION} after 10 minutes — publish incomplete"
+          exit 1
+
   publish:
     needs: build
     runs-on: ubuntu-latest
