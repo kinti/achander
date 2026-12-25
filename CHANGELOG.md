@@ -2,6 +2,30 @@
 
 ## main — pendiente
 
+## 5.89.1 — 2026-12-25
+
+- The release ritual now creates the GitHub Release itself, closing the
+  gap the day exposed: `make release` tagged and pushed but the Releases
+  page does not come from a push, so it sat at v5.81.2 through fifteen
+  tags (5.82.0 to 5.89.0 were backfilled by hand on 2026-12-25). After a
+  successful push, versionar ensures the release for the tag — notes
+  taken from this CHANGELOG's section for the exact version (prefix-exact:
+  5.88 does not match 5.88.1), an honest commit-history fallback for
+  versions older than the current format, and `--latest` set explicitly.
+  Idempotent in every path that ends with the tag on the remote: the
+  fresh push, the early resume ("already tagged on the remote" now
+  verifies and creates it instead of just returning) and deploy.py's
+  post-push verification, so repeating `make release V=X` after a network
+  failure converges. The suite that simulates deploy.py stubs the
+  versionar module — the first run of this test suite reached the real
+  `gh` and created two bogus releases (v1.1.0, v1.0.0), deleted the same
+  day; that lesson is pinned in the test's docstring. What it does NOT
+  do: it trusts an authenticated `gh` on the publishing machine (CI never
+  runs it); a failing creation returns rc 2 with the manual command
+  printed, and the rerun converges; it never edits or deletes existing
+  releases, and it does not upload artifacts (the stores gate on CI, the
+  VSIX stays an artifact until its credentials arrive).
+
 ## 5.89.0 — 2026-12-25
 
 - The integral re-analysis after 5.88.1 closes the precision, contract and maintenance findings it surfaced. Static initial-state visibility now also honors author inline CSS: `<dialog style="display:block">` and a popover reopened the same way are audited as visible, while `display:revert` keeps the UA-hidden default (E1). Problems inside initially hidden containers no longer disappear: unnamed controls are reported in a new `potential_findings` channel with `initial_state` (`closed_dialog|closed_details|closed_popover|noscript`) and `potential: true`, outside the score; `control_coverage` now reports `examined`, `affected` and `pending` controls so a perfect score cannot hide an unexamined interactive state (E2). The Python `server.invoke()` API now runs the same schema validator as JSON-RPC and returns a controlled `isError` result for invalid integer/type parameters; enum errors stay in each tool's domain for backward compatibility (E3). Unused imports were removed and the lazy `from .server import VERSION` cycles are gone: oracle, journey, patches, SARIF and validate read the single version from the package itself, pinned by `tests/test_module_graph.py` (E4/P2). AGENTS.md and docs/AUDIT-2026-12.md now describe the exact `branch=$TAG` release filter (E5). The VS Code extension pins `@kinti/a11y-toolkit@<extension-version>` instead of fetching the latest engine through npx (E6). A new `tests/test_perf_budget.py` alarms if the 2,000-field static audit exceeds 1.5 s (P3). What it does NOT do: the potential channel is heuristic text evidence, not a rendered verdict; inline `display: var(--x)` still defers to the rendered pass; and the large-module decomposition remains a planned refactor, not a silent rewrite of scoring behavior.

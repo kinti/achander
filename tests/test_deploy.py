@@ -3,12 +3,22 @@ import contextlib
 import io
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import deploy
+
+# deploy.py ensures the GitHub release through versionar after verifying the
+# remote refs. Tests here must NEVER reach the real gh (it once created two
+# bogus releases v1.1.0/v1.0.0 straight from this suite — deleted the same
+# day), so the versionar module is pre-seeded as a stub before deploy can
+# import it.
+_stub = types.ModuleType('versionar')
+_stub.asegura_release_github = lambda version, changelog=None: 0
+sys.modules.setdefault('versionar', _stub)
 
 
 class Deployment(unittest.TestCase):

@@ -106,6 +106,14 @@ def deploy(target, publish):
     head = git('rev-parse', 'HEAD')
     if remote(tag) != (head, head):
         raise ValueError('Could not verify both remote refs against local HEAD')
+    # The GitHub release page does not come from the push (Dec 25 lesson):
+    # the resume path here pushes without running versionar again, so the
+    # release must be ensured at this single shared point. Idempotent.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import versionar as _versionar
+    if _versionar.asegura_release_github(target) != 0:
+        raise ValueError('The GitHub release could not be created; run it '
+                         'manually with the printed command.')
     print(f'GitHub main and {tag} verified at {head}. Check package jobs separately:')
     print('https://github.com/kinti/achander/actions?query=sha%3A' + head)
 

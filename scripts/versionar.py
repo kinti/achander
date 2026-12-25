@@ -72,6 +72,51 @@ def pendiente_guard(texto):
     return None
 
 
+def notas_changelog(texto, version):
+    """La sección del CHANGELOG de UNA versión, sin la cabecera ni la
+    sección siguiente. Prefijo exacto («## 5.88 » no casa «## 5.88.1 — »).
+    None si no hay sección (versiones anteriores al formato actual).
+    Función pura, testable sin tocar el fichero real."""
+    for linea in texto.splitlines():
+        if linea.startswith('## ' + version + ' ') or linea == '## ' + version:
+            cuerpo = []
+            for s in texto.split(linea, 1)[1].split('\n## ', 1)[0].splitlines():
+                cuerpo.append(s)
+            bloque = '\n'.join(cuerpo).strip('\n')
+            return bloque or None
+    return None
+
+
+def asegura_release_github(version, changelog=None):
+    """La release de GITHUB del tag — el push NO la crea solo: la página de
+    Releases quedó parada en v5.81.2 durante 15 tags (la 5.82.0 a la
+    5.89.0 se rellenaron a mano el 25-dic). Notas del CHANGELOG (con
+    fallback honesto para versiones anteriores al formato). Idempotente:
+    si ya existe se verifica y se sigue — repetir `make release V=X` tras
+    un fallo de red CONVERGE (la reanudación temprana la crea). Devuelve
+    0 (listo) o 1 (fallo: el mensaje lleva el comando manual)."""
+    tag = 'v' + version
+    if changelog is None:
+        changelog = open(os.path.join(AQUI, 'CHANGELOG.md'), encoding='utf-8').read()
+    notas = notas_changelog(changelog, version) or (
+        f'Tag release {version}. See the commit history for the exact '
+        'contents (this version predates the current CHANGELOG format).')
+    existe = subprocess.run(['gh', 'release', 'view', tag], capture_output=True)
+    if existe.returncode == 0:
+        print(f'  ✓ GitHub Release {tag} ya existe')
+        return 0
+    creada = subprocess.run(['gh', 'release', 'create', tag, '--title', tag,
+                             '--notes', notas, '--latest'], capture_output=True)
+    if creada.returncode == 0:
+        print(f'  ✓ GitHub Release {tag} creada (Latest) con las notas del CHANGELOG')
+        return 0
+    print(f'  ✗ GitHub Release {tag} no se pudo crear: '
+          + creada.stderr.decode(errors="replace").strip()[:200])
+    print(f'  manual: gh release create {tag} --title {tag} '
+          f'--notes "<sección {version} del CHANGELOG>" --latest')
+    return 1
+
+
 def main():
     if len(sys.argv) < 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1] or ''):
         print(__doc__)
@@ -102,8 +147,11 @@ def main():
             ['git', 'ls-remote', '--tags', 'origin', f'refs/tags/v{nueva}'],
             cwd=AQUI, capture_output=True).stdout.strip()
         if tag_remoto:
-            print(f'v{nueva} ya está etiquetada EN EL REMOTO y publicada: nada que hacer')
-            return 0
+            print(f'v{nueva} ya está etiquetada EN EL REMOTO: verifico la '
+                  'release de GitHub y cierro')
+            # la página de Releases NO nace del push: si el paso falló tras
+            # etiquetar, la reanudación converge (25-dic)
+            return asegura_release_github(nueva)
         print(f'los ficheros YA están en {nueva} y el tag NO está en el remoto '
               '(intento previo fallido o push pendiente): REANUDANDO — gate '
               'completo y, con --tag, commit+tag+push')
@@ -257,6 +305,10 @@ def main():
         assert r.returncode == 0, 'push falló'
         print(f'✓ v{nueva} commiteada, etiquetada y empujada (PyPI publica el tag; '
               f'registro: mcp-publisher publish)')
+        # la release de GitHub no nace del push (lección 25-dic): asegurarla
+        # aquí. Fallo → rc 2 y la reanudación la crea.
+        if asegura_release_github(nueva) != 0:
+            return 2
     else:
         print(f'✓ {nueva} lista en los 4 ficheros. Commitea, etiqueta v{nueva} y empuja.')
     return 0
