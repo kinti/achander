@@ -339,6 +339,8 @@ the elements the report can locate in the original source, and
 # Check custom button/link roles for missing or unparseable tabindex.
 # Confirm keyboard access after scripts run. Each SVG control counts once.
 # Check fallback roles, keyboard access and live regions
+A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # strict origin checks on every HTTP redirect
+achander audit --file buttons.html  # check button names with content-visibility:hidden and visibility:initial
 achander audit --file page.html > audit.json  # check numeric ARIA values, including invalid NaN and 1_0
 # Find a button by its accessible name
 achander locate --file page.html --query "Save" --role button
@@ -436,7 +438,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.89.3
+    rev: v5.89.4
     hooks:
       - id: achander-audit
 ```

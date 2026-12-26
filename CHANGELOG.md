@@ -2,6 +2,19 @@
 
 ## main — pendiente
 
+## 5.89.4 — 2026-12-26
+
+- With A11Y_FORBID_PRIVATE_ORIGIN enabled, the static HTTP client checks
+  every redirect, including same-host hops, before optional operator checks.
+  Empty resolver results are denied. Local development defaults remain
+  unchanged. Application checks do not replace outbound network isolation.
+
+- Static accessible names: discard invalid literal visibility declarations
+  before resolving inline CSS priority, skip content-visibility:hidden
+  contents and allow visibility:initial to restore inherited visibility.
+  Covers hidden button text and visible descendants. This does not resolve
+  custom properties, external stylesheets or runtime layout.
+
 ## 5.89.3 — 2026-12-25
 
 - The suite-import bootstrap that every other test file carries: the

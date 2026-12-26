@@ -297,10 +297,12 @@ print('6. catálogo en/es parejo y ACT_MAP (23a2a8, 8fc3b6) ✓')
 # ── 7. pase renderizado: svg[role=img] coincide con el estático ──────────────
 try:
     import playwright  # noqa: F401 — sonda de la dependencia real, como test_dom
-    a11ydom._get_browser()   # arranque real: sin Chromium (ni otro navegador) no hay pase
+    probe_browser = a11ydom._get_browser()
 except Exception as _e:  # noqa: BLE001 — sin Playwright, sin driver o sin navegador
     print(f'SKIP test_c111 (renderizado): {type(_e).__name__}: {str(_e)[:80]}')
     sys.exit(0)
+if isinstance(probe_browser, a11ydom._NoPoolBrowser):
+    probe_browser.close()
 
 
 def both(name, body):

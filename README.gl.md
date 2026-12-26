@@ -224,6 +224,8 @@ os elementos que o informe pode localizar no código orixinal, e
 # Revisa os roles button/link sen tabindex ou cun valor que non se pode interpretar.
 # Comproba o teclado tras executar os scripts. Cada control SVG conta unha vez.
 # Revisa roles alternativos, acceso por teclado e rexións dinámicas
+A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # control estrito de orixe en cada redirección HTTP
+achander audit --file buttons.html  # comproba nomes de botóns con content-visibility:hidden e visibility:initial
 achander audit --file page.html > audit.json  # detecta valores ARIA numéricos inválidos como NaN e 1_0
 # Busca un botón polo seu nome accesible
 achander locate --file page.html --query "Save" --role button
@@ -283,7 +285,7 @@ defecto, cámbiase con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.89.3
+    rev: v5.89.4
     hooks:
       - id: achander-audit
 ```

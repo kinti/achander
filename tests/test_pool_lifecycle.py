@@ -43,43 +43,53 @@ with open(_state, 'w', encoding='utf-8') as f:
 
 from a11y_toolkit import a11ydom  # noqa: E402
 
-# 1) sr_transcript CON auth_state: en el código viejo, su finally paraba el
-# driver y dejaba el browser del pool huérfano
-r1 = a11ydom.sr_transcript(URL, auth_state=_state)
-assert not any('Event loop' in str(v) for v in (r1.get('error'), r1)), r1
+def check_lifecycle(pooled):
+    # 1) sr_transcript CON auth_state: en el código viejo, su finally paraba el
+    # driver y dejaba el browser del pool huérfano
+    r1 = a11ydom.sr_transcript(URL, auth_state=_state)
+    assert not any('Event loop' in str(v) for v in (r1.get('error'), r1)), r1
 
-# 2) la llamada siguiente (la que el revisor veía morir): MISMO proceso
-try:
-    r2 = a11ydom.audit_dom_url(URL, auth_state=_state)
-except Exception as e:  # noqa: BLE001
-    raise AssertionError(f'segunda llamada murió: {e}') from e
-assert 'error' not in r2, r2.get('error')
-assert r2['mode'] == 'rendered'
+    # 2) la llamada siguiente (la que el revisor veía morir): MISMO proceso
+    try:
+        r2 = a11ydom.audit_dom_url(URL, auth_state=_state)
+    except Exception as e:  # noqa: BLE001
+        raise AssertionError(f'segunda llamada murió: {e}') from e
+    assert 'error' not in r2, r2.get('error')
+    assert r2['mode'] == 'rendered'
 
-# 3) tercera sin auth_state: reutiliza el MISMO browser del pool (caliente)
-r3 = a11ydom.audit_dom_url(URL)
-assert 'error' not in r3, r3.get('error')
-assert r3 is not r2
+    # 3) tercera sin auth_state: reutiliza el MISMO browser del pool (caliente)
+    r3 = a11ydom.audit_dom_url(URL)
+    assert 'error' not in r3, r3.get('error')
+    assert r3 is not r2
 
-# 4) reflow con auth_state (P2 de la misma revisión: el parámetro existía y
-# se ignoraba) — con sesión debe cargar, no devolver el error de la cookie
-r4 = a11ydom.audit_reflow(URL, auth_state=_state)
-assert 'error' not in r4, r4.get('error')
-assert r4['mode'] == 'reflow'
+    # 4) reflow con auth_state (P2 de la misma revisión: el parámetro existía y
+    # se ignoraba) — con sesión debe cargar, no devolver el error de la cookie
+    r4 = a11ydom.audit_reflow(URL, auth_state=_state)
+    assert 'error' not in r4, r4.get('error')
+    assert r4['mode'] == 'reflow'
 
-# 5) el pool sigue vivo y COHERENTE: mismo browser, driver y browser juntos
-assert a11ydom._POOL['browser'] is not None and a11ydom._POOL['playwright'] is not None
-assert a11ydom._POOL['browser'].is_connected()
-a11ydom._close_pool()
-assert a11ydom._POOL['browser'] is None and a11ydom._POOL['playwright'] is None
+    # 5) el pool sigue vivo y COHERENTE: mismo browser, driver y browser juntos
+    if pooled:
+        assert a11ydom._POOL['browser'] is not None and a11ydom._POOL['playwright'] is not None
+        assert a11ydom._POOL['browser'].is_connected()
+    else:
+        assert a11ydom._POOL["browser"] is None and a11ydom._POOL["playwright"] is None
+    a11ydom._close_pool()
+    assert a11ydom._POOL['browser'] is None and a11ydom._POOL['playwright'] is None
 
-# 6) tras cerrar, el pool renace limpio (una llamada más)
-r5 = a11ydom.audit_dom_url(URL)
-assert 'error' not in r5, r5.get('error')
-a11ydom._close_pool()
+    # 6) tras cerrar, el pool renace limpio (una llamada más)
+    r5 = a11ydom.audit_dom_url(URL)
+    assert 'error' not in r5, r5.get('error')
+    a11ydom._close_pool()
+    return r2['score']
+
 
 for flag in ('0', '1'):
     with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag}):
+        score = check_lifecycle(flag == '1')
+        if flag == '0':
+            isolated_score = score
+        assert score == isolated_score
         with patch.object(a11ydom, '_detect_browser', side_effect=RuntimeError('launch failed')):
             try:
                 a11ydom.audit_dom_url(URL)
@@ -99,7 +109,7 @@ for flag in ('0', '1'):
             assert asyncio._get_running_loop() is None
         else:
             assert not a11ydom._POOL['browser'].contexts
-        assert a11ydom.audit_dom_url(URL, auth_state=_state)['score'] == r2['score']
+        assert a11ydom.audit_dom_url(URL, auth_state=_state)['score'] == score
         assert 'error' not in a11ydom.contrast_walk(URL, dark=True)
         assert 'error' not in a11ydom.audit_dom_url(URL)
         a11ydom._close_pool()

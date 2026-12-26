@@ -1,6 +1,6 @@
 {
   "name": "@kinti/a11y-toolkit",
-  "version": "5.89.3",
+  "version": "5.89.4",
   "mcpName": "io.github.kinti/a11y-toolkit",
   "description": "Achander: zero-dependency WCAG 2.2 accessibility engine (34 MCP tools + CLI): audits, contrast fixing, SARIF, EARL/ACT, CI ratchet. Self-contained: the pure-stdlib Python engine ships inside and runs via python3 \u2014 no downloads, no installs.",
   "license": "MIT",

@@ -2087,7 +2087,7 @@ _UA_FONT_UNKNOWN = frozenset(('small', 'sub', 'sup', 'big', 'code', 'kbd', 'samp
 _CSS_COMMENT_RX = re.compile(r'/\*.*?\*/', re.S)
 # Start only once per property token, even when a long token has no colon.
 _CSS_DECL_RX = re.compile(r'(?<![-a-zA-Z])([-a-zA-Z]+)\s*:\s*([^;]*)')
-_CSS_VISIBILITY_RX = re.compile(r'(?:^|;)\s*(display|visibility)\s*:\s*([^;]*)', re.I)
+_CSS_VISIBILITY_RX = re.compile(r'(?:^|;)\s*(display|visibility|content-visibility)\s*:\s*([^;]*)', re.I)
 _CSS_IMPORTANT_RX = re.compile(r'!\s*important\s*$', re.I)
 _CSS_SIMPLE_RX = re.compile(r'(?:[a-zA-Z][\w-]*)?(?:[.#][\w-]+)*$')
 # sin salto de línea posible, el line-height no recorta nada (ACT 78fd32 pide
@@ -2175,6 +2175,39 @@ def _own_important_spacing(frames):
     return state
 
 
+_CSS_GLOBAL_VALUES = frozenset('initial inherit unset revert revert-layer'.split())
+_DISPLAY_OUTER = frozenset('inline block run-in'.split())
+_DISPLAY_INNER = frozenset('flow flow-root flex grid table ruby math'.split())
+_DISPLAY_SINGLE = frozenset((
+    'none contents inline-block inline-table inline-flex inline-grid '
+    'table-row-group table-header-group table-footer-group table-row table-cell '
+    'table-column-group table-column table-caption ruby-base ruby-text '
+    'ruby-base-container ruby-text-container -webkit-box -webkit-inline-box '
+    '-webkit-flex -webkit-inline-flex -ms-flexbox -ms-inline-flexbox'
+).split())
+
+
+def _valid_visibility_value(prop, value):
+    """Filter invalid literals before cascade. Leave substitutions unresolved."""
+    value = value.lower()
+    if value in _CSS_GLOBAL_VALUES or 'var(' in value or 'env(' in value or '\\' in value:
+        return True
+    if prop == 'visibility':
+        return value in ('visible', 'hidden', 'collapse')
+    if prop == 'content-visibility':
+        return value in ('visible', 'hidden', 'auto')
+    if value in _DISPLAY_SINGLE:
+        return True
+    tokens = value.split()
+    if not 1 <= len(tokens) <= 3:
+        return False
+    parts = set(tokens)
+    inner = parts & _DISPLAY_INNER
+    return (len(parts) == len(tokens) and len(parts & _DISPLAY_OUTER) <= 1
+            and len(inner) <= 1 and parts <= _DISPLAY_OUTER | _DISPLAY_INNER | {'list-item'}
+            and ('list-item' not in parts or inner <= {'flow', 'flow-root'}))
+
+
 def _css_declarations(style, pattern=_CSS_DECL_RX):
     """Declaraciones de un atributo style o del cuerpo de una regla →
     {propiedad: (valor, important)} con la cascada del mismo origen: gana la
@@ -2188,6 +2221,8 @@ def _css_declarations(style, pattern=_CSS_DECL_RX):
             value = value[:important.start()].rstrip()
         if not value:
             continue
+        if pattern is _CSS_VISIBILITY_RX and not _valid_visibility_value(prop, value):
+            continue
         previous = out.get(prop)
         if previous is None or important or not previous[1]:
             out[prop] = (value, bool(important))
@@ -2195,11 +2230,11 @@ def _css_declarations(style, pattern=_CSS_DECL_RX):
 
 
 def _inline_css_visibility(attrs):
-    """(display, visibility) resueltos del estilo EN LÍNEA, con comentarios,
+    """(display, visibility, content-visibility) resueltos del estilo EN LÍNEA, con comentarios,
     strings y repeticiones saneados. display:none no es restaurable por un
     descendiente; visibility:hidden/collapse SÍ (F03, 2ª auditoría)."""
     if not attrs.get('style'):
-        return '', ''
+        return '', '', ''
     style = attrs['style']
     # Anchor names at declaration boundaries. Retrying an unanchored
     # property match at every byte of a long invalid token is quadratic.
@@ -2209,12 +2244,13 @@ def _inline_css_visibility(attrs):
         style = _CSS_STRING_RX.sub('""', style)
     declarations = _css_declarations(style, _CSS_VISIBILITY_RX)
     return (declarations.get('display', ('',))[0].strip().lower(),
-            declarations.get('visibility', ('',))[0].strip().lower())
+            declarations.get('visibility', ('',))[0].strip().lower(),
+            declarations.get('content-visibility', ('',))[0].strip().lower())
 
 
 def _inline_hidden(attrs):
     """Resolve repeated inline declarations before testing visibility."""
-    display, visibility = _inline_css_visibility(attrs)
+    display, visibility, _ = _inline_css_visibility(attrs)
     return display == 'none' or visibility in ('hidden', 'collapse')
 
 
@@ -3171,13 +3207,13 @@ class _Auditor(HTMLParser):
         # aria-hidden=false cannot expose descendants of a hidden ancestor.
         # display:none/[hidden] tampoco; visibility:hidden SÍ se reabre desde
         # un descendiente con visibility:visible (F03, 2ª auditoría).
-        _inline_display, _inline_visibility = _inline_css_visibility(a)
+        _inline_display, _inline_visibility, _content_visibility = _inline_css_visibility(a)
         _own_hidden = ('hidden' in a or _inline_display == 'none'
                        or _inline_visibility in ('hidden', 'collapse'))
         _visibility_hidden = self._visibility_hidden_stack[-1]
         if _inline_visibility in ('hidden', 'collapse'):
             _visibility_hidden = True
-        elif _inline_visibility == 'visible':
+        elif _inline_visibility in ('visible', 'initial'):
             _visibility_hidden = False
         _inh, _inh_aria = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
@@ -3260,7 +3296,11 @@ class _Auditor(HTMLParser):
                                    and not _inline_display_visible(a))
         if tag not in _VOID:
             self._depth += 1
-            self._hidden_stack.append((_hidden, _hidden_aria))
+            # Skipped contents cannot be restored by a descendant. Keep the
+            # host itself available for explicit names and control checks.
+            _skip_contents = _content_visibility == 'hidden'
+            _regular_css_hidden = _regular_css_hidden or _skip_contents
+            self._hidden_stack.append((_hidden or _skip_contents, _hidden_aria))
             self._regular_css_hidden_stack.append(_regular_css_hidden)
             self._visibility_hidden_stack.append(_visibility_hidden)
             self._css_hidden_stack.append(
@@ -3288,7 +3328,7 @@ class _Auditor(HTMLParser):
             if tag == 'html' or a.get('lang') or a.get('xml:lang'):
                 self._language_owners.append((tag, a))
             if first_id:
-                self._open_ids.append((a['id'], self._depth, _hidden))
+                self._open_ids.append((a['id'], self._depth, _hidden or _skip_contents))
             if self._columns is not None:
                 if self._columns.valid:
                     self._columns.start(tag, a, self._el_stack[-1][1], _hidden)
@@ -6485,6 +6525,8 @@ def _redirect_to_private(url):
     try:
         host = urlsplit(url).hostname or ''
         infos = socket.getaddrinfo(host, None)
+        if not infos:
+            return True
     except (OSError, ValueError):
         return True   # no resuelve: cerrar, no seguir
     for _fam, _ty, _pr, _ad, sa in infos:
@@ -6505,7 +6547,14 @@ def _redirect_to_private(url):
 
 class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Explicit operator policy applies at each HTTP redirect, including
+        # same-host redirects. A custom validator may further restrict it.
+        strict = _forbid_private()
+        if strict and _redirect_to_private(newurl):
+            raise _FetchError('err_redirect_blocked', url=newurl[:96])
         _guard = validate_redirect
+        if _guard is None and strict:
+            _guard = True  # already checked above
         if _guard is None:
             # saltos que MANTIENEN el host que el usuario escribió conservan
             # su intent explícito (dev en localhost: /app→/app/, http→https):

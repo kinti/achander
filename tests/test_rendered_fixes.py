@@ -27,6 +27,7 @@ The browser parts skip when Playwright is not installed (same rule as test_dom).
 import asyncio
 import json
 import os
+from unittest.mock import patch
 import sys
 import threading
 import time
@@ -213,15 +214,13 @@ def _sequence(url, rounds, follow):
         follow()
 
 
+@patch.dict(os.environ, {'A11Y_BROWSER_POOL': '1'})
 def _pool_then_snapshot():
     _sequence(URL, rounds=2, follow=_pinned_to_pool)
     # the escape hatch keeps working: one cycle per call, nothing shared
     a11ydom._close_pool()
-    os.environ['A11Y_BROWSER_POOL'] = '0'
-    try:
+    with patch.dict(os.environ, {'A11Y_BROWSER_POOL': '0'}):
         _sequence(URL, rounds=1, follow=_no_pool)
-    finally:
-        os.environ.pop('A11Y_BROWSER_POOL', None)
     # another thread (threadpool hosts): its own pool, the same sequence
     box = []
 

@@ -58,3 +58,16 @@ assert '#b' in ' '.join(finding(rendered, 'ctrl_name').get('examples', [])), \
 
 print('OK test_precision2_rendered: F03 visibility restaurable y F04 segundo summary '
       'contrastados con el navegador real ✓')
+
+# Compare with browser-computed names, independently of the static score.
+for markup, expected_name in (
+    ('<span style="display:none;display:invalid">Save</span>', ''),
+    ('<span style="display:inline-block;content-visibility:hidden">Save</span>', ''),
+    ('<span style="visibility:hidden"><span style="visibility:initial">Save</span></span>', 'Save'),
+):
+    static, rendered = run(f'<button id="b">{markup}</button>')
+    assert not rendered.get('error'), rendered.get('error')
+    assert bool(finding(static, 'ctrl_name')) == (not expected_name), markup
+    assert bool(finding(rendered, 'ctrl_name')) == (not expected_name), rendered['findings']
+    if expected_name:
+        assert {'target': '#b', 'name': expected_name} in rendered['computed_names']

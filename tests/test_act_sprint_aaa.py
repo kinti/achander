@@ -113,10 +113,12 @@ print('0. sin navegador: mapa 1.4.6, catálogo es/en, ACT_MAP, informe ACT y for
 
 try:
     import playwright  # noqa: F401 — sonda de la dependencia real, como test_dom
-    a11ydom._get_browser()   # arranque real: sin Chromium (ni otro navegador) no hay pase
+    probe_browser = a11ydom._get_browser()
 except Exception as _e:  # noqa: BLE001 — sin Playwright, sin driver o sin navegador
     print(f'SKIP test_act_sprint_aaa (navegador): {type(_e).__name__}: {str(_e)[:80]}')
     sys.exit(0)
+if isinstance(probe_browser, a11ydom._NoPoolBrowser):
+    probe_browser.close()
 
 # cero red: la página auditada solo puede cargar file://, data: y about:
 _con_prestamo = a11ydom._pooled_page

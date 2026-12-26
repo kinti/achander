@@ -117,10 +117,12 @@ print('0. pines de fuente + meta_refresh sin navegador: 0 < s <= 72000, 1.er met
 
 try:
     import playwright  # noqa: F401 — sonda de la dependencia real, como test_dom
-    a11ydom._get_browser()   # arranque real: sin Chromium (ni otro navegador) no hay pase
+    probe_browser = a11ydom._get_browser()
 except Exception as _e:  # noqa: BLE001 — sin Playwright, sin driver o sin navegador
     print(f'SKIP test_r0_rendered (navegador): {type(_e).__name__}: {str(_e)[:80]}')
     sys.exit(0)
+if isinstance(probe_browser, a11ydom._NoPoolBrowser):
+    probe_browser.close()
 
 with open(os.path.join(TMP, 'blank.html'), 'w', encoding='utf-8') as _f:
     _f.write('<!doctype html><html lang="en"><head><title>b</title></head><body></body></html>')
