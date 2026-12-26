@@ -68,3 +68,14 @@ The existing-tab harness does not run the full Playwright navigation,
 screenshot acquisition, cross-browser suites or independent ACT validation.
 Keep those checks on a host that allows browser launches. Do not report
 blocked launches as passing tests.
+
+## Offline smoke test
+
+Run `python3 scripts/browser_smoke.py --standalone > browser.html` in the
+checkout. Open the generated page in a local browser that permits local HTML.
+It embeds the current DOM engine and runs 13 fixed cases in isolated frames.
+Expect 13 PASS lines. Missing lines, ERROR or FAIL mean the check is incomplete
+or failed. Focus Start, press Tab twice, Shift+Tab, Escape and Tab. Focus should
+stay on Cycle until Escape, then reach Exit. The trace records each move.
+This mode omits the HTTP crop comparison. Keep the required Playwright matrix
+for release checks. Regenerate the page whenever the engine changes.

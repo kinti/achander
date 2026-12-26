@@ -499,6 +499,13 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True, pa
     # 5. lo que NO se toca — honestidad operativa (bilingüe: el report y los
     # remediation ya llegan en `lang`; el why_not también debe)
     do_not_touch = _DO_NOT_TOUCH.get(lang, _DO_NOT_TOUCH['en'])
+    if title:
+        reason = {
+            'en': 'Only an existing empty title element can be filled safely.',
+            'es': 'Solo se puede rellenar un elemento title vacío ya existente.',
+            'pt-BR': 'Só é possível preencher um elemento title vazio já existente.',
+        }
+        do_not_touch = dict(do_not_touch, title_missing=reason.get(lang, reason['en']))
     already = {a['signal'] for a in applied}
     not_applied = []
     seen = set()

@@ -28,7 +28,7 @@ pre{font:16px monospace}p{margin:8px 0}</style>
 <button id="compare">Compare crops</button><output id="report"></output>
 <script src="/checks.js"></script></html>"""
 
-CHECKS = r"""
+KEYBOARD = r"""
 const stopId = (__STOP__);
 let locked = true, count = 0;
 const cycle = document.querySelector('#cycle');
@@ -44,7 +44,8 @@ document.addEventListener('keydown', e => {
   }, 75);
 });
 document.querySelector('#hide').onclick = () => document.querySelector('#sample').style.color='transparent';
-async function crop(id){
+"""
+CROP = r"""async function crop(id){
  const image = new Image();
  const data = document.querySelector(id).value;
  if (!/^data:image\/(png|jpeg);base64,/.test(data)) throw Error('Expected PNG or JPEG');
@@ -66,7 +67,8 @@ document.querySelector('#compare').onclick = async () => {
    report.textContent=await response.text();
  }catch(e){report.textContent=String(e)}
 };
-const cases = [
+"""
+CASES = r"""const cases = [
  ['ARIA invalid','badOwned','<div role="list"><span role="link">More</span></div>',1],
  ['ARIA valid','badOwned','<div role="list"><div role="listitem"><span role="link">More</span></div></div>',0],
  ['Table short','unassignedHeaders','<table><tr><th>A</th><th>B</th></tr><tr><td>1</td></tr></table>',1],
@@ -92,10 +94,15 @@ async function run(){
        document.body.append(frame);
      });
      const script = frame.contentDocument.createElement('script');
-     script.src = '/audit.js';
-     await new Promise((ok,fail) => {
-       script.onload = ok; script.onerror = fail; frame.contentDocument.body.append(script);
-     });
+     if (typeof window.auditSource === 'string') {
+       script.textContent = window.auditSource;
+       frame.contentDocument.body.append(script);
+     } else {
+       script.src = '/audit.js';
+       await new Promise((ok,fail) => {
+         script.onload = ok; script.onerror = fail; frame.contentDocument.body.append(script);
+       });
+     }
      const data = await frame.contentWindow.audit(10);
      const value = Array.isArray(data[key]) ? data[key].length : data[key];
      results.textContent += (value === want ? 'PASS ' : 'FAIL ') + label + ' ' + value + '/' + want + '\n';
@@ -104,7 +111,9 @@ async function run(){
  }
 }
 run();
-""".replace('__STOP__', dom._JS_STOP)
+"""
+KEYBOARD = KEYBOARD.replace('__STOP__', dom._JS_STOP)
+CHECKS = KEYBOARD + CROP + CASES
 
 ROUTES = {'/': PAGE, '/checks.js': CHECKS, '/audit.js': 'window.audit = (' + dom._JS + ');'}
 
@@ -147,7 +156,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def standalone():
+    """Run fixed DOM and keyboard probes without HTTP or a browser driver."""
+    checks = KEYBOARD + 'window.auditSource = ' + json.dumps(ROUTES['/audit.js']) + ';' + CASES
+    page = PAGE[:PAGE.index('<label>Visible crop')]
+    return page + '<script>' + checks.replace('</script', r'<\/script') + '</script></html>'
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--standalone']:
+        print(standalone())
+        raise SystemExit(0)
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
         print(f'http://127.0.0.1:{server.server_port}/', flush=True)
         try:

@@ -6,6 +6,8 @@ remediation, anchored at the element's real line and column (`locations` from
 the engine). Component and template files (`.vue`, `.astro`, `.tsx`…) audit in
 fragment mode: element findings with their lines, no phantom page signals.
 
+In Problems, expand a finding to navigate additional reported locations. Select a linked criterion number to open its W3C Understanding guide.
+
 - **Audit current file**: Command Palette → `a11y: Audit current file`
 - **Audit what changed** runs `audit --changed` in the workspace. It checks HTML
   files changed since `HEAD`, including untracked files. High and medium findings

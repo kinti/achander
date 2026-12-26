@@ -343,6 +343,7 @@ marca los elementos que el informe puede localizar en el código original, y
 # Comprueba el teclado tras ejecutar los scripts. Cada control SVG cuenta una vez.
 # Revisa roles alternativos, acceso por teclado y regiones dinámicas
 A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # control estricto de origen en cada redirección HTTP
+achander audit --file page.html --strict-encoding  # falla si se pierden datos al leer UTF-8
 achander audit --file buttons.html  # comprueba nombres de botones con content-visibility:hidden y visibility:initial
 achander audit --file page.html > audit.json  # detecta valores ARIA numéricos inválidos como NaN y 1_0
 # Busca un botón por su nombre accesible
@@ -445,13 +446,14 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.89.4
+    rev: v5.90.0
     hooks:
       - id: achander-audit
 ```
 
 En VS Code, **a11y: Audit what changed** muestra los hallazgos por archivo en
 el panel Problemas e indica si la comprobación pasó. [Extensión de VS Code](vscode/README.md)
+Despliega un hallazgo agrupado para saltar a las demás ubicaciones detectadas. Selecciona el número de criterio para abrir la guía del W3C.
 
 ```sh
 # Incluye los diagnósticos de regiones vivas en after.json.

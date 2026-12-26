@@ -450,3 +450,17 @@ or local HTML. No live browser is needed.
   for unusable input, 2 for a failed comparison and 0 for an accepted one.
   `max_new` is a nonnegative JSON integer. If present, `review_date` must be
   a valid YYYY-MM-DD date. `blocking` is a list of severity levels.
+
+## Local input and sampling
+
+For --file and --changed, source_bytes_sha256 identifies the original file.
+source_sha256 still identifies the UTF-8 representation of the decoded text.
+source_encoding records the decoder used. decoding_loss and incomplete are
+true after replacement of invalid UTF-8. --strict-encoding exits 1 on loss.
+A literal U+FFFD in valid UTF-8 does not count as a decoding error.
+
+Use budget to compare counts even when score is constant. omitted_paths
+reports the difference between the count and the path sample. name_review
+flags controls with only format characters and whitespace for human review.
+It has no score penalty. An ordinary hidden attribute can be overridden by
+explicit inline display. External cascade and final visibility need a browser.

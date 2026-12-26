@@ -2,6 +2,16 @@
 
 ## main — pendiente
 
+## 5.90.0 — 2026-12-26
+
+- VS Code Problems now links mapped criteria to W3C Understanding guides and lists additional source locations under each grouped finding. Counts and audit coverage are unchanged. The extension's criterion-to-guide map is the engine's own catalog, pinned by test_solido so the two can never drift.
+
+- Local audits distinguish raw and decoded hashes and support --strict-encoding.
+  Findings expose omitted_paths. Format-only control names go to name_review
+  without changing scores. Explicit inline display can expose hidden controls.
+  Fix explains unfilled missing titles. Browser smoke supports --standalone
+  for DOM and keyboard probes without the HTTP crop comparison.
+
 ## 5.89.4 — 2026-12-26
 
 - With A11Y_FORBID_PRIVATE_ORIGIN enabled, the static HTTP client checks

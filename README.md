@@ -340,6 +340,7 @@ the elements the report can locate in the original source, and
 # Confirm keyboard access after scripts run. Each SVG control counts once.
 # Check fallback roles, keyboard access and live regions
 A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # strict origin checks on every HTTP redirect
+achander audit --file page.html --strict-encoding  # fail on lossy UTF-8 decoding
 achander audit --file buttons.html  # check button names with content-visibility:hidden and visibility:initial
 achander audit --file page.html > audit.json  # check numeric ARIA values, including invalid NaN and 1_0
 # Find a button by its accessible name
@@ -438,13 +439,14 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.89.4
+    rev: v5.90.0
     hooks:
       - id: achander-audit
 ```
 
 In VS Code, **a11y: Audit what changed** shows findings by file in the Problems
 panel and reports whether the audit gate passed. [VS Code extension](vscode/README.md)
+Expand a grouped finding to jump to other reported locations. Select the criterion number to open the W3C guide.
 
 ```sh
 # Includes live-region diagnostics in after.json.

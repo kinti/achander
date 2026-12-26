@@ -24,12 +24,14 @@ function runEngine(args, cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPat
   });
 }
 
-function diagnosticsFor(report) {
+const understanding = require('./understanding.json');
+
+function diagnosticsFor(report, uri) {
   return (report.findings || []).map((f) => {
     // M-18: the engine reports real source positions per instance
     // (`locations`, 1-based line, 0-based column of the '<'); a
     // document-level finding has none and lands at the top of the file.
-    const loc = (f.locations || []).find((l) => l && Number.isInteger(l.line) && l.line >= 1);
+    const [loc, ...others] = (f.locations || []).filter((l) => l && Number.isInteger(l.line) && l.line >= 1);
     const line = loc ? loc.line - 1 : 0;
     const column = loc ? Math.max(0, loc.column || 0) : 0;
     const sev = f.severity === 'high' ? vscode.DiagnosticSeverity.Error
@@ -38,6 +40,17 @@ function diagnosticsFor(report) {
     const d = new vscode.Diagnostic(new vscode.Range(line, column, line, column + 1),
       vscode.l10n.t('{0} — {1} ({2}) · fix: {3}', f.criterion, f.issue, f.signal, f.remediation), sev);
     d.source = 'a11y-toolkit';
+    const criterion = f.criterion?.match(/^(\d+\.\d+\.\d+)\b/)?.[1];
+    const slug = understanding[criterion];
+    if (slug) {
+      d.code = { value: criterion, target: vscode.Uri.parse(
+        `https://www.w3.org/WAI/WCAG22/Understanding/${slug}.html`) };
+    }
+    if (others.length) {
+      d.relatedInformation = others.map((other) => new vscode.DiagnosticRelatedInformation(
+        new vscode.Location(uri, new vscode.Position(other.line - 1, Math.max(0, other.column || 0))),
+        f.issue));
+    }
     return d;
   });
 }
@@ -70,7 +83,7 @@ function activate(context) {
     await doc.save();
     const report = readReport(await runEngine(['audit', '--file', doc.fileName]), [0]);
     if (!report) return;
-    const diagnostics = diagnosticsFor(report);
+    const diagnostics = diagnosticsFor(report, doc.uri);
     changedUris.delete(doc.uri.toString());
     collection.set(doc.uri, diagnostics);
     const score = report.score == null ? '' : vscode.l10n.t(' · score {0}/100', report.score);
@@ -92,9 +105,10 @@ function activate(context) {
       vscode.window.showErrorMessage(vscode.l10n.t('Achander could not read the audit report.'));
       return;
     }
-    const entries = report.reports.map((page) => [
-      vscode.Uri.file(path.resolve(cwd, page.url)), diagnosticsFor(page),
-    ]);
+    const entries = report.reports.map((page) => {
+      const uri = vscode.Uri.file(path.resolve(cwd, page.url));
+      return [uri, diagnosticsFor(page, uri)];
+    });
     for (const uri of changedUris.values()) collection.delete(uri);
     collection.set(entries);
     changedUris = new Map(entries.map(([uri]) => [uri.toString(), uri]));

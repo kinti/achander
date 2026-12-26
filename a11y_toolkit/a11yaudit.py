@@ -3141,6 +3141,13 @@ class _Auditor(HTMLParser):
         for _k, _v in attrs:
             if _k not in a:
                 a[_k] = _v
+        # Author display can override the UA rule for ordinary hidden.
+        # Leave until-found, unknown values and CSS-wide keywords alone.
+        if ('hidden' in a and (a['hidden'] or '').lower() != 'until-found'
+                and _inline_css_visibility(a)[0] in (
+                    'block', 'inline', 'inline-block', 'flex', 'inline-flex',
+                    'grid', 'inline-grid', 'flow-root', 'table', 'list-item')):
+            del a['hidden']
         if not self._in_template and not self._challenge_component:
             if tag in ('script', 'iframe') and a.get('src'):
                 self._challenge_component = _CHALLENGE_COMPONENT.search(a['src'])
@@ -5443,8 +5450,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                       for i in (a.get('aria-labelledby') or '').split()).strip()
         return lb, (a.get('aria-label') or '').strip(), (a.get('title') or '').strip()
 
-    def _control_unnamed(kind, a, text, img_attrs):
-        """¿El control no tiene nombre accesible? Misma decisión para el
+    def _control_name(kind, a, text, img_attrs):
+        """Nombre candidato para el
         hallazgo visible y para el canal de problemas POTENCIALES en estados
         inicialmente ocultos (E2, análisis integral v5.88.1)."""
         lb, al, ti = _name_sources(a)
@@ -5452,9 +5459,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             # input de botón: su nombre es el value. submit y reset SIN el
             # atributo ponen la etiqueta por defecto del navegador; type=button
             # no pone ninguna, y value="" las deja a todas sin nombre
-            return not (al or lb or ti or p.native_label(a)
-                        or (a.get('value') or '').strip()
-                        or (kind != 'input:button' and 'value' not in a))
+            return (lb or al or p.native_label(a)
+                    or (a.get('value') or '').strip()
+                    or ('default' if kind != 'input:button' and 'value' not in a else ti))
         _img_names = []
         for ia in img_attrs:
             # el interior aria-hidden NO es nombre (accname: excluido del
@@ -5464,10 +5471,13 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 continue
             ilb, ial, iti = _name_sources(ia)
             _img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
-        return not (text.strip() or al or lb or ti
-                    or ' '.join(x for x in _img_names if x).strip()
-                    or (kind == 'area' and (a.get('alt') or '').strip())
-                    or (kind == 'button' and p.native_label(a)))
+        parts = [text.strip()] + _img_names
+        content = ' '.join(x for x in parts if x).strip()
+        return (lb or al or (kind == 'button' and p.native_label(a))
+                or content or (kind == 'area' and (a.get('alt') or '').strip()) or ti)
+
+    def _control_unnamed(kind, a, text, img_attrs):
+        return not _control_name(kind, a, text, img_attrs)
 
     # 4.1.2: diálogos sin nombre (visibles). El nombre del diálogo viene del
     # autor: aria-label, aria-labelledby resuelto o title — nunca del contenido
@@ -5592,6 +5602,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             p.iframes_no_title_elems.append(a)
     p.controls_pending = []      # (kind, attrs, estado inicial) sin nombre
     p.controls_examined = 0
+    invisible_names = []
     for kind, a, text, img_attrs, hidden in p.controls_raw:
         # disabled queda fuera siempre. El value de un <button> NO es su
         # nombre (solo lo es en inputs) ni role=none exime (ACT 97a4e1)
@@ -5609,7 +5620,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 p.controls_pending.append((kind, a, _state))
             continue
         p.controls_examined += 1
-        if _control_unnamed(kind, a, text, img_attrs):
+        name = _control_name(kind, a, text, img_attrs)
+        if name and not name.isascii():
+            import unicodedata
+            if all(ch.isspace() or unicodedata.category(ch) == 'Cf' for ch in name):
+                invisible_names.append(a)
+        if not name:
             p.controls_by_kind.setdefault(
                 'button' if kind.startswith('input:') else kind, []).append(a)
     for level, a, text, hidden in p.headings_raw:
@@ -5666,6 +5682,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         paths = fmt.pop('paths', None)
         if paths:
             h['paths'] = paths[:MAX_PATHS]
+            if h.get('count', 0) > len(h['paths']):
+                h['omitted_paths'] = h['count'] - len(h['paths'])
             identities = getattr(paths, 'identities', None)
             if identities and len(identities) == h.get('count'):
                 h['instance_ids'] = identities
@@ -6397,6 +6415,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if invisible_names:
+        res['name_review'] = {
+            'reason': 'format_characters_only',
+            'count': len(invisible_names),
+            'paths': p._finding_paths(invisible_names)[:MAX_PATHS],
+        }
     if potential_findings:
         res['potential_findings'] = potential_findings
     # Candidate budgets are genuine coverage gaps, unlike sampled examples.
@@ -7116,6 +7140,27 @@ FRAGMENT_DOC_SIGNALS = frozenset((
     'meta_refresh'))
 
 
+def _audit_file(path, url, **options):
+    """Keep the text digest compatible and identify the original bytes separately."""
+    import hashlib
+    with open(path, 'rb') as stream:
+        raw = stream.read(4 * MAX_HTML + 1)
+    try:
+        text = raw.decode('utf-8')
+        lossy = False
+    except UnicodeDecodeError:
+        text = raw.decode('utf-8', 'replace')
+        lossy = True
+    report = audit_html(text[:MAX_HTML + 1], url, **options)
+    if 'error' not in report:
+        report['source_bytes_sha256'] = hashlib.sha256(raw).hexdigest()
+        report['source_encoding'] = 'utf-8'
+        report['decoding_loss'] = lossy
+        if lossy:
+            report['incomplete'] = True
+    return report
+
+
 def audit_changed(base='HEAD', lang='en', cwd='.'):
     """Audit ONLY what changed since `base` — the CI gate.
 
@@ -7156,9 +7201,7 @@ def audit_changed(base='HEAD', lang='en', cwd='.'):
         filepath = os.path.join(cwd, f)
         if not os.path.exists(filepath):
             continue  # renombrado/eliminado entre el diff y ahora
-        # newline='': hash fiel en bytes (F10) — mismo convenio que annotate
-        with open(filepath, encoding='utf-8', errors='replace', newline='') as fh:
-            report = audit_html(fh.read(MAX_HTML + 1), f, lang=lang)
+        report = _audit_file(filepath, f, lang=lang)
         if report.get('error'):
             return report
         reports.append(report)
@@ -7219,6 +7262,8 @@ def main(argv):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument('--url')
     g.add_argument('--file')
+    ap.add_argument('--strict-encoding', action='store_true',
+                    help='exit 1 for lossy UTF-8 input in --file or --changed')
     g.add_argument('--changed', action='store_true',
                    help='audit ONLY files changed since --base (default HEAD) — CI gate')
     ap.add_argument('--base', default='HEAD',
@@ -7235,6 +7280,8 @@ def main(argv):
                     default=None, help='target EN: web=9.x, documents=10.x, '
                     'software=11.x (default: según el modo)')
     a = ap.parse_args(argv)
+    if a.strict_encoding and a.url:
+        ap.error('--strict-encoding requires --file or --changed')
     if a.changed:
         res = audit_changed(base=a.base, lang=a.lang)
         if 'error' in res:
@@ -7242,6 +7289,8 @@ def main(argv):
             return 1
         res = _apply_standard(res, a.standard, a.target, a.lang)
         print(json.dumps(res, ensure_ascii=False, indent=1))
+        if a.strict_encoding and any(r.get('decoding_loss') for r in res.get('reports', [])):
+            return 1
         return 2 if res.get('blocking') else 0
     if a.url:
         try:
@@ -7255,11 +7304,8 @@ def main(argv):
             return 1
     else:
         try:
-            # newline='': hash fiel en bytes (F10) — un CRLF del fichero es un
-            # CRLF en source_sha256 y en annotate, no una normalización oculta
-            with open(a.file, encoding='utf-8', errors='replace', newline='') as f:
-                res = audit_html(f.read(MAX_HTML + 1), a.file, lang=a.lang,
-                                 standard=a.standard, target=a.target)
+            res = _audit_file(a.file, a.file, lang=a.lang,
+                              standard=a.standard, target=a.target)
         except OSError as e:
             print(json.dumps({'error': f'could not read {a.file}: {e}'}))
             return 1
@@ -7284,6 +7330,8 @@ def main(argv):
     # la revisión externa cazó audit --url devolviendo 1 pero --file (y los
     # mains de a11ydom) devolviendo 0 CON error — un verde falso para cualquier
     # script que encauce por el código de salida
+    if a.strict_encoding and res.get('decoding_loss'):
+        return 1
     return 1 if isinstance(res, dict) and res.get('error') else 0
 
 

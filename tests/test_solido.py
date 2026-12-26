@@ -58,6 +58,15 @@ assert not _des, f'niveles ≠ fuente canónica: {_des}'
 assert set(_C) == set(_fuente), 'el catálogo y la fuente canónica divergen'
 _r = _crit('1.4.3', 'en')
 assert _r['understanding'].startswith('https://www.w3.org/WAI/WCAG22/Understanding/') and _r['understanding'].endswith('.html')
+# la copia de la extensión de VS Code es la MISMA verdad en otro sitio
+# (extension.js la usa para enlazar cada criterio a su guía): el JSON no
+# puede derivar del catálogo ni quedarse corto en criterios nuevos.
+_vscode = json.load(open(os.path.join(ROOT, 'vscode', 'understanding.json'), encoding='utf-8'))
+assert _vscode == _UNDERSTANDING, (
+    'vscode/understanding.json deriva del catálogo del motor: '
+    f'solo en JSON {sorted(set(_vscode) - set(_UNDERSTANDING))}, '
+    f'solo en motor {sorted(set(_UNDERSTANDING) - set(_vscode))}, '
+    f'distintos {[c for c in set(_vscode) & set(_UNDERSTANDING) if _vscode[c] != _UNDERSTANDING[c]]}')
 
 # 5.12: mapa señal→criterio sincronizado con los puntos de emisión que el regex
 # alcanza (llamadas add() y dicts literales) — una señal así emitida sin entrada

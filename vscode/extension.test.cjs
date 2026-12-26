@@ -110,7 +110,12 @@ function activate(language = 'en') {
       constructor(range, message, severity) { Object.assign(this, { range, message, severity }); }
     },
     Range: class { constructor(line, start, endLine, end) { Object.assign(this, { line, start, endLine, end }); } },
-    Uri: { file: pathToFileURL },
+    Uri: { file: pathToFileURL, parse: (url) => new URL(url) },
+    Position: class { constructor(line, character) { Object.assign(this, { line, character }); } },
+    Location: class { constructor(uri, start) { Object.assign(this, { uri, start }); } },
+    DiagnosticRelatedInformation: class {
+      constructor(location, message) { Object.assign(this, { location, message }); }
+    },
     env: { language },
     l10n: { t(key, ...args) {
       if (language === 'es') assert.ok(Object.hasOwn(translations, key), key);
@@ -230,4 +235,21 @@ test('real CLI output: components audit in fragment mode', async (t) => {
   }
   assert.ok(!vue.includes('img_no_alt'),
     'the source audit is not the build audit: template content is inert');
+});
+
+test('grouped findings link to W3C and the other affected elements', async (t) => {
+  if (!ENGINE_LIVE) return t.skip('engine unavailable (declared)');
+  const report = engineReport('two.html', DOC.replace('<button>', '<img src="y.png"><button>'), 'en');
+  const editor = activate();
+  editor.reply(0, report);
+  await editor.run('a11y.auditFile');
+  const rows = editor.diagnostics.get(uri('manual.html').href);
+  assert.equal(rows.length, report.findings.length);
+  const img = rows.find((d) => d.message.includes('img_no_alt'));
+  assert.equal(img.code.value, '1.1.1');
+  assert.equal(img.code.target.href, 'https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html');
+  const [other] = img.relatedInformation;
+  assert.equal(other.location.uri.href, uri('manual.html').href);
+  assert.equal(other.location.start.line, 6);
+  assert.equal(other.location.start.character, 2);
 });
