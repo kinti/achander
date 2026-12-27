@@ -345,6 +345,8 @@ marca los elementos que el informe puede localizar en el código original, y
 A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # control estricto de origen en cada redirección HTTP
 achander audit --file page.html --strict-encoding  # falla si se pierden datos al leer UTF-8
 achander audit --file buttons.html  # comprueba nombres de botones con content-visibility:hidden y visibility:initial
+achander audit --file controls.html  # comprueba botones que recuperan visibility:visible en línea
+achander dom https://example.com  # el texto y las imágenes inertes no dan nombre al botón por contenido
 achander audit --file page.html > audit.json  # detecta valores ARIA numéricos inválidos como NaN y 1_0
 # Busca un botón por su nombre accesible
 achander locate --file page.html --query "Save" --role button
@@ -446,7 +448,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.90.0
+    rev: v5.90.1
     hooks:
       - id: achander-audit
 ```
@@ -503,6 +505,7 @@ achander audit --file page.html --lang es
 # Revisa el texto oculto de etiquetas, las alternativas de imágenes y el primer ID coincidente.
 # Comprueba zoom_no y zoom_max juntos en el último viewport activo.
 achander fix --file page.html --page-lang es -o propuesta.html
+achander fix --file productos.html -o revisado.html  # name por sí solo ya no implica el nombre de una persona
 achander audit --file propuesta.html --lang es
 achander guard --file page.html --lang es
 achander patches --file page.html --page-lang es -o cambios.json --fixed revision.html

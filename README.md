@@ -342,6 +342,8 @@ the elements the report can locate in the original source, and
 A11Y_FORBID_PRIVATE_ORIGIN=1 achander audit --url https://example.com  # strict origin checks on every HTTP redirect
 achander audit --file page.html --strict-encoding  # fail on lossy UTF-8 decoding
 achander audit --file buttons.html  # check button names with content-visibility:hidden and visibility:initial
+achander audit --file controls.html  # check buttons restored by inline visibility:visible
+achander dom https://example.com  # inert text and images do not name a button by content
 achander audit --file page.html > audit.json  # check numeric ARIA values, including invalid NaN and 1_0
 # Find a button by its accessible name
 achander locate --file page.html --query "Save" --role button
@@ -439,7 +441,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.90.0
+    rev: v5.90.1
     hooks:
       - id: achander-audit
 ```
@@ -493,6 +495,7 @@ achander audit --file page.html
 # Check hidden label text, image alternatives and the first matching ID.
 # Review zoom_no and zoom_max together on the last active viewport.
 achander fix --file page.html --page-lang en -o proposed.html
+achander fix --file products.html -o reviewed.html  # name alone no longer implies a person's full name
 # --page-lang sets the DOCUMENT language when <html> lacks one (3.1.1);
 # --lang stays the language of the messages. An invalid tag is a visible
 # error, never a silent skip.

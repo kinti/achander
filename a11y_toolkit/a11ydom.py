@@ -577,6 +577,7 @@ _JS_NAMEOF = r'''
       if (c.nodeType === 3) { parts.push(c.nodeValue); continue; }
       if (c.nodeType !== 1 || c === owner) continue;
       if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)) continue;
+      if (!includeHidden && c.hasAttribute('inert')) continue;
       if (!includeHidden && hidden(c)) {
         // visibility:hidden oculta el NODO, no el subárbol: los hijos con
         // visibility:visible siguen aportando (WPT hidden_not_referenced);
@@ -711,7 +712,7 @@ _JS_NAMEOF = r'''
       // accname: a descendant image's alt contributes to the link's name
       // (bajo aria-hidden no: mismo name-from-content que el texto)
       if (!n) {
-        const im = [...el.querySelectorAll('img[alt]')].find(i => !i.closest('[aria-hidden="true" i]'));
+        const im = [...el.querySelectorAll('img[alt]')].find(i => !i.closest('[aria-hidden="true" i]') && !i.closest('[inert]'));
         if (im) n = (im.getAttribute('alt') || '').trim();
       }
     }

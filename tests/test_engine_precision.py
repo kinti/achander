@@ -25,6 +25,26 @@ def findings(body):
 
 
 class EnginePrecision(unittest.TestCase):
+    def test_autocomplete_requires_explicit_full_name_hint(self):
+        for hint in ('name', 'product_name', 'namespace', 'nombre', 'nombreProducto'):
+            markup = f'<label>Product name<input name="{hint}"></label>'
+            self.assertEqual(autofix(markup)['fixed_html'], markup)
+        for hint in ('fullName', 'full_name', 'nombre-completo'):
+            markup = f'<input id="{hint}">'
+            fixed = autofix(markup)['fixed_html']
+            self.assertIn('autocomplete="name"', fixed)
+            self.assertEqual(autofix(fixed)['fixed_html'], fixed)
+
+    def test_visibility_restores_control_not_excluded_subtree(self):
+        button = '<button style="visibility:visible"></button>'
+        wrapper = '<div style="visibility:hidden"><span>' + button + '</span></div>'
+        self.assertIn('ctrl_name', signals(wrapper))
+        self.assertEqual(audit_html(page(wrapper))['score'], audit_html(page(button))['score'])
+        for attr in ('hidden', 'inert', 'aria-hidden="true"', 'style="display:none"',
+                     'style="content-visibility:hidden"'):
+            with self.subTest(attr=attr):
+                self.assertNotIn('ctrl_name', signals(f'<div {attr}>{wrapper}</div>'))
+
     def test_f67_keyboard(self):
         for value in ('', 'invalid', '+'):
             result = findings(f'<div onclick="go()" tabindex="{value}">Go</div>')

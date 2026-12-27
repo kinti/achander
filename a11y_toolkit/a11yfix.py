@@ -43,7 +43,7 @@ _TOKEN_BY_HINT = [
     (re.compile(r'organi[sz]ation|company|empresa', re.I), 'organization'),
     (re.compile(r'phone|telefono|\btel\b', re.I), 'tel'),
     (re.compile(r'email|correo', re.I), 'email'),
-    (re.compile(r'(?:^|[\W_])(?:full)?name|nombre', re.I), 'name'),
+    (re.compile(r'(?:^|\s)(?:full[-_]?name|nombre[-_]?completo)(?=\s|$)', re.I), 'name'),
 ]
 
 _RE_TAG_Q = r'(?:[^>\"\']|\"[^\"]*\"|\'[^\']*\')*'

@@ -2,6 +2,16 @@
 
 ## main — pendiente
 
+## 5.90.1 — 2026-12-27
+
+- Autofix no longer assigns `autocomplete="name"` from ambiguous identifiers
+  such as `name` or `product_name`. It still recognizes explicit full-name
+  hints and does not overwrite existing autocomplete values.
+
+- Static audits now check unnamed controls that restore inline visibility under
+  a hidden ancestor. DOM audits exclude inert descendant text and image alt
+  from button content names. This does not resolve external CSS statically.
+
 ## 5.90.0 — 2026-12-26
 
 - VS Code Problems now links mapped criteria to W3C Understanding guides and lists additional source locations under each grouped finding. Counts and audit coverage are unchanged. The extension's criterion-to-guide map is the engine's own catalog, pinned by test_solido so the two can never drift.

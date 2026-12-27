@@ -137,6 +137,13 @@ assert.equal(ratioOf(fg,bgOf(child)),1);
             browser = _guarded_launch(getattr(pw, engine))
             try:
                 page = browser.new_page()
+                for content, expected in [('<span inert>Save</span>', 1),
+                                          ('<span inert><img alt="Save"></span>', 1),
+                                          ('<span inert>Icon</span>Save', 0),
+                                          ('<img alt="Save">', 0)]:
+                    with self.subTest(content=content):
+                        page.set_content(f'<button>{content}</button>')
+                        self.assertEqual(page.evaluate('() => (' + dom._JS + ')(10, []).unnamedTotal'), expected)
                 page.set_content("""<form id="f" novalidate onsubmit="event.preventDefault();
                   email.setAttribute('aria-invalid','true'); msg.hidden=false">
                   <button>Send</button></form>

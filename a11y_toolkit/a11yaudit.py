@@ -2548,7 +2548,7 @@ class _Auditor(HTMLParser):
         # y registro id→texto para resolver aria-labelledby a un salto — los ids
         # referenciados pueden declararse DESPUÉS del elemento, así que la
         # decisión de nombre se toma post-parse, no en streaming
-        self._hidden_stack = [(False, False)]   # (hidden_cualquiera, hidden_aria)
+        self._hidden_stack = [(False, False, False)]
         self._regular_css_hidden_stack = [False]  # display:none/[hidden] por autor, SIN el estado inicial HTML
         self._visibility_hidden_stack = [False]  # visibility:hidden heredable y REVERSIBLE por un descendiente
         self._css_hidden_stack = [False]        # hidden por hidden/display:none/visibility:hidden
@@ -3222,7 +3222,7 @@ class _Auditor(HTMLParser):
             _visibility_hidden = True
         elif _inline_visibility in ('visible', 'initial'):
             _visibility_hidden = False
-        _inh, _inh_aria = self._hidden_stack[-1]
+        _, _inh_aria, _subtree_hidden = self._hidden_stack[-1]
         _ah_val = (a.get('aria-hidden') or '').strip().lower()
         _hidden_aria = _inh_aria or _ah_val == 'true'
         # F04/F05 (auditoría 25-dic): el ESTADO INICIAL de ciertos contenedores
@@ -3252,13 +3252,12 @@ class _Auditor(HTMLParser):
                           'noscript' if self._noscript_depth > 0 else '')
         # inert (4ª pasada): el subtroke queda no interactivo Y fuera del
         # árbol de accesibilidad — un botón dentro de inert JAMÁS es enfocable
-        _hidden = (_inh or _regular_css_hidden or _visibility_hidden
-                   or _hidden_aria or 'inert' in a or _display_hidden)
+        _subtree_hidden = (_subtree_hidden or _regular_css_hidden or _hidden_aria
+                           or 'inert' in a or _display_hidden or bool(self._in_template))
+        _hidden = _subtree_hidden or _visibility_hidden
         # <template> es contenido INERTE (spec HTML): no renderiza, no recibe
         # foco, sus ids no existen — se audita como oculto y los colectores
         # que no consultan _hidden llevan guardia explícita
-        if self._in_template:
-            _hidden = True
         if first_id and _hidden:
             self._hidden_ids.add(a['id'])
         parent_context = self._el_stack[-1][3] if self._el_stack else None
@@ -3307,7 +3306,8 @@ class _Auditor(HTMLParser):
             # host itself available for explicit names and control checks.
             _skip_contents = _content_visibility == 'hidden'
             _regular_css_hidden = _regular_css_hidden or _skip_contents
-            self._hidden_stack.append((_hidden or _skip_contents, _hidden_aria))
+            self._hidden_stack.append((_hidden or _skip_contents, _hidden_aria,
+                                       _subtree_hidden or _skip_contents))
             self._regular_css_hidden_stack.append(_regular_css_hidden)
             self._visibility_hidden_stack.append(_visibility_hidden)
             self._css_hidden_stack.append(
