@@ -1365,11 +1365,17 @@ def _is_native_focusable(tag, attrs):
             or (tag in ('video', 'audio') and 'controls' in attrs))
 
 
+def _disabled_attr(tag, attrs):
+    """Only native controls support disabled here. ARIA roles do not add support."""
+    return 'disabled' in attrs and tag in (
+        'button', 'input', 'textarea', 'select', 'option', 'optgroup', 'fieldset')
+
+
 def _is_focusable(tag, attrs):
     """¿Puede recibir el foco (glosario ACT)? Está en la navegación secuencial o
     tiene un tabindex de valor no nulo —el negativo también cuenta: se le puede
     dar foco por script o con el puntero—."""
-    return 'disabled' not in attrs and (
+    return not _disabled_attr(tag, attrs) and (
         _tabindex_value(attrs) is not None or _is_native_focusable(tag, attrs))
 
 
@@ -1378,7 +1384,7 @@ def _in_tab_order(tag, attrs):
     o tabindex ≥ 0. El tabindex negativo NO cuenta: es el foco programático de
     los componentes (role="presentation" tabindex="-1" de React Aria) y no
     cambia nada para quien usa el lector."""
-    return 'disabled' not in attrs and (
+    return not _disabled_attr(tag, attrs) and (
         _is_native_focusable(tag, attrs)
         or (_tabindex_value(attrs) is not None and _tabindex_value(attrs) >= 0))
 
@@ -2580,6 +2586,7 @@ class _Auditor(HTMLParser):
         self._language_owners = []
         self._columns = None
         self.unassigned_headers = []
+        self._fieldset_scope = [(False, False)]  # inherited disabled, first legend pending
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
         self._unexpected_children = {}
         self._role_field_text = {}  # parser element identity -> visible content
@@ -2587,6 +2594,8 @@ class _Auditor(HTMLParser):
         self._nav_ids = set()      # ids de <nav>: bloque repetido abatible por botón (3e12e1)
         self._toggle_onclicks = []
         # candidatos en cruto para las decisiones de nombre post-parse
+        self._native_images = set()
+        self._disabled_controls = set()
         self.imgs_all = []       # (attrs, hidden)
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
@@ -2823,6 +2832,8 @@ class _Auditor(HTMLParser):
         # decisión de nombre POST-parse: los ids de un aria-labelledby pueden
         # declararse después del control; se registra todo en crudo
         if not c.get('unnamed_ok'):
+            if _disabled_attr(tag, a):
+                self._disabled_controls.add(id(a))
             self.controls_raw.append((c.get('kind') or tag, a,
                                       '' if c.get('author_only') else text,
                                       [] if c.get('author_only') else c.get('img_attrs', []),
@@ -2875,7 +2886,7 @@ class _Auditor(HTMLParser):
         if tag == 'a' and not c.get('hidden'):
             if (a.get('target') or '').lower() == '_blank':
                 self.blank_total += 1
-                _img_alts = ' '.join((ia.get('alt') or '')
+                _img_alts = ' '.join((self.image_alt(ia) or '')
                                      for ia in c.get('img_attrs', []))
                 # title NO cuenta como aviso: quien navega solo con teclado
                 # jamás lo ve (hover-only). Salvan: texto visible, aria-label
@@ -2975,8 +2986,13 @@ class _Auditor(HTMLParser):
         for key, (tag, attrs, _) in self._first_targets.items():
             author = (attrs.get('aria-label') or '').strip()
             if author and (tag in ('button', 'img', 'input', 'select', 'textarea')
-                           or _explicit_role(attrs) in ('img', 'button', 'link')):
+                           or _explicit_role(attrs) in ('img', 'button', 'link', 'heading')
+                           or (not _explicit_role(attrs) and (
+                               tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
+                               or (tag in ('a', 'area') and _href_present(attrs))))):
                 self._id_texts[key] = author
+            elif tag == 'area' and _href_present(attrs) and not _explicit_role(attrs):
+                self._id_texts[key] = (attrs.get('alt') or '').strip()
             elif tag == 'input' and (attrs.get('type') or '').lower() in ('button', 'submit', 'reset'):
                 # Only button captions, never user-entered values or implicit defaults.
                 self._id_texts[key] = (attrs.get('value') or '').strip()
@@ -3017,6 +3033,13 @@ class _Auditor(HTMLParser):
             self._role_field_text[id(self._role_text_stack[-1])].append((attrs, native))
         if self._label_depth and self._label_button is None:
             self._label_text_current.append((attrs, native))
+
+    def image_alt(self, attrs):
+        """None distinguishes missing or unsupported alt from native alt=""."""
+        return (attrs.get('alt') or '') if id(attrs) in self._native_images and 'alt' in attrs else None
+
+    def control_disabled(self, attrs):
+        return id(attrs) in self._disabled_controls
 
     def native_label(self, attrs):
         """Only the first native target of an ID can receive its explicit label."""
@@ -3238,6 +3261,14 @@ class _Auditor(HTMLParser):
         # El elemento contenedor en sí se juzga con su contexto heredado; el
         # estado que oculta HIJOS se empuja abajo.
         _parent_tag = self._el_stack[-1][0] if self._el_stack else None
+        # HTML 4.10.19.5: only the first direct legend escapes this fieldset.
+        # Restore the OUTER scope there, including any disabled ancestor.
+        inherited_disabled, legend_pending = self._fieldset_scope[-1]
+        if tag == 'legend' and legend_pending:
+            self._fieldset_scope[-1] = (inherited_disabled, False)
+            inherited_disabled = self._fieldset_scope[-2][0]
+        native_summary = (tag == 'summary' and _parent_tag == 'details'
+                          and id(self._el_stack[-1][1]) not in self._details_with_summary)
         _in_closed_dialog = self._closed_dialog_stack[-1]
         _in_closed_details = self._closed_details_stack[-1]
         _in_closed_popover = self._closed_popover_stack[-1]
@@ -3348,6 +3379,8 @@ class _Auditor(HTMLParser):
             elif not _hidden and ((tag == 'table' and 'role' not in a) or
                                   (tag == 'div' and (a.get('role') or '').strip().lower() in ('grid', 'table'))):
                 self._columns = _SimpleColumns(a, tag == 'table')
+            own_disabled = tag == 'fieldset' and 'disabled' in a
+            self._fieldset_scope.append((inherited_disabled or own_disabled, own_disabled))
             self._el_stack.append((tag, a, [], context))
             if _hidden:
                 # marcos ocultos: su texto no sube a ningún candidato de
@@ -3458,6 +3491,7 @@ class _Auditor(HTMLParser):
         elif tag == 'img':
             # la decisión de nombre es POST-parse (nombre accesible = alt u
             # otras fuentes; presentación/none y hiddens quedan fuera)
+            self._native_images.add(id(a))
             self.imgs_all.append((a, _hidden))
             alt = (a.get('alt') or '').strip()
             # una imagen oculta (aria-hidden, display:none…) NO aporta nombre
@@ -3583,6 +3617,8 @@ class _Auditor(HTMLParser):
                 # decisión de nombre post-parse: el value es el nombre de un
                 # input de botón (submit y reset tienen etiqueta por defecto
                 # salvo que el value venga vacío)
+                if _disabled_attr(tag, a):
+                    self._disabled_controls.add(id(a))
                 self.controls_raw.append((f'input:{kind}', a, '', [], _hidden))
                 if _initial_state:
                     self.controls_initial_state[id(a)] = _initial_state
@@ -3782,7 +3818,7 @@ class _Auditor(HTMLParser):
                 self.imgs_all.append((a, _hidden))
                 image_name = (a.get('aria-label') or '').strip()
                 if not _hidden and tag != 'svg' and self._ctrl and (
-                        image_name or a.get('aria-labelledby')):
+                        image_name or a.get('aria-labelledby') or a.get('title')):
                     self._ctrl[-1]['img_attrs'].append(a)
                     if self._ctrl[-1]['tag'] == 'a':
                         self._ctrl[-1].setdefault('link_parts', []).append(a)
@@ -4117,14 +4153,14 @@ class _Auditor(HTMLParser):
         # tabindex negativo (cualquiera, no solo -1), o disabled.
         _css_hidden = _own_hidden \
             or self._css_hidden_stack[-1] or self._focus_hidden_class()
-        _native = (tag in ('button', 'summary', 'select', 'textarea', 'iframe')
-                   or (tag in ('a', 'area') and _href_present(a))
-                   or (tag == 'input' and (a.get('type') or 'text').lower() != 'hidden')
-                   or (tag in ('video', 'audio') and 'controls' in a))
-        _enfocable = ((_native and 'disabled' not in a)
-                      or (_ti_num is not None and _ti_num >= 0))
-        if (_ti_num is not None and _ti_num < 0) or _css_hidden:
-            _enfocable = False
+        # Explicit tabindex cannot make a hidden input or disabled form
+        # control tabbable. A non-primary summary needs explicit tabindex.
+        blocked = (_disabled_attr(tag, a)
+                   or (inherited_disabled and tag in ('button', 'input', 'select', 'textarea'))
+                   or (tag == 'input' and (a.get('type') or '').lower() == 'hidden'))
+        native = native_summary if tag == 'summary' else _is_native_focusable(tag, a)
+        _enfocable = not blocked and not _css_hidden and (
+            native if _ti_num is None else _ti_num >= 0)
         # [inert] — en el propio elemento o en un ancestro abierto — saca el
         # subárbol entero de la navegación por tab: nada dentro es enfocable
         # (el pase renderizado ya lo eximía; el estático lo acusaba en high)
@@ -4357,6 +4393,7 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                self._fieldset_scope.pop()
                 columns = self._columns
                 if columns is not None:
                     if _nframes != 1:
@@ -4600,6 +4637,7 @@ class _Auditor(HTMLParser):
         # drena la pila de dentro hacia fuera, igual que los cierres reales
         while self._el_stack:
             _frame = self._el_stack.pop()
+            self._fieldset_scope.pop()
             if self._language_owners and self._language_owners[-1][1] is _frame[1]:
                 self._language_owners.pop()
             self._name_proh_close(_frame[1], _frame[2])
@@ -5480,7 +5518,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 _img_names.append('')
                 continue
             ilb, ial, iti = _name_sources(ia)
-            _img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
+            _img_names.append(ilb or ial or (p.image_alt(ia) or '').strip() or iti)
         parts = [text.strip()] + _img_names
         content = ' '.join(x for x in parts if x).strip()
         return (lb or al or (kind == 'button' and p.native_label(a))
@@ -5508,9 +5546,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         if hidden or ((a.get('role') or '').strip().lower() in ('presentation', 'none')
                       and not _enfocable_img):
             continue
-        if 'alt' in a and (a['alt'] or '').strip():
-            continue
-        if 'alt' in a and (a['alt'] or '') == '':
+        native_alt = p.image_alt(a)
+        if native_alt is not None and (native_alt == '' or native_alt.strip()):
             continue
         lb, al, ti = _name_sources(a)
         # <svg role=img> con <title> hijo: el título ES su nombre (accname)
@@ -5530,7 +5567,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     for a, hidden in p.imgs_all:
         if hidden or (a.get('role') or '').strip().lower() in ('presentation', 'none'):
             continue
-        _altv = ' '.join((a.get('alt') or '').split())
+        _altv = ' '.join((p.image_alt(a) or '').split())
         if not _altv:
             continue
         _low = _altv.casefold()
@@ -5616,7 +5653,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     for kind, a, text, img_attrs, hidden in p.controls_raw:
         # disabled queda fuera siempre. El value de un <button> NO es su
         # nombre (solo lo es en inputs) ni role=none exime (ACT 97a4e1)
-        if 'disabled' in a:
+        if p.control_disabled(a):
             continue
         if hidden:
             # E2: un control sin nombre dentro de un estado inicialmente
@@ -6343,7 +6380,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                     parts.append(part)
                 else:
                     ref, label, tip = _name_sources(part)
-                    alt = (part.get('alt') or '').strip() if 'alt' in part else tip
+                    native_alt = p.image_alt(part)
+                    alt = native_alt.strip() if native_alt is not None else tip
                     alternative = ref or label or alt
                     if alternative:
                         parts.append(' ' + alternative + ' ')
@@ -6507,7 +6545,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         if len(_stmt_links) >= 3:
             break
         _href = (_a.get('href') or '').strip()
-        _img_alts = ' '.join((ia.get('alt') or '') for ia in (_imgs or []))
+        _img_alts = ' '.join((p.image_alt(ia) or '') for ia in (_imgs or []))
         _full = ' '.join(x for x in (_txt, _img_alts) if x).strip()
         if _href and not _hidden and _stmt.search(_full or ''):
             _stmt_links.append({'text': _full[:60], 'href': _href[:120]})

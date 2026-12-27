@@ -109,7 +109,7 @@ def _index(p):
         items.append(it)
 
     for kind, a, text, img_attrs, hidden in p.controls_raw:
-        if hidden or 'disabled' in a:
+        if hidden or p.control_disabled(a):
             continue
         lb, al, ti = _name_sources(a)
         if kind.startswith('input:'):
@@ -118,7 +118,7 @@ def _index(p):
         img_names = []
         for ia in img_attrs:
             ilb, ial, iti = _name_sources(ia)
-            img_names.append(ilb or ial or (ia.get('alt') or '').strip() or iti)
+            img_names.append(ilb or ial or (p.image_alt(ia) or '').strip() or iti)
         # orden accname de la spec: labelledby → aria-label → contenido
         # (texto, imgs internas, alt) → title
         label = p.native_label(a) if kind == 'button' else ''
@@ -136,7 +136,7 @@ def _index(p):
         if hidden:
             continue
         lb, al, ti = _name_sources(a)
-        _add(a, 'img', lb or al or (a.get('alt') or '').strip() or ti)
+        _add(a, 'img', lb or al or (p.image_alt(a) or '').strip() or ti)
 
     for a, hidden in p.iframes_all:
         if hidden:

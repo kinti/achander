@@ -2,6 +2,29 @@
 
 ## main — pendiente
 
+## 5.92.0 — 2026-12-27
+
+- Static audits sharpen four focus and naming decisions, each with its
+  negative control in tests/test_static_metamorphic.py. A `disabled`
+  attribute only disables NATIVE form controls: a `<span role="button"
+  disabled>` is not disabled HTML and stays in the focus and name circuits.
+  A disabled `<fieldset>` exempts only the descendants of its first direct
+  legend (legends inside wrappers, later legends and nested disabled
+  fieldsets stay disabled; links and tabindex elements inside a disabled
+  fieldset remain focusable, as the HTML spec defines). An `alt` attribute
+  only names a NATIVE image or area: `<span role="img" alt="...">` gets no
+  name from it and is reported, while a native `<img alt>` keeps working;
+  an aria-hidden graphic inside a button does not contribute a name from
+  `title` either. Focusability follows the same line: a hidden input
+  cannot be made tabbable with an explicit tabindex, disabled native
+  controls cannot be made tabbable, and only the first summary of an open
+  details is natively focusable (other summaries need explicit tabindex).
+  Cross-references now take the author's name from aria-label on headings,
+  empty links and areas without descendant text. locate() mirrors the same
+  helpers, so what it names matches what the audit reports. Scores move on
+  pages with ARIA-disabled shells, disabled fieldsets, non-native alt
+  attributes or labelledby references to author-named headings and links.
+
 ## 5.91.1 — 2026-12-27
 
 - Test fixture fix, no engine change: the 27-day regression suite's hidden
