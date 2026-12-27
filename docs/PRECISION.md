@@ -1202,3 +1202,48 @@ inapplicable example. Proximity is useful for locating content to compare.
 It cannot distinguish a good transcript from a misleading one. See the
 [trigger limits](MEDIA-REVIEW.md#rendered-questions-outside-the-score)
 and the [per-target evidence workflow](ACT-SUPPLEMENT.md#reuse-observations-in-a-batch).
+
+## 25. Opacity groups and hidden structural content, 27 December 2026
+
+An external review of 5.90.1 (probes reproduced on Chromium 147 before any
+code changed) found four accuracy defects. All four are fixed in the same
+commit as this note; the regression suite is `tests/test_audit27_fixes.py`.
+
+**Opacity composites the whole group.** CSS `opacity` on a container paints
+the container's background AND its text into one group and then blends the
+whole group with the backdrop. The engine used to apply the opacity only to
+the text color, leaving the group background opaque. Black text on a white
+card at 50% opacity reported 3.95:1 when the real pixel is 5.32:1 (pass),
+and white text on a faded black card reported nothing when the real ratio is
+3.95:1 (fail). The same model error lived in `placeholder` contrast (field
+opacity ignored) and in `contrast-dom --walk` (21:1 invented over a faded
+black card). The rendered pass now finds the outermost ancestor with
+opacity below 1, composites the local background inside the group and
+blends text, local background and text shadows with the backdrop behind the
+group. Nested opacity groups use the product of opacities as an
+approximation; a backdrop image behind the group falls back to the chained
+composite instead of inventing a color.
+
+**Opacity no longer exempts names or targets.** Chromium keeps a control
+with `opacity: 0` in the accessibility tree, focusable and hit-testable
+(`aria_snapshot()` includes it; `checkVisibility()` returns true). Own
+opacity used to exempt buttons, images, iframes and small-pointer targets
+while inherited opacity did not — the asymmetry proved the exemption was
+not intentional. `opacity` (own or inherited) no longer exempts names,
+alternatives, frame titles, field names or target size. Visual-only gates
+(`vis()`) still skip invisible text for contrast.
+
+**Hidden content no longer feeds structural signals.** `display: none`
+subtrees fed the heading list, `target="_blank"` warning, definition-list
+orphans and `[tabindex]` collection in the rendered pass, and the static
+pass missed author-CSS hiding for `tabindex` and `dt`/`dd` orphans. All of
+them now consult the same real-hiding definition (attributes plus flat-tree
+`display: none` plus computed visibility). A heading hidden by
+`display: none` no longer creates level jumps or a second h1; with ONLY a
+hidden h1 the page correctly reports `no_h1`, because the accessibility
+tree really has no h1.
+
+Known limits that remain: the static pass cannot see external stylesheets
+or classes hidden by CSS it does not parse; contrast over a background
+image still goes to review; color spaces the parser cannot convert are
+counted as unparsed, never invented.

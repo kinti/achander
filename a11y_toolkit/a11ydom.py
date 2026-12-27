@@ -1368,22 +1368,9 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   // Visual checks only. Transparent elements can still expose accessible names.
   // Local to this synchronous scan. Walk iteratively even on deeply nested pages.
   const effectiveOpacity = new WeakMap();
-  const visuallyOpaqueEnough = el => {
-    const pending = [];
-    let n = el;
-    while (n && !effectiveOpacity.has(n)) {
-      pending.push(n);
-      n = n.assignedSlot || n.parentElement || n.getRootNode().host;
-    }
-    let opacity = n ? effectiveOpacity.get(n) : 1;
-    while (pending.length) {
-      const current = pending.pop();
-      const style = getComputedStyle(current);
-      if (style.display !== 'contents') opacity *= Number(style.opacity);
-      effectiveOpacity.set(current, opacity);
-    }
-    return opacity > 0.05;
-  };
+  // (el cuerpo del cálculo vive en effOpacity, junto a bgUnder) — declarado
+  // aquí para vis(); la definición real llega más abajo en el IIFE.
+  const visuallyOpaqueEnough = el => effOpacity(el) > 0.05;
   const vis = el => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
@@ -1428,14 +1415,32 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     }
     return false;
   };
-  // sin caja o invisible por el layout (display, visibility, opacity): lo que
-  // solo el renderizado sabe
+  // sin caja o invisible por el layout (display, visibility): lo que solo el
+  // renderizado sabe. La OPACIDAD NO está aquí (auditoría 27-dic, A3):
+  // Chromium mantiene un control con opacity:0 en el árbol de accesibilidad,
+  // enfocable y clickeable (aria_snapshot lo incluye, checkVisibility true),
+  // así que la opacidad propia o heredada no exime de nombres, alternativas,
+  // títulos ni tamaño de objetivo. La invisibilidad visual vive en vis() y
+  // paintedHidden para las señales puramente visuales.
   const notRendered = el => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return true;
     const s = getComputedStyle(el);
-    return s.display === 'none' || s.visibility === 'hidden'
-           || parseFloat(s.opacity || '1') <= 0.05;
+    return s.display === 'none' || s.visibility === 'hidden';
+  };
+  // ocultación REAL (lo que saca del árbol de accesibilidad) para señales
+  // estructurales (auditoría 27-dic, A4): atributos (hiddenStatic ya cruza
+  // slots/hosts), display:none en la cadena plana (display no hereda: un
+  // ancestro display:none saca el subárbol entero) y el visibility COMPUTADO
+  // del propio elemento (getComputedStyle ya resuelve herencia y reset).
+  // La opacidad tampoco oculta del árbol aquí.
+  const structHidden = el => {
+    for (let n = el; n && n.nodeType === 1; ) {
+      if (getComputedStyle(n).display === 'none') return true;
+      const rn = n.getRootNode();
+      n = n.assignedSlot || n.parentElement || (rn && rn.host) || null;
+    }
+    return hiddenStatic(el) || getComputedStyle(el).visibility === 'hidden';
   };
   // oculto por estilo SIN mirar la caja: display:contents y los controles sin
   // dimensiones no tienen rect pero SÍ nombre en el árbol (WPT display_contents,
@@ -1451,8 +1456,11 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   };
   const paintedHidden = el => {
     const s = getComputedStyle(el);
-    return displaySuppressed(el) || s.visibility === 'hidden' || s.visibility === 'collapse'
-      || parseFloat(s.opacity || '1') <= 0.05;
+    // sin la cláusula de opacity (auditoría 27-dic, A3): un control con
+    // opacity:0 sigue en el árbol de Chromium, enfocable y clickeable —
+    // la opacidad (propia o heredada) no exime de nombres, títulos ni tamaño.
+    // La opacidad sigue pesando en vis() para las señales puramente visuales.
+    return displaySuppressed(el) || s.visibility === 'hidden' || s.visibility === 'collapse';
   };
   // el contenido de un <details> cerrado no está renderizado (se mide al
   // abrir); el <summary> de ese details SÍ lo está
@@ -1530,6 +1538,61 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     for (const c of stack.reverse()) color = over(c, color);
     return color;
   };
+  // opacidad EFECTIVA (propia + ancestros, cruzando slots/hosts), memoizada.
+  // display:contents no genera caja: su opacity no crea grupo (A1).
+  const effOpacity = el => {
+    const pending = [];
+    let n = el;
+    while (n && !effectiveOpacity.has(n)) {
+      pending.push(n);
+      n = n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    let opacity = n ? effectiveOpacity.get(n) : 1;
+    while (pending.length) {
+      const current = pending.pop();
+      const style = getComputedStyle(current);
+      if (style.display !== 'contents') opacity *= Number(style.opacity);
+      effectiveOpacity.set(current, opacity);
+    }
+    return opacity;
+  };
+  // grupo de composición de opacidad: el ancestro MÁS EXTERIOR con
+  // opacity<1 (incluido el propio elemento) marca el borde del grupo; el
+  // producto de las opacidades hasta él es o. El grupo pinta su contenido
+  // (texto Y fondo local) sobre una lona vacía y después se mezcla ENTERO
+  // con lo de detrás (auditoría 27-dic, A1).
+  const groupOf = el => {
+    let root = null, o = 1;
+    for (let n = el; n; n = n.assignedSlot || n.parentElement
+        || (n.getRootNode && n.getRootNode().host) || null) {
+      const s = getComputedStyle(n);
+      if (s.display !== 'contents') {
+        const v = Number(s.opacity);
+        o *= v;
+        if (v < 1) root = n;
+      }
+    }
+    return { o, root };
+  };
+  // fondo DETRÁS del grupo: mismo pase que bgOf empezando FUERA de stopEl
+  const bgUnder = stopEl => {
+    if (!stopEl) return bgOf(document.body);
+    let n = stopEl.assignedSlot || stopEl.parentElement
+      || (stopEl.getRootNode && stopEl.getRootNode().host) || null;
+    if (!n) return { r: 255, g: 255, b: 255, a: 1 };
+    const stack = [];
+    while (n) {
+      const s = getComputedStyle(n);
+      if (s.backgroundImage && s.backgroundImage !== 'none') return { image: true };
+      const c = parseCol(s.backgroundColor);
+      if (c && c.a > 0) { stack.push(c); if (c.a >= 1) break; }
+      if (n === document.documentElement) break;
+      n = n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    let color = { r: 255, g: 255, b: 255, a: 1 };
+    for (const c of stack.reverse()) color = over(c, color);
+    return color;
+  };
   const lum = c => { const f = v => { v /= 255;
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
@@ -1590,8 +1653,8 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       const shCols = (s.textShadow && s.textShadow !== 'none')
         ? (s.textShadow.match(/rgba?\([^)]+\)/g) || []).map(parseCol).filter(Boolean)
         : [];
-      const bg = bgOf(el);
-      if (bg.image) {
+      const bgRaw = bgOf(el);
+      if (bgRaw.image) {
         out.contrastReview++;
         const fa = (fg.a === undefined) ? 1 : fg.a;
         const pxx = parseFloat(s.fontSize);
@@ -1632,18 +1695,33 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
         return { r: Math.round(f.r * a + b.r * (1 - a)),
           g: Math.round(f.g * a + b.g * (1 - a)),
           b: Math.round(f.b * a + b.b * (1 - a)), a: 1 }; };
-      // alfa efectivo del text_: su color Y la opacidad del elemento y sus
-      // ancestros (opacity no está en color — 7507c813: negro al 30%)
-      let alphaTot = (fg.a === undefined) ? 1 : fg.a;
-      for (let an = el; an; an = an.parentElement) {
-        alphaTot *= parseFloat(getComputedStyle(an).opacity || '1');
-      }
-      // texto bajo un ancestro con opacity 0 (panel cerrado, diapositiva fuera
-      // de vista, estado previo a una animación): su alfa efectiva es 0 y
-      // contra cualquier fondo daba «1:1» — alto falso. No se juzga, igual
-      // que visibility:hidden
+      // grupo de opacidad (A1, auditoría 27-dic): opacity compone TODO el
+      // grupo — texto y fondo local — con el exterior. Antes la opacidad se
+      // aplicaba SOLO al color del texto y el fondo del grupo quedaba opaco:
+      // negro sobre blanco al 50% daba «3.95 sobre blanco» cuando el píxel
+      // real es 5.32 sobre gris, y blanco sobre negro desvanecido no se
+      // acusaba (3.95 real). o = producto de opacidades hasta el grupo más
+      // exterior; B = lo que hay DETRÁS del grupo.
+      const g = groupOf(el);
+      const o = g.o;
+      const fa = (fg.a === undefined) ? 1 : fg.a;
+      const alphaTot = fa * o;
+      // texto bajo opacidad ~0 (panel cerrado, diapositiva fuera de vista,
+      // estado previo a una animación): su alfa efectiva es 0 y contra
+      // cualquier fondo daba «1:1» — alto falso. No se juzga, igual que
+      // visibility:hidden
       if (alphaTot < 0.05) continue;
-      const fgE = { r: fg.r, g: fg.g, b: fg.b, a: alphaTot };
+      const bgInside = bgOf(el);
+      const B = g.root ? bgUnder(g.root) : null;
+      const blend = px => (g.root && B && !B.image)
+        ? { r: Math.round(px.r * o + B.r * (1 - o)),
+            g: Math.round(px.g * o + B.g * (1 - o)),
+            b: Math.round(px.b * o + B.b * (1 - o)), a: 1 }
+        : px;
+      const bg = blend(bgInside);
+      // el glifo dentro del grupo: color (con su alfa de color) sobre el
+      // fondo local; después la mezcla del grupo con el exterior
+      const fgE = blend(over_({ r: fg.r, g: fg.g, b: fg.b, a: fa }, bgInside));
       const threshold = isLarge ? 3.0 : 4.5;
       // rBg = text_ contra el fondo real; rShadow = text_ contra la sombra ya
       // compuesta (una sombra casi del color del glifo solo lo engorda: se
@@ -1658,24 +1736,28 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       // En todo fallo la evidencia nombra el fondo que da la peor razón
       // (worstBg), no el de la página.
       let worstBg = bg;
-      let r = ratioOf(over_(fgE, bg), bg);
+      let r = ratioOf(fgE, bg);
       // para 1.4.6: text_ contra el fondo real sin sombras, la peor sombra y su fondo
       const plain = r;
       let shadowRatio = null, shadowBg = null;
       if (shCols.length) {
         const rBg = r;
-        const glyph = over_(fgE, bg);
-        const shadows = shCols.map(sc => over_(
-          { r: sc.r, g: sc.g, b: sc.b, a: sc.a * alphaTot }, bg)).filter(sb =>
-          Math.max(Math.abs(sb.r - glyph.r), Math.abs(sb.g - glyph.g),
-                   Math.abs(sb.b - glyph.b)) > 24);
-        if (shadows.length) {
+        const glyph = fgE;
+        const sbPairs = shCols.map(sc => {
+          const sIn = over_({ r: sc.r, g: sc.g, b: sc.b, a: sc.a }, bgInside);
+          return { in: sIn, eff: blend(sIn) };
+        }).filter(p =>
+          Math.max(Math.abs(p.eff.r - glyph.r), Math.abs(p.eff.g - glyph.g),
+                   Math.abs(p.eff.b - glyph.b)) > 24);
+        if (sbPairs.length) {
           let rShadow = Infinity;
-          for (const sb of shadows) {
-            const rs = ratioOf(over_(fgE, sb), sb);
-            if (rs < rShadow) { rShadow = rs; worstBg = sb; }
+          let worstPair = null;
+          for (const p of sbPairs) {
+            const tOverS = blend(over_({ r: fg.r, g: fg.g, b: fg.b, a: fa }, p.in));
+            const rs = ratioOf(tOverS, p.eff);
+            if (rs < rShadow) { rShadow = rs; worstPair = p; }
           }
-          shadowRatio = rShadow; shadowBg = worstBg;
+          shadowRatio = rShadow; shadowBg = worstPair.eff; worstBg = worstPair.eff;
           if (rBg < threshold && rShadow >= threshold) {
             out.contrastReview++;
             continue;
@@ -1753,15 +1835,27 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     const ps = getComputedStyle(el, '::placeholder');
     const fg = parseCol(ps.color);
     if (!fg) continue;
-    const bg = bgOf(el);
-    if (bg.image) continue;
     const px = parseFloat(ps.fontSize || getComputedStyle(el).fontSize);
     const bold = parseInt(ps.fontWeight || getComputedStyle(el).fontWeight || '400', 10) >= 700;
     const isLarge = px >= 24 || (bold && px >= 18.66);
+    // mismo modelo de grupo que scanTexts (A1/A2, auditoría 27-dic): la
+    // opacidad del campo y de sus ancestros compone el RESULTADO del grupo
+    // (placeholder y fondo local) con lo de detrás, no solo el texto
+    const g = groupOf(el);
+    const o = g.o;
+    const B = g.root ? bgUnder(g.root) : null;
+    const blendP = pxx => (g.root && B && !B.image)
+      ? { r: Math.round(pxx.r * o + B.r * (1 - o)),
+          g: Math.round(pxx.g * o + B.g * (1 - o)),
+          b: Math.round(pxx.b * o + B.b * (1 - o)), a: 1 }
+      : pxx;
+    const bgInsideP = bgOf(el);
+    if (bgInsideP.image) continue;
+    const bg = blendP(bgInsideP);
     const a = (fg.a === undefined) ? 1 : fg.a;
-    const comp = { r: Math.round(fg.r * a + bg.r * (1 - a)),
-                   g: Math.round(fg.g * a + bg.g * (1 - a)),
-                   b: Math.round(fg.b * a + bg.b * (1 - a)), a: 1 };
+    const comp = blendP({ r: Math.round(fg.r * a + bgInsideP.r * (1 - a)),
+                          g: Math.round(fg.g * a + bgInsideP.g * (1 - a)),
+                          b: Math.round(fg.b * a + bgInsideP.b * (1 - a)), a: 1 });
     const r = ratioOf(comp, bg);
     const threshold = isLarge ? 3.0 : 4.5;
     if (r >= threshold) continue;
@@ -1816,8 +1910,11 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     try { if (el.matches(':disabled')) return false; } catch (e) { /* selector */ }
     if (inInert(el) || (targetModal && !targetModal.contains(el))) return false;
     const style = getComputedStyle(el);
+    // sin cláusula de opacity (A3, auditoría 27-dic): el hit-testing de
+    // Chromium llega a un control con opacity:0 (propio o heredado) — es un
+    // objetivo de puntero de verdad y el tamaño se juzga igual
     return !hiddenInDetails(el) && style.display !== 'none' && style.visibility === 'visible'
-      && parseFloat(style.opacity || '1') > 0.05 && style.pointerEvents !== 'none';
+      && style.pointerEvents !== 'none';
   };
   const inlineTextBlock = el => {
     if (!getComputedStyle(el).display.includes('inline')) return false;
@@ -2417,7 +2514,11 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   }
 
   // ---- estructura ----
+  // (auditoría 27-dic, A4) Las señales estructurales miden lo que está en el
+  // árbol de accesibilidad: una cabecera, dl o tabindex bajo display:none no
+  // existe para el lector. structHidden define la ocultación real.
   for (const h of deepQ('h1,h2,h3,h4,h5,h6')) {
+    if (structHidden(h)) continue;
     out.headings.push({ lvl: +h.tagName[1], text: (h.innerText || '').trim().slice(0, 80) });
   }
   // 1.3.1 / ACT definition-list: dt y dd solo dentro de dl, en grupos
@@ -2433,8 +2534,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       const role = (el.getAttribute('role') || '').trim().toLowerCase();
       if (role && role !== 'list' && role !== 'presentation'
           && role !== 'none') return true;
-      const style = getComputedStyle(el);
-      return hiddenStatic(el) || style.display === 'none' || style.visibility !== 'visible';
+      return structHidden(el);
     };
     const _walkDl = (parent, allowWrappers) => {
       const state = {dt: false, dd: false, lastDt: null};
@@ -2460,10 +2560,12 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       _walkDl(dl, true);
     }
     for (const item of deepQ('dt,dd')) {
+      if (structHidden(item)) continue;
       if (!item.parentElement || !item.parentElement.closest('dl')) _dlBad(item);
     }
   }
   for (const el of deepQ('[tabindex]')) {
+    if (structHidden(el)) continue;
     const t = explicitTabIndex(el);
     if (t > 0) {
       out.tabindexTotal++;
@@ -2502,6 +2604,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     }
   }
   for (const el of deepQ('a[target="_blank"]')) {
+    if (structHidden(el)) continue;   // A4: un enlace oculto no es aviso
     // title NO cuenta: hover-only, invisible para quien navega con teclado
     const t = (el.innerText || '') + ' ' + (el.getAttribute('aria-label') || '');
     if (!/(nueva|nuevo|ventana|pesta|tab\b|window|external|externo|exterior)/i.test(t)) out.blank++;
@@ -6161,6 +6264,22 @@ _JS_WALK = r'''(maxEls) => {
     }
     return parts.join(' > ') || 'body';
   };
+  // grupo de opacidad (A1, auditoría 27-dic): mismo modelo que scanTexts —
+  // opacity compone TODO el grupo con el exterior; effBg IGNORA la opacidad
+  // y dejaba el fondo del grupo opaco (21:1 inventado sobre negro
+  // desvanecido que en píxel real es 3.95)
+  const groupOfW = el => {
+    let root = null, o = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.assignedSlot || n.parentElement || n.getRootNode().host) {
+      const cs = getComputedStyle(n);
+      if (cs.display !== 'contents') {
+        const v = Number(cs.opacity);
+        o *= v;
+        if (v < 1) root = n;
+      }
+    }
+    return { o, root };
+  };
   const out = [];
   for (const el of document.querySelectorAll('body *')) {
     if (out.length >= maxEls) break;
@@ -6172,9 +6291,36 @@ _JS_WALK = r'''(maxEls) => {
     const fs = parseFloat(cs.fontSize) || 16;
     const fw = parseInt(cs.fontWeight) || 400;
     const bg = effBg(el);
+    let colorOut = color, bgOut = {r: bg.r, g: bg.g, b: bg.b, a: 1};
+    const g = groupOfW(el);
+    if (g.root && g.o < 1) {
+      const layers = [];
+      let n = g.root.assignedSlot || g.root.parentElement || g.root.getRootNode().host;
+      let bImage = null;
+      while (n && n.nodeType === 1) {
+        const ccs = getComputedStyle(n);
+        if (!bImage && ccs.backgroundImage && ccs.backgroundImage !== 'none') bImage = ccs.backgroundImage;
+        const c = parseC(ccs.backgroundColor);
+        if (c) { layers.push(c); if (c.a >= 1) break; }
+        n = n.assignedSlot || n.parentElement || n.getRootNode().host;
+      }
+      if (!bImage) {
+        let r2 = 255, g2 = 255, b2 = 255;
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const L = layers[i];
+          r2 = L.r * L.a + r2 * (1 - L.a); g2 = L.g * L.a + g2 * (1 - L.a); b2 = L.b * L.a + b2 * (1 - L.a);
+        }
+        const B = {r: Math.round(r2), g: Math.round(g2), b: Math.round(b2)};
+        const mix = px => ({r: Math.round(px.r * g.o + B.r * (1 - g.o)),
+                            g: Math.round(px.g * g.o + B.g * (1 - g.o)),
+                            b: Math.round(px.b * g.o + B.b * (1 - g.o))});
+        colorOut = mix(color);
+        bgOut = mix(bgOut);
+      }
+    }
     out.push({path: path(el), tag: el.tagName.toLowerCase(),
               text: (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60),
-              color, bg: {r: bg.r, g: bg.g, b: bg.b, a: 1},
+              color: colorOut, bg: bgOut,
               bg_image: bg.image ? bg.image.slice(0, 100) : null,
               font_px: Math.round(fs * 10) / 10, bold: fw >= 700});
   }

@@ -2,6 +2,35 @@
 
 ## main — pendiente
 
+## 5.91.0 — 2026-12-27
+
+- Rendered contrast models CSS opacity as a compositing group: the opacity
+  of an ancestor now blends the group's own background and text shadows
+  with the backdrop instead of leaving the background opaque. This removes
+  a false positive (black on a half-transparent white card reported 3.95:1;
+  the real pixel is 5.32:1) and a false negative (white on a faded black
+  card is 3.95:1 and now fails). Placeholder contrast honors field and
+  ancestor opacity, and contrast-dom --walk reports blended colors instead
+  of inventing 21:1 over a faded group. Scores move on pages that use
+  opacity on containers with their own background.
+
+- Opacity no longer exempts controls from name, alt, frame title, field
+  name or target-size findings. Chromium keeps an opacity:0 control in the
+  accessibility tree, focusable and hit-testable; own opacity used to
+  exempt buttons, images, iframes and pointer targets while inherited
+  opacity did not. The same audit decision now applies wherever the
+  opacity lives. Scores move on pages with opacity:0 controls.
+
+- Hidden content no longer feeds structural findings: the rendered pass
+  skips headings, target="_blank" links, definition-list items and
+  tabindex attributes under real hiding (attributes, flat-tree
+  display:none, computed visibility), and the static pass applies author
+  CSS hiding to tabindex and dt/dd orphan checks. A heading hidden by
+  display:none no longer invents level jumps or a second h1; a page whose
+  only h1 is hidden still reports no_h1, because the accessibility tree
+  really has none. Precision limits are documented in docs/PRECISION.md
+  section 25; regression suite tests/test_audit27_fixes.py.
+
 ## 5.90.1 — 2026-12-27
 
 - Autofix no longer assigns `autocomplete="name"` from ambiguous identifiers

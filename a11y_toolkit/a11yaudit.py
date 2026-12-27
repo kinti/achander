@@ -3069,7 +3069,11 @@ class _Auditor(HTMLParser):
         if not self._dl_stack:
             if tag == 'dl':
                 role = (a.get('role') or '').strip().lower()
-                hidden = self._hidden_stack[-1][0] or 'hidden' in a
+                # A4 (auditoría 27-dic): el ocultado por CSS del AUTOR también
+                # saca el subárbol del árbol de accesibilidad — la pila de
+                # atributos sola dejaba pasar display:none heredado
+                hidden = (self._hidden_stack[-1][0] or 'hidden' in a
+                          or self._css_hidden_stack[-1])
                 skip = (role not in ('', 'list', 'presentation', 'none')
                         or hidden or _inline_hidden(a))
                 ctx = {'skip': skip, 'group_dt': False, 'group_dd': False,
@@ -3079,7 +3083,9 @@ class _Auditor(HTMLParser):
                     # <dl> no puede ser hijo directo de otro <dl>
                     self._dl_bad_add(a)
             elif tag in ('dt', 'dd'):
-                self._dl_bad_add(a)
+                if not (self._hidden_stack[-1][0] or 'hidden' in a
+                        or self._css_hidden_stack[-1] or _inline_hidden(a)):
+                    self._dl_bad_add(a)
             return
 
         ctx = self._dl_stack[-1]
@@ -4319,7 +4325,11 @@ class _Auditor(HTMLParser):
                 if _xml and _lang_v.lower() != _xml.lower():
                     self.lang_xml_mismatch.append(f'{tag} lang="{_lang_v}" xml:lang="{_xml}"')
 
-        if _ti_num is not None and _ti_num > 0 and not self._in_template:
+        if _ti_num is not None and _ti_num > 0 and not self._in_template \
+                and not _hidden:
+            # A4 (auditoría 27-dic): un tabindex bajo contenido oculto (atributo,
+            # display:none, visibility:hidden, estado inicial HTML) no entra —
+            # el elemento no está en el árbol de accesibilidad
             ti = a['tabindex']
             self.positive_tabindices.append((tag, _numeric_example(ti) if len(ti) > 32 else _ti_num))
             self.positive_tabindex_elems.append(a)

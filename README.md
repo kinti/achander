@@ -441,7 +441,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.90.1
+    rev: v5.91.0
     hooks:
       - id: achander-audit
 ```

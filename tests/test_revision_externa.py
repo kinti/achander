@@ -192,15 +192,18 @@ assert 'lambda pw: p.' not in src_chain, 'lambda con variable inexistente'
 print('12. cadena de navegadores sin NameError latente ✓')
 
 # 13. el contraste del pase principal compone el alfa del TEXTO
-main_js = src_chain if 'ratioOf(over_' in src_chain else None
+# (27-dic: el pin pasa al modelo de GRUPO de opacidad — la opacidad compone
+# texto y fondo local con el exterior (A1); la composición del alfa del
+# color del texto dentro del grupo sigue en over_, ahora sobre bgInside)
+main_js = src_chain if 'ratioOf(' in src_chain else None
 import a11y_toolkit.a11ydom as _dom
 src_dom = open(os.path.join(ROOT, 'a11y_toolkit', 'a11ydom.py')).read()
-assert 'ratioOf(over_(fgE, bg), bg)' in src_dom, 'el pase principal no compone el alfa del text (con opacidad del elemento)'
+assert 'const fgE = blend(over_(' in src_dom, 'el pase principal no compone el alfa del text (con opacidad del elemento)'
 # y la definición de over_ precede a su uso en el mismo block
 i_over = src_dom.index('const over_ =')
-i_use = src_dom.index('ratioOf(over_(fgE, bg), bg)')
+i_use = src_dom.index('const fgE = blend(over_(')
 assert i_over < i_use
-print('13. pase principal: alfa del text compuesto (over_ before del uso) ✓')
+print('13. pase principal: alfa del text compuesto (over_ before del uso, modelo de grupo) ✓')
 
 
 # ── Ronda 3 (noviembre 2026): segunda revisión externa de a11yfix ──
