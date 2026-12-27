@@ -2,6 +2,16 @@
 
 ## main — pendiente
 
+## 5.91.1 — 2026-12-27
+
+- Test fixture fix, no engine change: the 27-day regression suite's hidden
+  image cases relied on Chromium giving a broken image an alt box. WebKit
+  renders a missing image with opacity as a 0x0 box, where skipping is the
+  correct accessibility-tree answer on that channel. The fixtures now give
+  the images explicit dimensions and the suite passes on Chromium, WebKit
+  and Firefox. The v5.91.0 tag stayed red in CI and the stores withheld it;
+  this release carries the identical engine with a green tag.
+
 ## 5.91.0 — 2026-12-27
 
 - Rendered contrast models CSS opacity as a compositing group: the opacity

@@ -8,7 +8,10 @@ A2 placeholder_contrast ignora la opacidad del campo y de sus ancestros.
 A3 Un control con opacity:0 sigue en el árbol de accesibilidad de Chromium
    (aria_snapshot lo incluye, checkVisibility true, es enfocable): la
    opacidad propia y la heredada no eximen de las señales de nombre, y la
-   decisión no depende de DÓNDE esté la opacidad.
+   decisión no depende de DÓNDE esté la opacidad. Las imágenes del fixture
+   llevan tamaño explícito: una imagen ROTA y sin tamaño es una caja 0x0
+   en WebKit y saltarla es correcto contra el árbol de ese canal (la CI
+   de la 5.91.0 lo cazó; la 5.91.1 fija el fixture).
 A4 El contenido oculto por display:none no alimenta señales estructurales
    (cabeceras, target=_blank, dl, tabindex) en ninguno de los dos pases.
 
@@ -94,8 +97,8 @@ def main():
     for label, body in (
             ('botón propio', '<button style="opacity:0"></button>'),
             ('botón heredado', '<div style="opacity:0"><button></button></div>'),
-            ('imagen propia', '<img style="opacity:0" src="x.png">'),
-            ('imagen heredada', '<div style="opacity:0"><img src="x.png"></div>'),
+            ('imagen propia', '<img src="x.png" width="100" height="100" style="opacity:0">'),
+            ('imagen heredada', '<div style="opacity:0"><img src="x.png" width="100" height="100"></div>'),
             ('iframe propio', '<iframe style="opacity:0" src="about:blank"></iframe>'),
             ('iframe heredado', '<div style="opacity:0"><iframe src="about:blank"></iframe></div>'),
             ('campo propio', '<input style="opacity:0" type="text">'),
