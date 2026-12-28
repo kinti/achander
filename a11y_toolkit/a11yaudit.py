@@ -284,6 +284,66 @@ class _Table:
         self.row_has_data = False
         self.row_span_end = 0
         self.active_row_span_end = 0
+        # 5effbb: celdas vivas (fila, columna con span) para asociar cabeceras
+        # DENTRO de esta tabla al cerrarla. Se retienen los attrs para que
+        # id() siga siendo válido: nunca se pide prestada la cabecera de otra
+        # tabla (revisión externa del 28-dic: el último th global cruzaba
+        # columnas y tablas).
+        self.context_cells = []
+        self.context_column = 0
+
+    def record_cell(self, tag, attrs, hidden):
+        raw = (attrs.get('colspan') or '1').strip()
+        span = int(raw) if re.fullmatch('[0-9]{1,4}', raw) else 1
+        span = max(1, min(1000, span))
+        self.context_cells.append((self.row_number, self.context_column, span,
+                                   tag, attrs, hidden))
+        self.context_column += span
+
+    def bind_headers(self, targets, buffers):
+        """Al cerrar la tabla: id(attrs-de-celda) → texto de sus cabeceras
+        asociadas (headers= explícito, o columna+fila cuando la tabla es
+        sencilla). Sin span de fila: si el modelo no es plano, no se inventa."""
+        if not self.headers_apply:
+            return
+        named, duplicates = {}, set()
+        for _, _, _, tag, attrs, hidden in self.context_cells:
+            key = attrs.get('id')
+            if key and tag == 'th' and not hidden:
+                if key in named:
+                    duplicates.add(key)
+                named[key] = buffers.get(id(attrs), '')
+        columns = {}
+        row = None
+        row_text = ''
+        simple = True
+        for number, col, span, tag, attrs, hidden in self.context_cells:
+            if row != number:
+                row, row_text = number, ''
+            if (attrs.get('rowspan') or '1').strip() != '1':
+                simple = False
+            if hidden:
+                continue
+            if tag == 'th':
+                scope = (attrs.get('scope') or '').strip().lower()
+                text = buffers.get(id(attrs), '')
+                if scope == 'row':
+                    row_text = text
+                elif scope == 'col' or (not scope and number == 1):
+                    for j in range(col, min(col + span, 4096)):
+                        columns[j] = text
+                continue
+            if 'headers' in attrs:
+                keys = dict.fromkeys((attrs.get('headers') or '').split())
+                parts = [named.get(k, '') for k in keys if k not in duplicates]
+            elif simple:
+                parts = [row_text, *(columns.get(j, '')
+                                     for j in range(col, min(col + span, 4096)))]
+            else:
+                parts = []
+            text = ' '.join(dict.fromkeys(filter(None, parts)))[:200]
+            if text:
+                targets[id(attrs)] = (attrs, text)
 
     def finish_row(self):
         if self.row_has_data:
@@ -2737,7 +2797,9 @@ class _Auditor(HTMLParser):
         # (referencias aria-describedby y headers)
         self._el_text_by_obj = {}
         self._el_text_by_id = {}
-        self._last_th_text = ''   # 5effbb: cabecera implícita de columna
+        # 5effbb: contexto de celda resuelto POR TABLA al cerrarla
+        # (id(attrs-del-td) → texto de cabecera asociada)
+        self._cell_headers = {}
         self._label_elem_stack = []    # elem por <label> abierto (marcas 3.3.2)
         self.labels_for_dups = {}  # id → n labels (los >1, varios)
         self._label_for_stack = []   # valor `for` de cada <label> abierto (None = envolvente)
@@ -3791,6 +3853,7 @@ class _Auditor(HTMLParser):
             table.finish_row()
             if tag == 'tr':
                 table.row_number += 1
+                table.context_column = 0
             else:
                 table.active_row_span_end = 0
         elif tag in ('th', 'td', 'caption') and self._table_stack and not self._in_template:
@@ -3799,6 +3862,7 @@ class _Auditor(HTMLParser):
                 if tag == 'caption':
                     table.data = True
                 else:
+                    table.record_cell(tag, a, _hidden)
                     table.has_th |= tag == 'th'
                     if table.headers_apply and not _hidden:
                         table.add_visible_cell(tag == 'th', a)
@@ -4443,8 +4507,6 @@ class _Auditor(HTMLParser):
                 if len(self._el_text_by_obj) < 2000 and _ebuf:
                     self._el_text_by_obj.setdefault(id(_eattrs),
                                                     ' '.join(_ebuf).strip()[:200])
-                if _etag == 'th' and _ebuf:
-                    self._last_th_text = ' '.join(_ebuf).strip()[:200]
                 if len(self._el_text_by_id) < 2000 and _eattrs.get('id') and _ebuf:
                     self._el_text_by_id.setdefault(_eattrs['id'],
                                                    ' '.join(_ebuf).strip()[:200])
@@ -4642,6 +4704,10 @@ class _Auditor(HTMLParser):
             self.audio_no_tr_elems.append(attrs)
 
     def _finish_table(self, table):
+        # 5effbb: la asociación cabecera↔celda se resuelve al cerrar la tabla,
+        # cuando todas sus celdas y sus textos ya están (tablas no contadas
+        # tienen headers_apply a False y bind es un no-op)
+        table.bind_headers(self._cell_headers, self._el_text_by_obj)
         if not table.counted:
             return
         if table.has_th:
@@ -6479,16 +6545,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             _ctx_text = ' '.join(
                 p._el_text_by_id.get(_ref, '') for _ref in _describedby).strip()
         if not _ctx_text and _owner_id is not None:
-            if _headers_ids:
-                _ctx_text = ' '.join(
-                    p._el_text_by_id.get(_hid, '') for _hid in _headers_ids).strip()
+            # cabecera ASOCIADA a esta celda dentro de SU tabla (headers=
+            # explícito o columna+fila en tablas sencillas), resuelta al
+            # cerrar cada tabla: nunca se toma prestada la cabecera de otra
+            _ctx_text = p._cell_headers.get(_owner_id, (None, ''))[1]
             if not _ctx_text:
                 _ctx_text = p._el_text_by_obj.get(_owner_id, '')
-            # celda cuyo único contenido es el propio enlace: la cabecera
-            # implícita de columna (aproximación estática: el último th
-            # visto con texto) entra como evidencia de contexto
-            if not _ctx_text and _owner_tag in ('td', 'th'):
-                _ctx_text = p._last_th_text
         (_with_context_links if _ctx_text else _no_context_links).append((_rec, _ctx_text))
     p.generic_link_with_context = _with_context_links
     # el umbral viejo (>=2 genéricos) era un guard de ruido para el

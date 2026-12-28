@@ -103,3 +103,50 @@ q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
 assert len(q) == 20, len(q)
 
 print('5effbb semiautomatic review OK')
+
+# 10. La cabecera implícita respeta la COLUMNA: el enlace de la primera
+# columna recibe SU cabecera, nunca la última columna vista
+r = report('<table><tr><th>Name</th><th>Size</th></tr>'
+           '<tr><td><a href="/f">Read more</a></td><td>2 MB</td></tr></table>')
+q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+assert len(q) == 1 and q[0]['context_text'] == 'Name', q[0].get('context_text') if q else 'sin pregunta'
+
+# 11. JAMÁS se pide prestada la cabecera de OTRA tabla: celda sin cabecera
+# en su propia tabla no tiene contexto → hallazgo (candidato failed)
+r = report('<table><tr><th>Price</th></tr><tr><td>10 EUR</td></tr></table>'
+           '<table><tr><td><a href="/x">Read more</a></td></tr></table>')
+assert 'generic_link' in [f['signal'] for f in r['findings']]
+assert not [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+
+# 12. colspan: la cabecera que abarca la columna del enlace sí cuenta
+r = report('<table><tr><th colspan="2">Books</th></tr>'
+           '<tr><td>Ulysses</td><td><a href="/d">Read more</a></td></tr></table>')
+q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+assert len(q) == 1 and q[0]['context_text'] == 'Books', q[0].get('context_text') if q else 'sin pregunta'
+
+# 13. scope=row: la cabecera de fila entra como contexto de su celda
+r = report('<table><tr><th scope="row">Ulysses</th>'
+           '<td><a href="/d">Read more</a></td></tr></table>')
+q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+assert len(q) == 1 and q[0]['context_text'] == 'Ulysses', q[0].get('context_text') if q else 'sin pregunta'
+
+# 14. headers= explícito: la asociación declarada manda
+r = report('<table><tr><th id="h">Book</th></tr>'
+           '<tr><td headers="h"><a href="/d">Read more</a></td></tr></table>')
+q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+assert len(q) == 1 and q[0]['context_text'] == 'Book', q[0].get('context_text') if q else 'sin pregunta'
+
+# 15. tabla con rowspan (no simple): sin contexto inventado → hallazgo
+r = report('<table><tr><th rowspan="2">Book</th><th>Format</th></tr>'
+           '<tr><td>EPUB</td></tr>'
+           '<tr><td><a href="/x">Read more</a></td><td>2</td></tr></table>')
+assert 'generic_link' in [f['signal'] for f in r['findings']]
+assert not [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+
+# 16. celda con texto propio además del enlace: ese texto es el contexto
+r = report('<table><tr><td>Download Ulysses in '
+           '<a href="/h">Read more</a></td></tr></table>')
+q = [x for x in r.get('questions', []) if x['signal'] == 'link_purpose_context']
+assert len(q) == 1 and 'Download Ulysses' in q[0]['context_text']
+
+print('contexto de tablas OK')

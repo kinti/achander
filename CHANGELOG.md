@@ -2,6 +2,21 @@
 
 ## main — pendiente
 
+## 5.93.13 — 2026-12-28
+
+- The implicit table-header context for generic-text links (5effbb) is now
+  resolved per table at close time instead of taking the last th seen
+  anywhere in the document. A cell whose only content is the link receives
+  the header cells actually associated with it: an explicit headers=
+  reference (duplicate ids excluded) or, in flat tables, its own column and
+  row headers (colspan-aware; tables with rowspan get no invented context).
+  Cross-column and cross-table attribution are gone: a link never borrows
+  another column's header, nor a header from a different table. Generic
+  links in cells that resolve no header of their own return to the
+  `generic_link` finding (the rule's failed candidates). Scores move on
+  pages where generic links sat in tables whose headers were previously
+  misattributed.
+
 ## 5.93.12 — 2026-12-28
 
 - Scripted trace actions accept an opt-in `watch_transition` option
