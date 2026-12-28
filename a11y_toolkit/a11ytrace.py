@@ -165,6 +165,7 @@ _COLLECTOR = r'''() => {
       return el && seen.has(el) ? documentId + ':' + seen.get(el) : null;
     } catch (e) { return null; }
   };
+  window.__a11yFeedbackEvents = () => log.map(e => ({...e}));
   window.__a11yTraceDrain = () => log.splice(0);
   return [];
 }'''
@@ -367,12 +368,28 @@ def _expectation_lines(trace, messages):
 def _run_script(page, script, dialog_state=False, check_navigation=None):
     """Scripted actions → (walk, navigations). Factored out of trace() so the
     loop is testable against a fake page (no Playwright needed)."""
+    from . import a11yretention, a11youtcomes, a11yfeedback, a11yclaims
+    pending = None
     walk = []
     navigations = 0
     url_now = page.url
     for i, act in enumerate(script):
         expect_sel = _expected_selector(act)
         before = _expect_state(page, expect_sel)
+        start = isinstance(act, dict) and 'watch_claim' in act
+        verify = isinstance(act, dict) and act.get('verify_claim') is True
+        check = None
+        if start:
+            pending = None
+            check = a11yclaims.sample(page, act['watch_claim'], 'before')
+        if verify:
+            check = (a11yclaims.sample(page, pending[0], 'gate') if pending else
+                     {'result': 'unknown', 'reason': 'unpaired'})
+        feedback = a11yfeedback.begin(page, act)
+        observation = a11youtcomes.begin(page, act)
+        retention = a11yretention.begin(page, act)
+        watch_focus = isinstance(act, dict) and act.get('watch_focus') is True
+        focus_handle = a11yretention.focus_begin(page) if watch_focus else None
         try:
             if isinstance(act, dict):
                 label, succeeded = _run_script_action(page, act)
@@ -384,10 +401,11 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
             label = f'{act.get("kind", "?")}:{act.get("selector") or act.get("key") or ""}'
             label += f' (failed: {str(e)[:60]})'
             succeeded = False
-        page.wait_for_timeout(200)
+        page.wait_for_timeout(observation[0].get("window_ms", 200) if observation else 200)
         if check_navigation is not None:
             check_navigation()
         info = page.evaluate(a11ydiff.FOCUS_KEY_JS)
+        evidence = a11yfeedback.finish(feedback, succeeded) if feedback is not None else None
         anns = page.evaluate(_DRAIN)
         full_nav = False
         if page.url != url_now:
@@ -405,6 +423,33 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
             url_now = page.url
         step = {'step': i + 1, 'action': label, 'action_succeeded': succeeded, 'focus': info,
                 'announcements': anns, 'url': page.url, 'full_nav': full_nav}
+        if not succeeded or full_nav:
+            if pending or check:
+                check = {'result': 'unknown', 'reason': 'interrupted'}
+            pending = None
+        elif verify:
+            if check['result'] == 'waiting':
+                check = a11yclaims.sample(page, pending[0], 'verify')
+                check.update(source_step=pending[1], kind=pending[0]['kind'],
+                             target=pending[0]['target'], ready=pending[0]['ready'])
+            pending = None
+        elif start and check['result'] == 'armed':
+            check = a11yclaims.sample(page, act['watch_claim'], 'claim')
+            if check['result'] == 'observed':
+                pending = (act['watch_claim'], i + 1)
+        if check:
+            step['claim_check'] = check
+        if evidence is not None:
+            step["feedback"] = evidence
+        if retention is not None:
+            step['field_retention'] = a11yretention.finish(retention, succeeded)
+            step['field_loss'] = a11yretention.summarize(step['field_retention'])
+        if watch_focus:
+            step['focus_transition'] = a11yretention.focus_finish(focus_handle, succeeded)
+        if observation is not None:
+            if retention is not None:
+                step['watched_fields'] = retention[0]
+            step['task_observation'] = a11youtcomes.finish(page, observation, succeeded, step)
         if expect_sel:
             # juzgada AQUÍ, sobre lo que este paso anunció de verdad; la
             # identidad del nodo sale del registro del recolector
@@ -754,7 +799,7 @@ def main(argv):
     s1.add_argument('--steps', type=int, default=25)
     s1.add_argument('--script', help='JSON file: scripted journey (click/fill/select/press/wait/goto); '
                                      'an action may carry expect_announcement: selector of the live '
-                                     'region that must announce after it (4.1.3)')
+                                     'region that must announce after it (4.1.3), watch_fields: list of field IDs, or watch_focus: true')
     s1.add_argument('--auth-state', help='Playwright storage_state JSON (session)')
     s1.add_argument('--timeout', type=int, default=45)
     s1.add_argument('--lang', choices=a11yi18n.available(), default='en')

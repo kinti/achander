@@ -464,3 +464,21 @@ reports the difference between the count and the path sample. name_review
 flags controls with only format characters and whitespace for human review.
 It has no score penalty. An ordinary hidden attribute can be overridden by
 explicit inline display. External cascade and final visibility need a browser.
+
+### Static name evidence
+
+For ctrl_name, img_no_alt and input_img_alt, paths and locations are
+aligned in source order. The summary examples remain bounded. Groups of
+up to 4096 elements can expand beyond the display sample while the total
+selector length stays within one million characters. Larger groups retain
+the short sample. remaining_locations contains each omitted opening tag's
+[line, column] in order (line starts at one, column at zero). Use the same
+source_sha256. Source positions are not identities across revisions.
+The budget retains its historical five-position sample when no complete
+stable identities are available. Audit and budget serve different purposes.
+
+Image buttons use associated labels per HTML-AAM 4.1.3. A browser-generated
+submit caption does not establish that the author supplied a text alternative.
+Global ARIA attributes can override presentation (WAI-ARIA 1.2, Presentational
+Roles Conflict Resolution). Validate actual focus and role exposure in the DOM.
+Run python3 tests/test_name_evidence.py to check the static cases.

@@ -141,8 +141,8 @@
   "chart_no_data_equivalent": "{n} named chart/graphic exposes no machine-visible data equivalent (no resolvable aria-details/aria-describedby, no table nearby).",
   "chart_no_data_equivalent_rem": "A chart that carries data needs it in text: link the data table or long description with aria-details or aria-describedby, or place a real table next to the graphic. REVIEW finding: if the data lives in surrounding prose this can pass — judge the zone.",
   "input_img_alt": {
-   "one": "1 <input type=\"image\"> without an alt attribute.",
-   "other": "<input type=\"image\"> without alt (image button with no name)."
+   "one": "One image button lacks an author-provided name.",
+   "other": "{n} image buttons lack author-provided names."
   },
   "input_img_alt_rem": "Add descriptive alt to the input type=\"image\" (it is its accessible name), or replace it with a <button> with text or <input type=\"submit\" value=\"…\">.",
   "object_no_name": {

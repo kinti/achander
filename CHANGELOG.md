@@ -2,6 +2,35 @@
 
 ## main — pendiente
 
+## 5.93.10 — 2026-12-28
+
+- Static name findings retain individual source evidence beyond the
+  five-path preview: up to 4096 aligned paths and locations per finding,
+  plus remaining_locations with the position of every omitted instance.
+  Image buttons recognize associated labels per HTML-AAM, decorative
+  images restore their semantics when global ARIA attributes or
+  focusability are present, disabled controls with a name-requiring role
+  keep that obligation, a disabled fieldset exempts only its first direct
+  legend's descendants, and ARIA-disabled shells stay in the focus and
+  name circuits. The budget keeps the historical five-position sample so
+  comparisons stay stable. Scores move on those patterns.
+
+- Scripted traces gain opt-in review observations, all experimental and
+  all marked as review evidence with no score and no WCAG verdict:
+  watch_fields records per-field retention after an action (cleared,
+  still_populated, not_applicable, unknown) with field_loss summaries;
+  watch_focus records focus transitions and loss; observe_task watches a
+  terminal goal marker and its transient notice with sampled exposure
+  windows; watch_feedback correlates a changed status text with its
+  declared live region and DOM focus, optionally comparing explicit
+  quantities (amounts, percentages, minutes, hours; EUR/euro variants);
+  watch_claim with verify_claim checks a declared save against an
+  independent reload and reports consistent or review.
+  a11youtcomes.cost compares pure keyboard and pointer journeys to the
+  same goal. Limits are documented in docs/RETENTION.md, docs/OUTCOMES.md,
+  docs/FEEDBACK.md, docs/CLAIMS.md and docs/ARCHITECTURE.md; real-browser
+  exposure still needs manual review.
+
 ## 5.92.0 — 2026-12-27
 
 - Static audits sharpen four focus and naming decisions, each with its

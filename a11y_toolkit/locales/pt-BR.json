@@ -141,8 +141,8 @@
   "chart_no_data_equivalent": "{n} gráfico(s) com nome não expõe(m) equivalente de dados legível por máquina (sem aria-details/aria-describedby resolvível, sem tabela por perto).",
   "chart_no_data_equivalent_rem": "Um gráfico que carrega dados precisa deles em texto: vincule a tabela de dados ou a descrição longa com aria-details ou aria-describedby, ou coloque uma tabela real ao lado do gráfico. Constatação de REVISÃO: se os dados moram na prosa ao redor, pode passar — julgue a zona.",
   "input_img_alt": {
-   "one": "1 <input type=\"image\"> sem atributo alt.",
-   "other": "<input type=\"image\"> sem alt (botão de imagem sem nome)."
+   "one": "Um botão de imagem não tem nome fornecido pelo autor.",
+   "other": "{n} botões de imagem não têm nome fornecido pelo autor."
   },
   "input_img_alt_rem": "Adicione alt descritivo ao input type=\"image\" (ele é o nome acessível), ou substitua-o por um <button> com texto ou <input type=\"submit\" value=\"…\">.",
   "object_no_name": {

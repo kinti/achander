@@ -1030,6 +1030,7 @@ MAX_EXAMPLES = 5
 class _FindingPaths(list):
     """Bounded display paths plus compact, complete stable identities when available."""
     identities = None
+    remaining_locations = None
     # M-18: (line, col) por instancia, ALINEADA con las paths mostradas
     # (mismo orden, mismo tope) — None si el elemento no tiene posición.
     locations = None
@@ -1258,6 +1259,9 @@ _NAME_PROHIBITED_TAGS = frozenset('''a area abbr b bdi bdo caption cite code dat
 _NAME_REQUIRED_CONTROLS = frozenset(('progressbar', 'meter', 'tab', 'tooltip', 'slider',
                                      'menuitemcheckbox', 'menuitemradio', 'option'))
 _AUTHOR_ONLY_NAME = frozenset(('progressbar', 'meter'))
+_REQUIRED_NAMED_ROLES = _NAME_REQUIRED_CONTROLS.union(
+    _ROLE_FIELDS, ('button', 'link', 'img', 'menuitem', 'heading', 'treeitem',
+                   'dialog', 'alertdialog', 'radiogroup', 'scrollbar', 'region'))
 
 
 def _name_prohibited(tag, attrs, stack):
@@ -2586,6 +2590,7 @@ class _Auditor(HTMLParser):
         self._language_owners = []
         self._columns = None
         self.unassigned_headers = []
+        self._editable_scope = [False]
         self._fieldset_scope = [(False, False)]  # inherited disabled, first legend pending
         self._el_stack = []        # (tag, attrs, [texto directo], contexto ARIA)
         self._unexpected_children = {}
@@ -2635,7 +2640,7 @@ class _Auditor(HTMLParser):
         # sin nombre fiable. Ambos son fallo de nombre, no higiene.
         self.ids_on_controls = set()
         self.ids_referenced = set()
-        self.input_img_no_alt = 0
+        self.input_img_no_alt = []
         self.canvases = []        # [(attrs, texto_interno, hidden)] — capa accesible del canvas
         self.canvas_hidden = {}   # id(attrs) → hidden, del starttag al endtag
         self.objects = []         # [(attrs, texto_de_reserva, hidden)] — <object> con recurso (1.1.1)
@@ -2674,6 +2679,7 @@ class _Auditor(HTMLParser):
         self.accesskeys = {}         # accesskey → tag
         self.missing_autocomplete = []
         self.autocomplete_invalid = []
+        self.autocomplete_invalid_elems = []
         self.autocomplete_mismatch = []
         self.heading_role_removed = _FindingSample()   # h1-h6 con rol que sustituye al de heading
         self.text_spacing_important = _FindingSample()  # 1.4.12: spacing !important inline (ACT 24afc2/78fd32/9e45ec)
@@ -3263,6 +3269,12 @@ class _Auditor(HTMLParser):
         _parent_tag = self._el_stack[-1][0] if self._el_stack else None
         # HTML 4.10.19.5: only the first direct legend escapes this fieldset.
         # Restore the OUTER scope there, including any disabled ancestor.
+        parent_editable = self._editable_scope[-1]
+        edit_value = (a.get('contenteditable') or '').lower()
+        editable = parent_editable
+        if 'contenteditable' in a and edit_value in ('', 'true', 'plaintext-only', 'false'):
+            editable = edit_value != 'false'
+        editing_host = editable and not parent_editable and tag not in _VOID
         inherited_disabled, legend_pending = self._fieldset_scope[-1]
         if tag == 'legend' and legend_pending:
             self._fieldset_scope[-1] = (inherited_disabled, False)
@@ -3380,6 +3392,7 @@ class _Auditor(HTMLParser):
                                   (tag == 'div' and (a.get('role') or '').strip().lower() in ('grid', 'table'))):
                 self._columns = _SimpleColumns(a, tag == 'table')
             own_disabled = tag == 'fieldset' and 'disabled' in a
+            self._editable_scope.append(editable)
             self._fieldset_scope.append((inherited_disabled or own_disabled, own_disabled))
             self._el_stack.append((tag, a, [], context))
             if _hidden:
@@ -3640,8 +3653,13 @@ class _Auditor(HTMLParser):
                         or _PERSONAL_DATA.search((a.get('name') or '') + ' ' + (a.get('id') or ''))):
                     self.missing_autocomplete.append(f'input type={kind} name={a.get("name") or "?"}'[:44])
                     self.autocomplete_elems.append(a)
-        if tag == 'input' and 'autocomplete' in a and 'disabled' not in a \
-                and (a.get('aria-disabled') or '').strip().lower() != 'true' and not _hidden:
+        # ACT 73f2c2 excludes fixed-value inputs and disabled controls,
+        # including disabled fieldsets except their first direct legend.
+        if (tag in ('input', 'textarea', 'select') and 'autocomplete' in a
+                and (tag != 'input' or kind not in (
+                    'button', 'checkbox', 'file', 'image', 'radio', 'reset', 'submit', 'hidden'))
+                and not inherited_disabled and 'disabled' not in a
+                and (a.get('aria-disabled') or '').strip().lower() != 'true' and not _hidden):
             # ABNF exacta de la regla ACT 73f2c2 (HTML autofill): [section-*]?
             # [shipping|billing]? [home|work|mobile|fax|pager — solo si el
             # siguiente es email/impp/tel/tel-*]? campo [webauthn]? — los
@@ -3672,14 +3690,15 @@ class _Auditor(HTMLParser):
                         # autocomplete de familias de dato distintas (determinista:
                         # type=email + postal-code SIEMPRE es error; type=email +
                         # username es el login por correo y queda exento)
-                        _contra = _AUTOCOMPLETE_CONTRA.get(kind or 'text')
+                        _contra = _AUTOCOMPLETE_CONTRA.get(kind or 'text') if tag == 'input' else None
                         if _contra and _remainder[0].split(':')[-1] in _contra:
                             self.autocomplete_mismatch.append(
                                 f'type={kind} autocomplete="{(a.get("autocomplete") or "")[:20]}"'[:56])
             if _mal:
+                self.autocomplete_invalid_elems.append(a)
                 self.autocomplete_invalid.append(
-                    f'{_mal} (input name={a.get("name") or "?"})'[:60])
-        elif tag in ('select', 'textarea'):
+                    f'{_mal} ({tag} name={a.get("name") or "?"})'[:60])
+        if tag in ('select', 'textarea'):
             self.fields_raw.append((tag, tag, a, self._wrap_labels(a), _hidden))
         elif tag == 'label':
             self._label_depth += 1
@@ -4158,7 +4177,7 @@ class _Auditor(HTMLParser):
         blocked = (_disabled_attr(tag, a)
                    or (inherited_disabled and tag in ('button', 'input', 'select', 'textarea'))
                    or (tag == 'input' and (a.get('type') or '').lower() == 'hidden'))
-        native = native_summary if tag == 'summary' else _is_native_focusable(tag, a)
+        native = editing_host or (native_summary if tag == 'summary' else _is_native_focusable(tag, a))
         _enfocable = not blocked and not _css_hidden and (
             native if _ti_num is None else _ti_num >= 0)
         # [inert] — en el propio elemento o en un ancestro abierto — saca el
@@ -4394,6 +4413,7 @@ class _Auditor(HTMLParser):
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
                 self._fieldset_scope.pop()
+                self._editable_scope.pop()
                 columns = self._columns
                 if columns is not None:
                     if _nframes != 1:
@@ -4638,6 +4658,7 @@ class _Auditor(HTMLParser):
         while self._el_stack:
             _frame = self._el_stack.pop()
             self._fieldset_scope.pop()
+            self._editable_scope.pop()
             if self._language_owners and self._language_owners[-1][1] is _frame[1]:
                 self._language_owners.pop()
             self._name_proh_close(_frame[1], _frame[2])
@@ -4659,13 +4680,33 @@ class _Auditor(HTMLParser):
             self._name_proh_open.discard(id(attrs))
             self._name_proh_text[id(attrs)] = ' '.join(buffer).strip()
 
-    def _finding_paths(self, elements):
+    def _name_paths(self, elements):
+        """Keep individual name evidence without expanding unbounded selector trees.
+
+        Large groups keep the established short sample plus source positions
+        for every remaining instance, in the same parser order.
+        """
+        limit = max(MAX_PATHS, len(elements)) if len(elements) <= 4096 else MAX_PATHS
+        paths = self._finding_paths(elements, limit=limit)
+        if len(paths) < len(elements):
+            paths.remaining_locations = [
+                self._elem_pos.get(id(a)) for a in elements[len(paths):]]
+        return paths
+
+    def _finding_paths(self, elements, *, limit=None):
+        bounded = limit is not None
+        if limit is None:
+            limit = MAX_PATHS
+        chars = 0
         paths = _FindingPaths()
         identities = []
         locations = []
         for attrs in elements:
             path = self.element_path(attrs)
-            if path and len(paths) < MAX_PATHS:
+            if bounded and len(paths) >= MAX_PATHS and chars + len(path or '') > 1_000_000:
+                limit = len(paths)
+            if path and len(paths) < limit:
+                chars += len(path)
                 paths.append(path)
                 # M-18: alineada con `paths` — solo entra cuando la path
                 # entra; None = el elemento no tiene posición registrada
@@ -4676,9 +4717,9 @@ class _Auditor(HTMLParser):
                     identities.append(_anchor_id(anchor))
                 else:
                     identities = None
-            if len(paths) >= MAX_PATHS and identities is None:
+            if len(paths) >= limit and identities is None:
                 break
-        if identities and len(identities) > len(paths):
+        if identities and len(identities) > MAX_PATHS:
             paths.identities = identities
         if any(loc is not None for loc in locations):
             paths.locations = locations
@@ -5537,14 +5578,15 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             p.dialogs_no_name_elems.append(a)
 
     for a, hidden in p.imgs_all:
-        # presentación/none = decorativo declarado; hidden (aria-hidden, hidden,
-        # display:none) queda fuera de 23a2a8; alt="" exacto = decorativo.
-        # PERO un img presentacional ENFOCABLE (tabindex ≥ 0) sigue necesitando
-        # nombre: sigue en la navegación por tab (ACT 23a2a8)
-        _ti = _tabindex_value(a)
-        _enfocable_img = _ti is not None and _ti >= 0
-        if hidden or ((a.get('role') or '').strip().lower() in ('presentation', 'none')
-                      and not _enfocable_img):
+        if hidden:
+            continue
+        role = _explicit_role(a)
+        # ARIA 1.2 presentational roles conflict resolution. A global ARIA
+        # attribute or sequential focus restores the native image check.
+        if role in ('none', 'presentation') and not _in_tab_order('img', a) and not any(
+                k in _ARIA_GLOBAL and (v or '').strip() for k, v in a.items()):
+            continue
+        if role in ('cell', 'gridcell', 'separator') and not _is_focusable('img', a):
             continue
         native_alt = p.image_alt(a)
         if native_alt is not None and (native_alt == '' or native_alt.strip()):
@@ -5602,8 +5644,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         if hidden:
             continue
         lb, al, ti = _name_sources(a)
-        if not ((a.get('alt') or '').strip() or al or lb or ti):
-            p.input_img_no_alt += 1
+        # HTML-AAM 4.1.3: explicit and implicit labels can name image buttons.
+        # A non-focusable cell or separator does not require an author name.
+        if _explicit_role(a) in ('cell', 'gridcell', 'separator') and not _is_focusable('input', a):
+            continue
+        if not (lb or al or p.native_label(a) or (a.get('alt') or '').strip() or ti):
+            p.input_img_no_alt.append(a)
     for a, fallback, hidden in p.canvases:
         # canvas: la capa accesible suele inyectarla JS al renderizar el
         # gráfico — la señal estática es FILTRO (media); el pase rendered
@@ -5651,9 +5697,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     p.controls_examined = 0
     invisible_names = []
     for kind, a, text, img_attrs, hidden in p.controls_raw:
-        # disabled queda fuera siempre. El value de un <button> NO es su
-        # nombre (solo lo es en inputs) ni role=none exime (ACT 97a4e1)
-        if p.control_disabled(a):
+        # Disabled controls stay out of navigation. An explicit role with
+        # a required name retains that obligation independently of focus.
+        if p.control_disabled(a) and _explicit_role(a) not in _REQUIRED_NAMED_ROLES:
             continue
         if hidden:
             # E2: un control sin nombre dentro de un estado inicialmente
@@ -5728,7 +5774,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             h['count'] = fmt['n']
         paths = fmt.pop('paths', None)
         if paths:
-            h['paths'] = paths[:MAX_PATHS]
+            h['paths'] = list(paths) if isinstance(paths, _FindingPaths) else paths[:MAX_PATHS]
+            if getattr(paths, 'remaining_locations', None):
+                h['remaining_locations'] = paths.remaining_locations
             if h.get('count', 0) > len(h['paths']):
                 h['omitted_paths'] = h['count'] - len(h['paths'])
             identities = getattr(paths, 'identities', None)
@@ -5762,11 +5810,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                [_alt[:40] for _r, _alt, _a in p.alt_quality_bad],
                n=len(p.alt_quality_bad), paths=_p_q)
     if p.imgs_no_alt:
-        _p_img = p._finding_paths(p.imgs_no_alt_elems)
+        _p_img = p._name_paths(p.imgs_no_alt_elems)
         add_ej('high', '1.1.1', 'img_no_alt', p.imgs_no_alt,
                n=len(p.imgs_no_alt), paths=_p_img)
     if p.input_img_no_alt:
-        add('high', '1.1.1', 'input_img_alt', n=p.input_img_no_alt)
+        add('high', '1.1.1', 'input_img_alt', n=len(p.input_img_no_alt),
+            paths=p._name_paths(p.input_img_no_alt))
     if p.canvas_no_layer:
         _p_canvas = p._finding_paths(p.canvas_no_layer_elems)
         add_ej('medium', '1.1.1', 'canvas_no_accessible_layer', p.canvas_no_layer,
@@ -5791,7 +5840,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                                    if tok)]
         if controls:
             add('high', '4.1.2', 'ctrl_name', n=len(controls), tag=tag,
-                paths=p._finding_paths(controls))
+                paths=p._name_paths(controls))
     if p.aria_hidden_focusable:
         add('high', '4.1.2', 'aria_hidden_focusable',
             n=len(p.aria_hidden_focusable), tag=p.aria_hidden_focusable[0],
@@ -6195,6 +6244,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                paths=p._finding_paths(p.autocomplete_elems))
     if p.autocomplete_invalid:
         add_ej('medium', '1.3.5', 'autocomplete_invalid', p.autocomplete_invalid,
+               paths=p._finding_paths(p.autocomplete_invalid_elems),
                n=len(p.autocomplete_invalid), example=', '.join(p.autocomplete_invalid[:4]))
     if p.autocomplete_mismatch:
         add_ej('medium', '1.3.5', 'autocomplete_mismatch', p.autocomplete_mismatch,

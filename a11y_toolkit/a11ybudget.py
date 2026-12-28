@@ -108,6 +108,13 @@ def _page_index(pages):
                 raise ValueError(f'duplicate active signal on one page: {signal}')
             stored = finding.get('paths') if isinstance(finding.get('paths'), list) else []
             stable = finding.get('stable_paths') if isinstance(finding.get('stable_paths'), list) else []
+            # Keep the existing static budget's positional sample comparable
+            # across releases. Audit output retains the full evidence. Complete
+            # stable identities still take priority in _instance_delta.
+            if (page.get('mode', 'static') == 'static'
+                    and signal in ('ctrl_name', 'img_no_alt', 'input_img_alt')
+                    and len(stored) > 5 and not finding.get('instance_ids')):
+                stored = stored[:5]
             # `stable_paths` viaja alineada con `paths` (null sin atributo
             # estable) y puede faltar entera: cada ruta conserva su posición
             located = sorted(((path, stable[index] if index < len(stable) else None)

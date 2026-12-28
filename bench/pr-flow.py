@@ -110,6 +110,9 @@ def _findings(report):
     return out
 
 
+_POSITIONAL_SAMPLE = ('ctrl_name', 'img_no_alt', 'input_img_alt')
+
+
 def _elements(finding):
     """What identifies each instance of a finding: routes when it carries
     them, else example texts. Empty for a page-level finding."""
@@ -117,6 +120,10 @@ def _elements(finding):
         return []
     paths = [p for p in (finding.get('paths') or []) if isinstance(p, str)]
     if paths:
+        if (finding.get('mode', 'static') == 'static'
+                and finding.get('signal') in _POSITIONAL_SAMPLE
+                and len(paths) > _CARRIED and not finding.get('instance_ids')):
+            return paths[:_CARRIED]
         return paths
     return [e for e in (finding.get('examples') or []) if isinstance(e, str)]
 
