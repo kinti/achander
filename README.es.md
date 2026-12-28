@@ -448,7 +448,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.10
+    rev: v5.93.11
     hooks:
       - id: achander-audit
 ```

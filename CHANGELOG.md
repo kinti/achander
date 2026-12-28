@@ -2,6 +2,24 @@
 
 ## main — pendiente
 
+## 5.93.11 — 2026-12-28
+
+- Static generic-link text now splits by the programmatic context that the
+  proposed W3C rule 5effbb (Link in context is descriptive, 2.4.4) defines:
+  a list-item ancestor, the enclosing block container, a table cell with its
+  assigned header, and resolvable aria-describedby text. Generic wording
+  WITHOUT qualifying context stays in the `generic_link` finding (the
+  rule's failed candidates; the old two-instance threshold no longer
+  applies because the context split replaces it). Generic wording WITH
+  qualifying context moves to a review question (`link_purpose_context`,
+  mapped to 5effbb in the question table, bounded at 20) instead of a
+  finding: the machine cannot judge descriptiveness and flagging a
+  contextualized "read more" is a false positive. The cell context uses an
+  approximate implicit column header (the last text-bearing `th` in source
+  order) when the cell has no `headers` attribute. Scores move on pages
+  whose only generic links carry qualifying context, and on pages with a
+  single context-free generic link, which the old threshold never flagged.
+
 ## 5.93.10 — 2026-12-28
 
 - Static name findings retain individual source evidence beyond the

@@ -1180,6 +1180,7 @@ _SIGNAL_CRIT = {
     'text_spacing_clip': '1.4.12',
     'text_spacing_overlap': '1.4.12',
     'heading_descriptive': '2.4.6',
+    'link_purpose_context': '2.4.4',
     'title_descriptive': '2.4.2',
     'title_generic': '2.4.2',
     'title_missing': '2.4.2',

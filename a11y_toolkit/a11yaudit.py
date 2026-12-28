@@ -2728,6 +2728,16 @@ class _Auditor(HTMLParser):
         self._generic_names = {}
         self.generics = 0
         self.generic_link_elems = []   # marcas 2.4.4
+        # 5effbb: cada genérico con su CONTEXTO programático propuesto
+        # (listitem, contenedor de bloque, celda+cabeceras, describedby)
+        self.generic_link_context = []
+        # mapa general id→texto DIRECTO del propio elemento (contexto de
+        # contenedores y resolution de aria-describedby en post-parse);
+        # claves DUPLAS: identidad del objeto (ancestros) y atributo id
+        # (referencias aria-describedby y headers)
+        self._el_text_by_obj = {}
+        self._el_text_by_id = {}
+        self._last_th_text = ''   # 5effbb: cabecera implícita de columna
         self._label_elem_stack = []    # elem por <label> abierto (marcas 3.3.2)
         self.labels_for_dups = {}  # id → n labels (los >1, varios)
         self._label_for_stack = []   # valor `for` de cada <label> abierto (None = envolvente)
@@ -2918,6 +2928,23 @@ class _Auditor(HTMLParser):
                     self.generics += 1
                     if len(self.generic_link_elems) < MAX_PATHS:
                         self.generic_link_elems.append(a)
+                    # 5effbb: identidades del CONTEXTO para resolver en
+                    # post-parse (los buffers de los ancestros siguen
+                    # abiertos aquí: texto directo del contenedor = la
+                    # frase alrededor del enlace, sin el propio enlace)
+                    owner_id = owner_tag = None
+                    headers_ids = ()
+                    for _ftag, _fattrs, _fbuf, _fctx in reversed(self._el_stack):
+                        if owner_tag is None and _ftag in (
+                                'p', 'li', 'td', 'th', 'dt', 'dd', 'blockquote'):
+                            owner_id = id(_fattrs)
+                            owner_tag = _ftag
+                            if _ftag in ('td', 'th'):
+                                headers_ids = tuple(
+                                    (_fattrs.get('headers') or '').split())
+                    self.generic_link_context.append(
+                        (a, key, owner_id, owner_tag, headers_ids,
+                         tuple((a.get('aria-describedby') or '').split())))
 
     def _note_spacing_text(self):
         """El elemento abierto acaba de recibir su primer nodo de texto no
@@ -4413,6 +4440,14 @@ class _Auditor(HTMLParser):
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
                 self._fieldset_scope.pop()
+                if len(self._el_text_by_obj) < 2000 and _ebuf:
+                    self._el_text_by_obj.setdefault(id(_eattrs),
+                                                    ' '.join(_ebuf).strip()[:200])
+                if _etag == 'th' and _ebuf:
+                    self._last_th_text = ' '.join(_ebuf).strip()[:200]
+                if len(self._el_text_by_id) < 2000 and _eattrs.get('id') and _ebuf:
+                    self._el_text_by_id.setdefault(_eattrs['id'],
+                                                   ' '.join(_ebuf).strip()[:200])
                 self._editable_scope.pop()
                 columns = self._columns
                 if columns is not None:
@@ -4658,6 +4693,12 @@ class _Auditor(HTMLParser):
         while self._el_stack:
             _frame = self._el_stack.pop()
             self._fieldset_scope.pop()
+            if len(self._el_text_by_obj) < 2000 and _frame[2]:
+                self._el_text_by_obj.setdefault(id(_frame[1]),
+                                                ' '.join(_frame[2]).strip()[:200])
+            if len(self._el_text_by_id) < 2000 and _frame[1].get('id') and _frame[2]:
+                self._el_text_by_id.setdefault(_frame[1]['id'],
+                                               ' '.join(_frame[2]).strip()[:200])
             self._editable_scope.pop()
             if self._language_owners and self._language_owners[-1][1] is _frame[1]:
                 self._language_owners.pop()
@@ -5200,8 +5241,13 @@ QUESTION_RULES = {
     'alt_descriptive': ('1.1.1', 'qt1vmo'),    # Image accessible name is descriptive
     'title_descriptive': ('2.4.2', 'c4a8a4'),  # HTML page title is descriptive
     'image_no_text': ('1.4.5', '0va7u6'),      # HTML images contain no text
+    # 5effbb (propuesto): el automático es generic_link; el CONTEXTO no
+    # decide «descriptivo» — los genéricos con contexto cualificado van
+    # a pregunta, los sin contexto se quedan en el hallazgo
+    'link_purpose_context': ('2.4.4', '5effbb'),
 }
 MAX_REDUNDANT_QUESTIONS = 5
+MAX_LINK_PURPOSE_QUESTIONS = 20
 MAX_HEADING_QUESTIONS = 50
 MAX_IMAGE_QUESTIONS = 50   # 0va7u6: una pregunta por imagen, con tope
 
@@ -5364,6 +5410,15 @@ def _oracle_questions(p, lang, name_sources):
     # máquina no conoce los pasos del proceso, lo juzga quien revisa.
     for owner, rf in p.redundant_fields[:MAX_REDUNDANT_QUESTIONS]:
         _ask(out, 'redundant_entry', p.element_path(owner) or 'form', rf, {'fields': rf})
+    # 5effbb (propuesto): genéricos CON contexto programático cualificado.
+    # El texto del contexto ya se resolvió en el cuerpo (bare/ctx split);
+    # aquí solo se pregunta. Los SIN contexto son el hallazgo generic_link.
+    for _rec, _ctx_text in getattr(p, 'generic_link_with_context', [])[:MAX_LINK_PURPOSE_QUESTIONS]:
+        _attrs, _key, _owner_id, _owner_tag = _rec[0], _rec[1], _rec[2], _rec[3]
+        _ask(out, 'link_purpose_context', p.element_path(_attrs) or 'a', _key,
+             {'wording': _key[:60],
+              'context': _owner_tag or 'aria-describedby',
+              'context_text': _ctx_text[:120]})
     return out, omitted, max(0, heading_count - MAX_HEADING_QUESTIONS)
 
 
@@ -6410,10 +6465,41 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 return {'path': path, 'context_path': '>'.join(segments[:i + 1])}
         return {'path': path, 'context_path': None}
 
-    if p.generics >= 2:
+    # 5effbb (propuesto): los genéricos se separan por CONTEXTO programático
+    # resuelto (lista/contenedor de bloque/celda+cabeceras/aria-describedby).
+    # Sin contexto → hallazgo generic_link (candidato failed de la regla);
+    # con contexto → PREGUNTA de revisión link_purpose_context: el texto
+    # genérico («Más información») con contexto puede pasar y acusarlo es
+    # un falso positivo — la descripción la decide quien revisa.
+    _no_context_links, _with_context_links = [], []
+    for _rec in p.generic_link_context:
+        _attrs, _key, _owner_id, _owner_tag, _headers_ids, _describedby = _rec
+        _ctx_text = ''
+        if _describedby:
+            _ctx_text = ' '.join(
+                p._el_text_by_id.get(_ref, '') for _ref in _describedby).strip()
+        if not _ctx_text and _owner_id is not None:
+            if _headers_ids:
+                _ctx_text = ' '.join(
+                    p._el_text_by_id.get(_hid, '') for _hid in _headers_ids).strip()
+            if not _ctx_text:
+                _ctx_text = p._el_text_by_obj.get(_owner_id, '')
+            # celda cuyo único contenido es el propio enlace: la cabecera
+            # implícita de columna (aproximación estática: el último th
+            # visto con texto) entra como evidencia de contexto
+            if not _ctx_text and _owner_tag in ('td', 'th'):
+                _ctx_text = p._last_th_text
+        (_with_context_links if _ctx_text else _no_context_links).append((_rec, _ctx_text))
+    p.generic_link_with_context = _with_context_links
+    # el umbral viejo (>=2 genéricos) era un guard de ruido para el
+    # comportamiento plano; con el split por contexto ya no hace falta:
+    # un genérico SIN contexto es el caso failed de 5effbb seá uno o diez
+    if _no_context_links:
         gen = [f'«{k}»' for k in p._generic_names][:4]
-        paths = p._finding_paths(p.generic_link_elems)
-        add('low', '2.4.4', 'generic_link', n=p.generics, example=', '.join(gen), paths=paths)
+        _no_context_elems = [_rec[0] for _rec, _ in _no_context_links]
+        paths = p._finding_paths(_no_context_elems)
+        add('low', '2.4.4', 'generic_link', n=len(_no_context_links),
+            example=', '.join(gen), paths=paths)
         findings[-1]['link_contexts'] = [[_link_context(path)] for path in paths]
 
     # One representative per name keeps paths aligned with the regression budget.
