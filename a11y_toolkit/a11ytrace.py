@@ -368,7 +368,7 @@ def _expectation_lines(trace, messages):
 def _run_script(page, script, dialog_state=False, check_navigation=None):
     """Scripted actions → (walk, navigations). Factored out of trace() so the
     loop is testable against a fake page (no Playwright needed)."""
-    from . import a11yretention, a11youtcomes, a11yfeedback, a11yclaims
+    from . import a11yretention, a11youtcomes, a11yfeedback, a11yclaims, a11ytransition
     pending = None
     walk = []
     navigations = 0
@@ -390,18 +390,26 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
         retention = a11yretention.begin(page, act)
         watch_focus = isinstance(act, dict) and act.get('watch_focus') is True
         focus_handle = a11yretention.focus_begin(page) if watch_focus else None
+        watcher = (a11ytransition.Watch(page, act['watch_transition'])
+                   if isinstance(act, dict) and 'watch_transition' in act else None)
         try:
             if isinstance(act, dict):
                 label, succeeded = _run_script_action(page, act)
             else:
                 label, succeeded = 'invalid action', False
         except _NavigationHTTPError:
+            if watcher:
+                watcher.close()
             raise
         except Exception as e:  # noqa: BLE001 — a failed action is a recorded step too
             label = f'{act.get("kind", "?")}:{act.get("selector") or act.get("key") or ""}'
             label += f' (failed: {str(e)[:60]})'
             succeeded = False
-        page.wait_for_timeout(observation[0].get("window_ms", 200) if observation else 200)
+        delay = observation[0].get("window_ms", 200) if observation else 200
+        if watcher:
+            transition = watcher.finish(succeeded, delay)
+        else:
+            page.wait_for_timeout(delay)
         if check_navigation is not None:
             check_navigation()
         info = page.evaluate(a11ydiff.FOCUS_KEY_JS)
@@ -437,6 +445,8 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
             check = a11yclaims.sample(page, act['watch_claim'], 'claim')
             if check['result'] == 'observed':
                 pending = (act['watch_claim'], i + 1)
+        if watcher:
+            step['transition'] = ({'status':'unknown','reason':'navigation'} if full_nav else transition)
         if check:
             step['claim_check'] = check
         if evidence is not None:

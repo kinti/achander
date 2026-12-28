@@ -2,6 +2,30 @@
 
 ## main — pendiente
 
+## 5.93.12 — 2026-12-28
+
+- Scripted trace actions accept an opt-in `watch_transition` option
+  (experimental, review only, no score and no WCAG verdict) that observes
+  what a controlled interaction does to the page: designated non-sensitive
+  text fields are compared across the action (preserved, cleared, blank,
+  silently changed, or unknown when element identity is lost), a short
+  status notice is sampled three times to classify late, early, reverted or
+  revised announcements, an aria-expanded toggle is checked against the
+  exposure of the panel it controls (including inert, aria-hidden and
+  duplicate-id barriers), the availability of a retry button after a failed
+  same-origin fetch or XHR is recorded (HTTP status class only), and paired
+  trials can be compared for action-order and component-composition effects
+  (`a11ytransition.paired`, which refuses uncontrolled comparisons).
+  Records carry categories only, never field values; sensitive inputs
+  (passwords, one-time codes, card or WebAuthn autocomplete) are excluded
+  by design. New module `a11ytransition.py`, docs in
+  [TRANSITIONS.md](docs/TRANSITIONS.md). Verified on Chromium, Firefox and
+  WebKit with the offline replay bench (intercepted responses, synthetic
+  pages) plus 30 jsdom checks and the core Python suite. Limits: fields are
+  sampled at two instants and notices at three, so intermediate transitions
+  can be missed; CSS exposure is approximate; a successful response never
+  proves that data was saved.
+
 ## 5.93.11 — 2026-12-28
 
 - Static generic-link text now splits by the programmatic context that the
