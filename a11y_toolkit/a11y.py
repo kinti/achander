@@ -81,6 +81,9 @@ from . import a11ytrace
 from . import a11ydoctor
 from . import a11ypatterns
 from . import a11ywiz
+from . import a11ycluster
+from . import a11ypredict
+from . import a11yrepro
 
 _TERMINAL_SIGNATURE = 'Achander · achander.com'
 _TERMINAL_ART = """ ###   #### #   #  ###  #   # ####  ##### ####
@@ -116,6 +119,9 @@ SUBCOMMANDS = {
     'reflow': (a11ydom, 'reflow_main'),
     'badge': (a11ybadge, None),
     'budget': (a11ybudget, None),
+    'cluster': (a11ycluster, None),
+    'predict': (a11ypredict, None),
+    'repro': (a11yrepro, None),
     'journey': (a11yjourney, None),
     'journey-budget': (a11yjourney, '_budget_main'),
     'vtt': (a11yvtt, None),

@@ -2,6 +2,33 @@
 
 ## main — pendiente
 
+## 5.93.14 — 2026-12-28
+
+- Three new review-only CLI subcommands (experimental, no MCP surface
+  change: 34 tools stand):
+  - `cluster` groups report findings by structural component signature
+    (the path stem without nth-of-type indices) and reports an impact
+    estimate per signature: how many of the recorded instances one fix
+    would remove. The signature is structural, not a semantic component
+    id, and the output declares so.
+  - `predict` compares two audit reports (before/after a change, or two
+    consecutive runs): introduced barriers, solved ones, worsened
+    severities, new review questions (uncertain) and which of the
+    existing tools to run next. Matching is signal plus structural stem,
+    so sibling shifts do not hide real changes and sibling components
+    merge (declared).
+  - `repro` turns a finding into a synthetic reproduction kit: minimal
+    broken example, corrected variant and a runnable test that
+    discriminates (the engine flags the broken page and stays silent on
+    the fixed one). Nothing from the audited page travels: kits derive
+    from the structural signature and the signal alone. Findings whose
+    generated pair fails the round trip are skipped with a recorded
+    reason.
+- The transition replay bench gains a second composition scenario: an
+  aria-hidden ancestor that only appears when two components coexist
+  (isolated stays consistent, combined reports expanded_excluded),
+  verified on Chromium, Firefox and WebKit.
+
 ## 5.93.13 — 2026-12-28
 
 - The implicit table-header context for generic-text links (5effbb) is now

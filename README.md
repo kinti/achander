@@ -441,7 +441,7 @@ findings meet the severity gate (medium by default, override with
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.13
+    rev: v5.93.14
     hooks:
       - id: achander-audit
 ```
@@ -456,6 +456,9 @@ achander trace https://mysite --script journey.json --capture-dialog-state -o af
 achander trace diff before.json after.json --gate-dialog-state
 achander trace https://mysite --script publish.json   # with expect_announcement: exit 2 = missed, 1 = review
 achander trace https://mysite --script save.json      # opt-in watch_transition: experimental field, notice, panel and retry review (docs/TRANSITIONS.md)
+achander cluster report.json                          # one fix, how many barriers: findings grouped by component signature
+achander predict before.json after.json               # introduced, solved, worsened, uncertain + which tools to run next
+achander repro report.json -o kit/                    # synthetic broken+fixed pair with a discriminating test; nothing from the page travels
 ```
 
 `--capture-dialog-state` records, after each step, whether a dialog is open

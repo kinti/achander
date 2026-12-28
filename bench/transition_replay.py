@@ -40,15 +40,17 @@ def exercise(browser):
  def trial(actions,layout):
   reset()
   if layout=='combined':page.evaluate("document.body.insertAdjacentHTML('beforeend','<aside id=panel></aside>')")
+  if layout=='masked':page.evaluate("const p=document.querySelector('#panel');const w=document.createElement('div');w.setAttribute('aria-hidden','true');p.before(w);w.appendChild(p)")
   options=dict(fields=['city'],panel='panel',toggle='open',window_ms=400)
   observer=t.Watch(page,options)
   try:
    for target in actions:page.locator('#'+target).click(timeout=2500)
    result=observer.finish(True,200)
   finally:observer.close()
-  return dict(actions=actions,layout=layout,options=options,result=result,baseline='fixture-1')
+  return dict(actions=actions,layout='combined' if layout=='masked' else layout,options=options,result=result,baseline='fixture-1')
  order=[trial(['edit','filter'],'isolated'),trial(['filter','edit'],'isolated')]
  comp=[trial(['open'],'isolated'),trial(['open'],'combined')]
+ comp2=[trial(['open'],'isolated'),trial(['open'],'masked')]
  reset()
  opts=dict(fields=['city'],notice='notice',retry='retry',endpoint='/save',window_ms=1100)
  steps=[dict(kind='click',selector='#'+key,watch_transition=opts) for key in ['save','retry']]
@@ -57,7 +59,9 @@ def exercise(browser):
  recovery=t.recovery(first,last)
  o=t.paired(*order,'order')
  c=t.paired(*comp,'composition')
+ c2=t.paired(*comp2,'composition')
  checks={'order':o.get('changed')==['fields'],'composition':c.get('changed')==['panel'],
+         'composition_masked':c2.get('changed')==['panel'] and comp2[1]['result'].get('panel')=='expanded_excluded',
          'fields':first.get('fields')==['preserved'],'late':first.get('notice')=='late',
          'panel':comp[0]['result'].get('panel')=='consistent',
          'network':first.get('network')=='http_error' and recovery['status']=='response_received'}

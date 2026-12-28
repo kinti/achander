@@ -448,7 +448,7 @@ defecto, se cambia con `args: [--fail-severity, high]`).
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.13
+    rev: v5.93.14
     hooks:
       - id: achander-audit
 ```
@@ -463,6 +463,9 @@ achander trace https://mysite --script journey.json --capture-dialog-state -o af
 achander trace diff before.json after.json --gate-dialog-state
 achander trace https://mysite --script publish.json   # con expect_announcement: 2 = aviso perdido, 1 = revisión
 achander trace https://mysite --script save.json      # watch_transition opcional: revisión experimental de campos, avisos, paneles y reintento (docs/TRANSITIONS.md)
+achander cluster informe.json                         # una corrección, cuántas barreras: hallazgos agrupados por firma de componente
+achander predict antes.json despues.json              # introducidas, resueltas, empeoradas, inciertas + qué herramientas correr
+achander repro informe.json -o kit/                   # par sintético roto+arreglado con prueba que discrimina; nada de la página viaja
 ```
 
 `--capture-dialog-state` registra, después de cada paso, si hay un diálogo
