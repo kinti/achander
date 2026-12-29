@@ -2,6 +2,12 @@
 
 ## main — pendiente
 
+## 5.93.16 — 2026-12-29
+
+- Removed a stray local screenshot (discrepancias-850-final.png) that
+  accidentally rode the 5.93.15 commit: a working artifact, never
+  referenced, not repo material. No code change.
+
 ## 5.93.15 — 2026-12-29
 
 - README rework by the founder plus a new practical guide, docs/GUIDE

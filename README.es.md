@@ -164,7 +164,7 @@ al inglés) y devuelven JSON. [Referencia MCP](docs/tools.md)
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.15
+    rev: v5.93.16
     hooks:
       - id: achander-audit
 ```

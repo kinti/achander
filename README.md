@@ -163,7 +163,7 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.15
+    rev: v5.93.16
     hooks:
       - id: achander-audit
 ```

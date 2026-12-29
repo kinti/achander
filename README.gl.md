@@ -106,7 +106,7 @@ Usa `dom` para a páxina renderizada e `kbd` para a navegación co teclado. Se s
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.15
+    rev: v5.93.16
     hooks:
       - id: achander-audit
 ```
