@@ -2,6 +2,18 @@
 
 ## main — pendiente
 
+## 5.93.15 — 2026-12-29
+
+- README rework by the founder plus a new practical guide, docs/GUIDE
+  es/en/gl. The three READMEs become a short walkthrough (contrast pair,
+  the unnamed close button found and fixed and re-audited, budget, then
+  the browser: dom and a keyboard journey) instead of the full feature
+  wall; the reference material that used to live in the READMEs moved to
+  the guides. No code, no tool, no measurement change: a report produced
+  by this version is identical. The compact 34-tool table stays in the
+  READMEs between the TOOLS markers (gen_readme --check green) and every
+  internal link in the six files resolves.
+
 ## 5.93.14 — 2026-12-28
 
 - Three new review-only CLI subcommands (experimental, no MCP surface
