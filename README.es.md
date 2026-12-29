@@ -1,29 +1,66 @@
 # Achander
 
-<img src="brand/achander-logo-principal.svg" alt="" width="260">
+<div align="center">
+
+<img src="brand/achander-logo-principal.svg" alt="" width="360">
 
 [English](README.md) · [Español](README.es.md) · [Galego](README.gl.md)
 
-**Detecta barreras de accesibilidad en tu HTML, localízalas en la página y comprueba la corrección en local.**
+**Pruebas de accesibilidad web para desarrolladores, agentes de programación y equipos de integración continua**
 
-Achander es un motor de código abierto para evaluar accesibilidad según WCAG 2.2 desde la terminal, un agente de programación o la integración continua. Puedes empezar con un archivo o probar un recorrido completo con teclado en el navegador.
-
+Achander es un motor de accesibilidad WCAG 2.2 de código abierto y un servidor MCP. Localiza el elemento que causa una barrera, reproduce el problema en el navegador y detecta si vuelve a aparecer.
 Python 3.9+ · MIT · Núcleo sin dependencias externas · Sin telemetría
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
+[![Downloads](https://img.shields.io/pypi/dm/a11y-toolkit)](https://pypistats.org/packages/a11y-toolkit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![ACT automatic: 34 of 37 approved rules complete](https://img.shields.io/badge/ACT%20automatico-34%2F37%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/achander/blob/main/docs/act-report-summary.md)
+[![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
+
+</div>
 
 [Guía práctica](docs/GUIDE.es.md) · [Configurar MCP](docs/clients.md) · [Validación](docs/VALIDATION.md) · [Novedades](CHANGELOG.md)
 
-## Pruébalo con uv
+## ¿Puede una persona completar la tarea?
+
+Un botón de compra puede tener un nombre accesible y quedar fuera del recorrido del teclado. Un diálogo puede abrirse bien y perder el foco al cerrarse. **Con Achander puedes comprobar tanto el código como el recorrido de la persona que lo usa.**
+
+| Por dónde empezar | Qué puedes averiguar |
+| --- | --- |
+| **Web o HTML** | Localiza en el código un campo sin etiqueta y comprueba la corrección propuesta. |
+| **Navegador y teclado** | Examina el orden del foco, las trampas de teclado y los [cambios entre pasos](docs/TRANSITIONS.md). |
+| **Documentos y subtítulos** | Haz una primera revisión de archivos PDF, documentos de Word y subtítulos WebVTT. |
+| **[MCP](#mcp)** | Tu agente dispone de 34 herramientas y 4 prompts para investigar avisos y verificar correcciones. |
+| **CI y [pre-commit](#pre-commit)** | Compara informes y bloquea los cambios que superen el límite de incidencias que definas. |
+
+**WCAG 2.2** · Señales automáticas en **50 de 55** criterios A/AA. El [informe ACT de la versión 5.81.2](docs/act-report-summary.md) registró **34 implementaciones completas y 3 parciales** de reglas aprobadas. Determinar la conformidad requiere evaluación humana.
+
+## Audita una página con un comando
+
+Con [uv](https://docs.astral.sh/uv/) instalado, sustituye la URL de ejemplo por la tuya. La primera ejecución descarga Achander.
 
 ```sh
-uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
-uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
-Sobre blanco, el primer gris ofrece **2,85:1**. El segundo alcanza **4,54:1** y supera por poco el mínimo AA de 4,5:1 para texto normal. Esta prueba solo evalúa los dos colores indicados.
+Este comando analiza el HTML que devuelve el servidor. Si la interfaz se genera con JavaScript, usa las [pruebas en navegador](#browser). Para probarlo en local, [corrige un botón y simula una regresión](#cart).
+<details>
+<summary>Ver la auditoría y la nueva comprobación (GIF)</summary>
+
+![Achander detecta una imagen sin alternativa y un campo sin etiqueta, propone un texto más oscuro y vuelve a auditar la página corregida.](docs/demo.gif)
+
+</details>
+
+<details>
+<summary>Ver el control de regresiones (GIF)</summary>
+
+![Dos problemas nuevos bloquean el guardado. Tras corregirlos, el archivo se guarda.](docs/gate-demo.gif)
+
+</details>
+
+<a id="cart"></a>
 
 ## ¿Para qué sirve este botón?
 
@@ -69,6 +106,8 @@ achander budget --budget budget.json --audit next.json
 ```
 
 **Simula una regresión.** Cambia `next.json` por `report.json` en el último comando. El aviso original reaparece como bloqueo y el comando devuelve 2.
+<a id="browser"></a>
+
 ## Prueba en un navegador
 
 ```sh
@@ -79,6 +118,23 @@ achander kbd https://example.com
 ```
 
 Usa `dom` para la página renderizada y `kbd` para la navegación con teclado. Si se pierde el foco al cerrar un diálogo, registra la [secuencia de acciones](docs/TRANSITIONS.md). Usa un entorno de pruebas para acciones que puedan enviar datos.
+
+<details>
+<summary>Más ejemplos de informes reales</summary>
+
+![El campo de correo de la demo aparece recuadrado con la marca m1. El panel marks.json muestra dos hallazgos con esa misma marca.](docs/annotated-page.png)
+
+![Un titular blanco cruza un acantilado oscuro y un cielo luminoso. La celda superior derecha de la caja del titular aparece resaltada.](docs/photo-contrast.png)
+
+![Antes de corregir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras añadir el texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras las correcciones de la demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
+
+![El formulario del boletín Acme Weekly junto a su árbol de accesibilidad en Chromium, con el botón de flecha resaltado en ambos.](docs/blindfold-snapshot.png)
+
+[Mira el intento de suscripción y el veredicto de tarea bloqueada que produjo (GIF animado)](docs/blindfold.gif)
+
+![El orden de lectura de a11y_sr_transcript termina con el campo Your email y el botón de flecha.](docs/sr-transcript.png)
+
+</details>
 
 ## MCP
 
@@ -157,6 +213,17 @@ al inglés) y devuelven JSON. [Referencia MCP](docs/tools.md)
 
 </details>
 
+## Comprueba el contraste en local
+
+```sh
+uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+```
+
+Sobre blanco, el primer gris ofrece **2,85:1**. El segundo alcanza **4,54:1** y supera por poco el mínimo AA de 4,5:1 para texto normal. Esta prueba solo evalúa los dos colores indicados.
+
+<img src="docs/contrast-example.svg" width="600" alt="">
+
 ## pre-commit
 
 `.pre-commit-config.yaml`
@@ -181,7 +248,33 @@ El [informe ACT](docs/act-report-summary.md) de **5.81.2** registró 34 implemen
 
 El análisis de archivos se ejecuta en local. Las pruebas de URL contactan con el sitio. Los validadores externos y los agentes conectados pueden recibir contenido de la página. Revisa su configuración antes de usar datos privados.
 
-Lince · [Chrome](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [Firefox](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/) · [Achander](https://achander.com/)
+## 🖥️ ¿Prefieres una extensión de navegador?
+
+La extensión gratuita Lince ejecuta el mismo motor de auditoría en Chrome y Firefox:
+
+[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+
+## 🛡️ Confianza, seguridad y distribución
+
+[![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-purple)](https://modelcontextprotocol.io)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink)](https://github.com/sponsors/kinti)
+[![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/achander/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/achander)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
+[![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
+[![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
+[![GitHub Release](https://img.shields.io/github/v/release/kinti/achander)](https://github.com/kinti/achander/releases)
+
+<p align="center">
+  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop" height="34"></a>
+</p>
+
+Las releases de npm usan procedencia OIDC de GitHub. La ficha del registro
+oficial de MCP se publica cuando PyPI y npm sirven la versión, y un workflow
+dedicado prueba el wheel construido fuera del checkout del repositorio
+antes de cada release.
+
+[Achander](https://achander.com/)
 
 [Contribuir](.github/CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [MIT](LICENSE)
 

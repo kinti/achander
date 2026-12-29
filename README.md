@@ -1,29 +1,63 @@
 # Achander
 
-<img src="brand/achander-logo-principal.svg" alt="" width="260">
+<div align="center">
+
+<img src="brand/achander-logo-principal.svg" alt="" width="360">
 
 [English](README.md) · [Español](README.es.md) · [Galego](README.gl.md)
 
-**Find accessibility barriers in HTML, see where they occur and verify the fix locally.**
+**Web accessibility testing for developers, coding agents and CI**
 
-Achander is an open-source WCAG 2.2 testing engine for the terminal, coding agents and CI. Start with a file or use a browser to test a complete keyboard journey.
-
+Achander is an open-source WCAG 2.2 engine and MCP server. Find the element behind a barrier, reproduce the problem in a browser and catch it if it comes back.
 Python 3.9+ · MIT · No core dependencies · No telemetry
 
 [![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
+[![Downloads](https://img.shields.io/pypi/dm/a11y-toolkit)](https://pypistats.org/packages/a11y-toolkit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![ACT automatic: 34 of 37 approved rules complete](https://img.shields.io/badge/ACT%20automatic-34%2F37%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/achander/blob/main/docs/act-report-summary.md)
+[![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
+
+</div>
 
 [Guide](docs/GUIDE.md) · [MCP setup](docs/clients.md) · [Validation](docs/VALIDATION.md) · [Changelog](CHANGELOG.md)
 
-## Try it with uv
+## What can a user actually do?
+
+A checkout button can have a perfectly good name and still be unreachable by keyboard. A dialog can open correctly and lose focus when it closes. **Achander lets you test both the code and the journey.**
+
+| Start with | What you can find out |
+| --- | --- |
+| **Website or HTML** | Locate an unlabelled field in the source and check the suggested fix. |
+| **Browser and keyboard** | Inspect focus order, keyboard traps and [changes between steps](docs/TRANSITIONS.md). |
+| **Documents and captions** | Screen PDFs, Word documents and WebVTT captions. |
+| **[MCP](#mcp)** | Give your coding agent 34 tools and 4 prompts to investigate and recheck findings. |
+| **CI and [pre-commit](#pre-commit)** | Compare reports and block changes that exceed your accessibility budget. |
+
+**WCAG 2.2** · Automated signals for **50 of 55** A/AA criteria. The [5.81.2 ACT report](docs/act-report-summary.md) recorded **34 complete and 3 partial** implementations of approved rules. Conformance still requires human evaluation.
+
+## Audit a page with one command
+
+With [uv](https://docs.astral.sh/uv/) installed, replace the example URL with your own. The first run downloads Achander.
 
 ```sh
-uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
-uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
-On white, the first grey gives **2.85:1**. The second gives **4.54:1**, just above the WCAG AA minimum of 4.5:1 for normal text. This checks only the two colours supplied.
+This checks the HTML returned by the server. For JavaScript interfaces, use the [browser checks](#browser). For a reproducible local example, [fix a button and test for regressions](#cart).
+<details>
+<summary>Watch it work: audit, fix and regression guard (GIFs)</summary>
+
+![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
+
+
+![Two new findings block a save. After both fixes, the file can be saved.](docs/gate-demo.gif)
+
+
+</details>
+
+<a id="cart"></a>
 
 ## Can you tell what this button does?
 
@@ -69,6 +103,8 @@ achander budget --budget budget.json --audit next.json
 ```
 
 **Try a regression.** Replace `next.json` with `report.json` in the last command. The original issue returns as a blocking change and the command exits with 2.
+<a id="browser"></a>
+
 ## Test in a browser
 
 ```sh
@@ -79,6 +115,23 @@ achander kbd https://example.com
 ```
 
 Use `dom` for the rendered page and `kbd` for keyboard navigation. To investigate lost focus after a dialog closes, record a [multi-step trace](docs/TRANSITIONS.md). Test actions that can submit data on staging.
+
+<details>
+<summary>More examples from real reports</summary>
+
+![The demo email field is outlined and tagged m1. The marks.json panel shows two findings with the same tag.](docs/annotated-page.png)
+
+![White text crosses a dark cliff and bright sky. The top-right cell of the headline box is highlighted.](docs/photo-contrast.png)
+
+![Before fixes, 64 out of 100, automated screening](docs/badges/demo-before.en.svg) ![After adding alt text, 76 out of 100, automated screening](docs/badges/demo-partial.en.svg) ![After the demo fixes, 94 out of 100, automated screening](docs/badges/demo-after.en.svg)
+
+![The Acme Weekly signup form beside its Chromium accessibility tree, with the arrow button highlighted in both.](docs/blindfold-snapshot.png)
+
+[Watch the signup attempt and its recorded blocked verdict (animated GIF)](docs/blindfold.gif)
+
+![The reading order from a11y_sr_transcript ends with textbox Your email and button arrow.](docs/sr-transcript.png)
+
+</details>
 
 ## MCP
 
@@ -156,6 +209,17 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 
 > mcp-name: io.github.kinti/a11y-toolkit
 
+## Check text contrast locally
+
+```sh
+uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+```
+
+On white, the first grey gives **2.85:1**. The second gives **4.54:1**, just above the WCAG AA minimum of 4.5:1 for normal text. This checks only the two colours supplied.
+
+<img src="docs/contrast-example.svg" width="600" alt="">
+
 ## pre-commit
 
 `.pre-commit-config.yaml`
@@ -180,7 +244,33 @@ The [ACT report](docs/act-report-summary.md) for **5.81.2** recorded 34 complete
 
 File audits run locally. URL checks contact the target site. External validators and connected agents may receive page content. Check their settings before using private data.
 
-Lince · [Chrome](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [Firefox](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/) · [Achander](https://achander.com/)
+## 🖥️ Prefer a browser extension?
+
+The free Lince extension runs the same audit engine in Chrome and Firefox:
+
+[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+
+## 🛡️ Trust, security and distribution
+
+[![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-purple)](https://modelcontextprotocol.io)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink)](https://github.com/sponsors/kinti)
+[![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/achander/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/achander)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
+[![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
+[![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
+[![GitHub Release](https://img.shields.io/github/v/release/kinti/achander)](https://github.com/kinti/achander/releases)
+
+<p align="center">
+  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop" height="34"></a>
+</p>
+
+npm releases use GitHub OIDC provenance. The official MCP registry entry
+publishes once PyPI and npm serve the version, and a dedicated workflow
+smoke-tests the built wheel outside the repository checkout before each
+release.
+
+[Achander](https://achander.com/)
 
 [Contribute](.github/CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
