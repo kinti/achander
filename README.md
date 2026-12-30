@@ -103,6 +103,13 @@ achander budget --budget budget.json --audit next.json
 ```
 
 **Try a regression.** Replace `next.json` with `report.json` in the last command. The original issue returns as a blocking change and the command exits with 2.
+
+Wonder why a control got a name you did not expect? The inspector rebuilds the decision chain: which branch won, which visible text was ignored, what would name it without the wrong branch.
+
+```sh
+achander why --file cart.html --query "Remove item"
+achander why --file cart.html --id cart-btn
+```
 <a id="browser"></a>
 
 ## Test in a browser
@@ -227,7 +234,7 @@ On white, the first grey gives **2.85:1**. The second gives **4.54:1**, just abo
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.16
+    rev: v5.93.17
     hooks:
       - id: achander-audit
 ```

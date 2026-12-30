@@ -2,6 +2,21 @@
 
 ## main — pendiente
 
+## 5.93.17 — 2026-12-30
+
+- The accessibility inspector, `why` CLI (`a11ywhy`, format
+  a11y-why/1, review only): select an element and the engine rebuilds
+  the accname decision chain exactly as the static pass computes it —
+  the winning branch, the responsible aria-labelledby reference with
+  its resolved text, the visible text that got ignored, and the
+  simulated name if the wrong branch were removed — plus role
+  provenance (author vs implicit). One resolver, not two: it reuses
+  the audit parser, and an agreement gate pins the final name against
+  the independent a11ylocate matcher, surfacing any mismatch instead
+  of hiding it. Ambiguous matches are returned as candidates, never
+  guessed; hidden elements are not inspected. No new signal, no MCP
+  surface change: 34 tools stand.
+
 ## 5.93.16 — 2026-12-29
 
 - Removed a stray local screenshot (discrepancias-850-final.png) that

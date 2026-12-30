@@ -171,7 +171,7 @@ Sobre branco, o primeiro gris ofrece **2,85:1**. O segundo acada **4,54:1** e su
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.16
+    rev: v5.93.17
     hooks:
       - id: achander-audit
 ```

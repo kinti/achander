@@ -106,6 +106,13 @@ achander budget --budget budget.json --audit next.json
 ```
 
 **Simula una regresión.** Cambia `next.json` por `report.json` en el último comando. El aviso original reaparece como bloqueo y el comando devuelve 2.
+
+¿Te preguntas por qué un control acabó con un nombre que no esperabas? El inspector reconstruye la cadena de decisiones: qué rama ganó, qué texto visible se ignoró, qué lo nombraría sin la rama equivocada.
+
+```sh
+achander why --file cart.html --query "Remove item"
+achander why --file cart.html --id cart-btn
+```
 <a id="browser"></a>
 
 ## Prueba en un navegador
@@ -231,7 +238,7 @@ Sobre blanco, el primer gris ofrece **2,85:1**. El segundo alcanza **4,54:1** y 
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.16
+    rev: v5.93.17
     hooks:
       - id: achander-audit
 ```

@@ -84,6 +84,7 @@ from . import a11ywiz
 from . import a11ycluster
 from . import a11ypredict
 from . import a11yrepro
+from . import a11ywhy
 
 _TERMINAL_SIGNATURE = 'Achander · achander.com'
 _TERMINAL_ART = """ ###   #### #   #  ###  #   # ####  ##### ####
@@ -122,6 +123,7 @@ SUBCOMMANDS = {
     'cluster': (a11ycluster, None),
     'predict': (a11ypredict, None),
     'repro': (a11yrepro, None),
+    'why': (a11ywhy, None),
     'journey': (a11yjourney, None),
     'journey-budget': (a11yjourney, '_budget_main'),
     'vtt': (a11yvtt, None),

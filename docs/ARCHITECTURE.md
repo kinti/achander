@@ -116,6 +116,7 @@ Neither creates stable identity when the HTML lacks one.
 | `a11ycluster.py` | Idea 2: findings grouped by structural component signature (path stem without nth-of-type) with an impact estimate (`cluster` CLI, review only, no score). |
 | `a11ypredict.py` | Ideas 3+6: differential interpreter between two reports (introduced, solved, worsened, uncertain, recommended existing checks; `predict` CLI). |
 | `a11yrepro.py` | Idea 1: synthetic repro kits from findings (broken + fixed + discriminating test; nothing from the page travels; `repro` CLI). |
+| `a11ywhy.py` | Idea 1 (crown): the accessibility inspector (`why` CLI) — rebuilds the accname decision chain for one element (winning branch, responsible reference, ignored visible text, simulated name without the wrong branch) and role provenance (author vs implicit). One resolver, not two: it reuses the audit parser, and an agreement gate pins the name against a11ylocate (mismatch is surfaced, never hidden). Review only. |
 | `a11yfeedback.py` | Opt-in status text, focus and live update correlation. See [feedback](FEEDBACK.md). |
 | `a11youtcomes.py` | Experimental task markers, notice duration and paired recovery checks. See [protocol](OUTCOMES.md). |
 | `a11yretention.py` | Optional scripted observation of fields cleared across an action. See [field retention](RETENTION.md). |
