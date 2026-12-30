@@ -106,6 +106,23 @@ def test_determinismo_y_ocultos():
           a.get('found') is True and a.get('ambiguous') is None, json.dumps(a)[:160])
 
 
+def test_por_ruta_del_hallazgo():
+    from a11y_toolkit import a11ywhy as w
+    # la ruta que emite la auditoría para el botón renombrado identifica al
+    # elemento sin texto que buscar: la ficha del escritorio la usará
+    out = w.explain(BOTON_RENOMBRADO, ident='Más información')
+    ruta = out['element']['path']
+    assert ruta
+    por_ruta = w.explain(BOTON_RENOMBRADO, path=ruta)
+    assert por_ruta['found'] is True
+    assert por_ruta['name']['source'] == 'aria-labelledby'
+    assert por_ruta['name']['value'] == 'Más información'
+    assert por_ruta['element']['path'] == ruta
+    # una ruta que no existe en el documento: honesto, sin inventar
+    fantasma = w.explain(BOTON_RENOMBRADO, path='html > body > ul > li:nth-of-type(9) > button')
+    assert fantasma['found'] is False
+
+
 def test_cli():
     import tempfile
     with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False,

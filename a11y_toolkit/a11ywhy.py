@@ -144,13 +144,15 @@ def _candidates(p):
     return out
 
 
-def explain(html_text, ident=None, by_id=False):
+def explain(html_text, ident=None, by_id=False, path=None):
     """Why does the element end up with these name and role? `ident` is an
     accessible-name/text/id substring (--query / --id at the CLI). Ambiguous
     matches are returned as candidates instead of guessing."""
     p = _parse(html_text)
     cands = []
     for kind, a, text, imgs, family in _candidates(p):
+        if path is not None and p.element_path(a) != path:
+            continue
         chain = _name_chain(kind, a, text, imgs, p)
         winner = next((b for b in chain if b[1]), (_NAME_NONE, ''))
         hay = {_norm(winner[1]), _norm(text)}
@@ -163,7 +165,9 @@ def explain(html_text, ident=None, by_id=False):
             cands.append((kind, a, text, imgs, family, chain, winner))
     if not cands:
         return {'format': 'a11y-why/1', 'found': False,
-                'note': 'no visible element matches; hidden elements are not inspected',
+                'note': ('no visible element matches; hidden elements are '
+                         'not inspected and paths refer to the audited '
+                         'snapshot, which may have changed since'),
                 'review_only': True}
     if len(cands) > 1:
         return {'format': 'a11y-why/1', 'found': False, 'ambiguous': True,
@@ -191,6 +195,7 @@ def explain(html_text, ident=None, by_id=False):
         'format': 'a11y-why/1',
         'found': True,
         'element': {'tag': (kind.split(':')[0] if not kind.startswith('role:') else ''),
+                    'path': p.element_path(a),
                     'kind': kind, 'family': family, 'id': a.get('id') or None,
                     'anchor': _stable_anchor(a)},
         'role': role,
@@ -222,12 +227,12 @@ def main(argv=None):
     ap.add_argument('--file', required=True, help='HTML file to inspect')
     ap.add_argument('--query', help='accessible name / visible text / id substring')
     ap.add_argument('--id', dest='elem_id', help='match by the element id attribute')
+    ap.add_argument('--path', help='match by the engine path of the finding')
     a = ap.parse_args(argv)
-    ident = a.elem_id if a.elem_id else a.query
-    if not ident:
-        ap.error('use --query or --id')
+    if not (a.elem_id or a.query or a.path):
+        ap.error('use --query, --id or --path')
     out = explain(open(a.file, encoding='utf-8', errors='replace').read(),
-                  ident=ident, by_id=bool(a.elem_id))
+                  ident=(a.elem_id or a.query), by_id=bool(a.elem_id), path=a.path)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=2)
     print()
     return 0

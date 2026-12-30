@@ -37,109 +37,6 @@ A checkout button can have a perfectly good name and still be unreachable by key
 
 **WCAG 2.2** · Automated signals for **50 of 55** A/AA criteria. The [5.81.2 ACT report](docs/act-report-summary.md) recorded **34 complete and 3 partial** implementations of approved rules. Conformance still requires human evaluation.
 
-## Audit a page with one command
-
-With [uv](https://docs.astral.sh/uv/) installed, replace the example URL with your own. The first run downloads Achander.
-
-```sh
-uvx --from a11y-toolkit achander audit --url https://example.com
-```
-
-This checks the HTML returned by the server. For JavaScript interfaces, use the [browser checks](#browser). For a reproducible local example, [fix a button and test for regressions](#cart).
-<details>
-<summary>Watch it work: audit, fix and regression guard (GIFs)</summary>
-
-![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
-
-
-![Two new findings block a save. After both fixes, the file can be saved.](docs/gate-demo.gif)
-
-
-</details>
-
-<a id="cart"></a>
-
-## Can you tell what this button does?
-
-Save this as `cart.html`. The × is visible, but hidden from assistive technology. The button has no accessible name.
-
-```html
-<!doctype html>
-<html lang="en">
-<title>Cart</title>
-<main>
-  <h1>Cart</h1>
-  <button><span aria-hidden="true">×</span></button>
-</main>
-</html>
-```
-
-Run these commands in a Python virtual environment. In the source of `annotated.html`, find `data-a11y-id="m1"` on the button. In `marks.json`, the same ID points to `ctrl_name` (WCAG 4.1.2).
-
-```sh
-python -m pip install a11y-toolkit
-achander audit --file cart.html > report.json
-achander annotate cart.html --report report.json -o annotated.html --marks marks.json
-```
-
-If the action removes the item, name it in the language of the page. Replace the button in the original file.
-
-```html
-<button aria-label="Remove item"><span aria-hidden="true">×</span></button>
-```
-
-Run the audit again. Check that `ctrl_name` has cleared before saving the new baseline. A human still needs to confirm that the label describes the actual action.
-
-```sh
-achander audit --file cart.html > fixed.json
-achander budget --init --audit fixed.json > budget.json
-```
-
-On later changes, compare against that budget. Exit codes are 0 within budget, 1 incomplete and 2 over budget.
-
-```sh
-achander audit --file cart.html > next.json
-achander budget --budget budget.json --audit next.json
-```
-
-**Try a regression.** Replace `next.json` with `report.json` in the last command. The original issue returns as a blocking change and the command exits with 2.
-
-Wonder why a control got a name you did not expect? The inspector rebuilds the decision chain: which branch won, which visible text was ignored, what would name it without the wrong branch.
-
-```sh
-achander why --file cart.html --query "Remove item"
-achander why --file cart.html --id cart-btn
-```
-<a id="browser"></a>
-
-## Test in a browser
-
-```sh
-python -m pip install playwright pillow
-python -m playwright install chromium
-achander dom https://example.com
-achander kbd https://example.com
-```
-
-Use `dom` for the rendered page and `kbd` for keyboard navigation. To investigate lost focus after a dialog closes, record a [multi-step trace](docs/TRANSITIONS.md). Test actions that can submit data on staging.
-
-<details>
-<summary>More examples from real reports</summary>
-
-![The demo email field is outlined and tagged m1. The marks.json panel shows two findings with the same tag.](docs/annotated-page.png)
-
-![White text crosses a dark cliff and bright sky. The top-right cell of the headline box is highlighted.](docs/photo-contrast.png)
-
-![Before fixes, 64 out of 100, automated screening](docs/badges/demo-before.en.svg) ![After adding alt text, 76 out of 100, automated screening](docs/badges/demo-partial.en.svg) ![After the demo fixes, 94 out of 100, automated screening](docs/badges/demo-after.en.svg)
-
-![The Acme Weekly signup form beside its Chromium accessibility tree, with the arrow button highlighted in both.](docs/blindfold-snapshot.png)
-
-[Watch the signup attempt and its recorded blocked verdict (animated GIF)](docs/blindfold.gif)
-
-![The reading order from a11y_sr_transcript ends with textbox Your email and button arrow.](docs/sr-transcript.png)
-
-</details>
-
 ## MCP
 
 34 MCP tools, 4 prompts and a skill for coding agents. Add this to a [compatible client](docs/clients.md) with uv installed.
@@ -216,6 +113,58 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 
 > mcp-name: io.github.kinti/a11y-toolkit
 
+## Audit a page with one command
+
+With [uv](https://docs.astral.sh/uv/) installed, replace the example URL with your own. The first run downloads Achander.
+
+```sh
+uvx --from a11y-toolkit achander audit --url https://example.com
+```
+
+This checks the HTML returned by the server. For JavaScript interfaces, use the [browser checks](#browser). For a reproducible local example, [fix a button and test for regressions](#cart).
+<details>
+<summary>Watch it work: audit, fix and regression guard (GIFs)</summary>
+
+![Achander identifies a missing image alternative and an unlabeled field, suggests a darker text color and audits the corrected page.](docs/demo.gif)
+
+
+![Two new findings block a save. After both fixes, the file can be saved.](docs/gate-demo.gif)
+
+
+</details>
+
+<a id="cart"></a>
+
+<a id="browser"></a>
+
+## Test in a browser
+
+```sh
+python -m pip install playwright pillow
+python -m playwright install chromium
+achander dom https://example.com
+achander kbd https://example.com
+```
+
+Use `dom` for the rendered page and `kbd` for keyboard navigation. To investigate lost focus after a dialog closes, record a [multi-step trace](docs/TRANSITIONS.md). Test actions that can submit data on staging.
+
+<details>
+<summary>More examples from real reports</summary>
+
+![The demo email field is outlined and tagged m1. The marks.json panel shows two findings with the same tag.](docs/annotated-page.png)
+
+![White text crosses a dark cliff and bright sky. The top-right cell of the headline box is highlighted.](docs/photo-contrast.png)
+
+![Before fixes, 64 out of 100, automated screening](docs/badges/demo-before.en.svg) ![After adding alt text, 76 out of 100, automated screening](docs/badges/demo-partial.en.svg) ![After the demo fixes, 94 out of 100, automated screening](docs/badges/demo-after.en.svg)
+
+![The Acme Weekly signup form beside its Chromium accessibility tree, with the arrow button highlighted in both.](docs/blindfold-snapshot.png)
+
+[Watch the signup attempt and its recorded blocked verdict (animated GIF)](docs/blindfold.gif)
+
+![The reading order from a11y_sr_transcript ends with textbox Your email and button arrow.](docs/sr-transcript.png)
+
+</details>
+
 ## Check text contrast locally
 
 ```sh
@@ -227,6 +176,57 @@ On white, the first grey gives **2.85:1**. The second gives **4.54:1**, just abo
 
 <img src="docs/contrast-example.svg" width="600" alt="">
 
+## Can you tell what this button does?
+
+Save this as `cart.html`. The × is visible, but hidden from assistive technology. The button has no accessible name.
+
+```html
+<!doctype html>
+<html lang="en">
+<title>Cart</title>
+<main>
+  <h1>Cart</h1>
+  <button><span aria-hidden="true">×</span></button>
+</main>
+</html>
+```
+
+Run these commands in a Python virtual environment. In the source of `annotated.html`, find `data-a11y-id="m1"` on the button. In `marks.json`, the same ID points to `ctrl_name` (WCAG 4.1.2).
+
+```sh
+python -m pip install a11y-toolkit
+achander audit --file cart.html > report.json
+achander annotate cart.html --report report.json -o annotated.html --marks marks.json
+```
+
+If the action removes the item, name it in the language of the page. Replace the button in the original file.
+
+```html
+<button aria-label="Remove item"><span aria-hidden="true">×</span></button>
+```
+
+Run the audit again. Check that `ctrl_name` has cleared before saving the new baseline. A human still needs to confirm that the label describes the actual action.
+
+```sh
+achander audit --file cart.html > fixed.json
+achander budget --init --audit fixed.json > budget.json
+```
+
+On later changes, compare against that budget. Exit codes are 0 within budget, 1 incomplete and 2 over budget.
+
+```sh
+achander audit --file cart.html > next.json
+achander budget --budget budget.json --audit next.json
+```
+
+**Try a regression.** Replace `next.json` with `report.json` in the last command. The original issue returns as a blocking change and the command exits with 2.
+
+Wonder why a control got a name you did not expect? The inspector rebuilds the decision chain: which branch won, which visible text was ignored, what would name it without the wrong branch.
+
+```sh
+achander why --file cart.html --query "Remove item"
+achander why --file cart.html --id cart-btn
+```
 ## pre-commit
 
 `.pre-commit-config.yaml`
@@ -234,7 +234,7 @@ On white, the first grey gives **2.85:1**. The second gives **4.54:1**, just abo
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.17
+    rev: v5.93.18
     hooks:
       - id: achander-audit
 ```

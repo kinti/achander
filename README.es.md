@@ -37,112 +37,6 @@ Un botón de compra puede tener un nombre accesible y quedar fuera del recorrido
 
 **WCAG 2.2** · Señales automáticas en **50 de 55** criterios A/AA. El [informe ACT de la versión 5.81.2](docs/act-report-summary.md) registró **34 implementaciones completas y 3 parciales** de reglas aprobadas. Determinar la conformidad requiere evaluación humana.
 
-## Audita una página con un comando
-
-Con [uv](https://docs.astral.sh/uv/) instalado, sustituye la URL de ejemplo por la tuya. La primera ejecución descarga Achander.
-
-```sh
-uvx --from a11y-toolkit achander audit --url https://example.com
-```
-
-Este comando analiza el HTML que devuelve el servidor. Si la interfaz se genera con JavaScript, usa las [pruebas en navegador](#browser). Para probarlo en local, [corrige un botón y simula una regresión](#cart).
-<details>
-<summary>Ver la auditoría y la nueva comprobación (GIF)</summary>
-
-![Achander detecta una imagen sin alternativa y un campo sin etiqueta, propone un texto más oscuro y vuelve a auditar la página corregida.](docs/demo.gif)
-
-</details>
-
-<details>
-<summary>Ver el control de regresiones (GIF)</summary>
-
-![Dos problemas nuevos bloquean el guardado. Tras corregirlos, el archivo se guarda.](docs/gate-demo.gif)
-
-</details>
-
-<a id="cart"></a>
-
-## ¿Para qué sirve este botón?
-
-Guarda este ejemplo como `cart.html`. La × se ve en pantalla, pero queda oculta para las tecnologías de apoyo. El botón se queda sin nombre accesible.
-
-```html
-<!doctype html>
-<html lang="en">
-<title>Cart</title>
-<main>
-  <h1>Cart</h1>
-  <button><span aria-hidden="true">×</span></button>
-</main>
-</html>
-```
-
-Ejecuta estos comandos en un entorno virtual de Python. Busca `data-a11y-id="m1"` en el código del botón en `annotated.html`. En `marks.json`, el mismo identificador apunta a `ctrl_name` (WCAG 4.1.2).
-
-```sh
-python -m pip install a11y-toolkit
-achander audit --file cart.html > report.json
-achander annotate cart.html --report report.json -o annotated.html --marks marks.json
-```
-
-Si la acción elimina el artículo, indica esa acción en el idioma de la página. Sustituye el botón en el archivo original.
-
-```html
-<button aria-label="Remove item"><span aria-hidden="true">×</span></button>
-```
-
-Repite la auditoría. Comprueba que ha desaparecido el aviso `ctrl_name` antes de guardar la nueva referencia. Una persona debe confirmar que el nombre describe lo que hace el botón.
-
-```sh
-achander audit --file cart.html > fixed.json
-achander budget --init --audit fixed.json > budget.json
-```
-
-En cambios posteriores, compara el resultado con ese límite. El código de salida 0 indica que se respeta, 1 que la comprobación quedó incompleta y 2 que se superó.
-
-```sh
-achander audit --file cart.html > next.json
-achander budget --budget budget.json --audit next.json
-```
-
-**Simula una regresión.** Cambia `next.json` por `report.json` en el último comando. El aviso original reaparece como bloqueo y el comando devuelve 2.
-
-¿Te preguntas por qué un control acabó con un nombre que no esperabas? El inspector reconstruye la cadena de decisiones: qué rama ganó, qué texto visible se ignoró, qué lo nombraría sin la rama equivocada.
-
-```sh
-achander why --file cart.html --query "Remove item"
-achander why --file cart.html --id cart-btn
-```
-<a id="browser"></a>
-
-## Prueba en un navegador
-
-```sh
-python -m pip install playwright pillow
-python -m playwright install chromium
-achander dom https://example.com
-achander kbd https://example.com
-```
-
-Usa `dom` para la página renderizada y `kbd` para la navegación con teclado. Si se pierde el foco al cerrar un diálogo, registra la [secuencia de acciones](docs/TRANSITIONS.md). Usa un entorno de pruebas para acciones que puedan enviar datos.
-
-<details>
-<summary>Más ejemplos de informes reales</summary>
-
-![El campo de correo de la demo aparece recuadrado con la marca m1. El panel marks.json muestra dos hallazgos con esa misma marca.](docs/annotated-page.png)
-
-![Un titular blanco cruza un acantilado oscuro y un cielo luminoso. La celda superior derecha de la caja del titular aparece resaltada.](docs/photo-contrast.png)
-
-![Antes de corregir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras añadir el texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras las correcciones de la demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
-
-![El formulario del boletín Acme Weekly junto a su árbol de accesibilidad en Chromium, con el botón de flecha resaltado en ambos.](docs/blindfold-snapshot.png)
-
-[Mira el intento de suscripción y el veredicto de tarea bloqueada que produjo (GIF animado)](docs/blindfold.gif)
-
-![El orden de lectura de a11y_sr_transcript termina con el campo Your email y el botón de flecha.](docs/sr-transcript.png)
-
-</details>
-
 ## MCP
 
 34 herramientas MCP, 4 prompts y una habilidad para agentes. Con uv instalado, añade esta configuración a un [cliente compatible](docs/clients.md).
@@ -220,6 +114,61 @@ al inglés) y devuelven JSON. [Referencia MCP](docs/tools.md)
 
 </details>
 
+## Audita una página con un comando
+
+Con [uv](https://docs.astral.sh/uv/) instalado, sustituye la URL de ejemplo por la tuya. La primera ejecución descarga Achander.
+
+```sh
+uvx --from a11y-toolkit achander audit --url https://example.com
+```
+
+Este comando analiza el HTML que devuelve el servidor. Si la interfaz se genera con JavaScript, usa las [pruebas en navegador](#browser). Para probarlo en local, [corrige un botón y simula una regresión](#cart).
+<details>
+<summary>Ver la auditoría y la nueva comprobación (GIF)</summary>
+
+![Achander detecta una imagen sin alternativa y un campo sin etiqueta, propone un texto más oscuro y vuelve a auditar la página corregida.](docs/demo.gif)
+
+</details>
+
+<details>
+<summary>Ver el control de regresiones (GIF)</summary>
+
+![Dos problemas nuevos bloquean el guardado. Tras corregirlos, el archivo se guarda.](docs/gate-demo.gif)
+
+</details>
+
+<a id="cart"></a>
+
+<a id="browser"></a>
+
+## Prueba en un navegador
+
+```sh
+python -m pip install playwright pillow
+python -m playwright install chromium
+achander dom https://example.com
+achander kbd https://example.com
+```
+
+Usa `dom` para la página renderizada y `kbd` para la navegación con teclado. Si se pierde el foco al cerrar un diálogo, registra la [secuencia de acciones](docs/TRANSITIONS.md). Usa un entorno de pruebas para acciones que puedan enviar datos.
+
+<details>
+<summary>Más ejemplos de informes reales</summary>
+
+![El campo de correo de la demo aparece recuadrado con la marca m1. El panel marks.json muestra dos hallazgos con esa misma marca.](docs/annotated-page.png)
+
+![Un titular blanco cruza un acantilado oscuro y un cielo luminoso. La celda superior derecha de la caja del titular aparece resaltada.](docs/photo-contrast.png)
+
+![Antes de corregir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras añadir el texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras las correcciones de la demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
+
+![El formulario del boletín Acme Weekly junto a su árbol de accesibilidad en Chromium, con el botón de flecha resaltado en ambos.](docs/blindfold-snapshot.png)
+
+[Mira el intento de suscripción y el veredicto de tarea bloqueada que produjo (GIF animado)](docs/blindfold.gif)
+
+![El orden de lectura de a11y_sr_transcript termina con el campo Your email y el botón de flecha.](docs/sr-transcript.png)
+
+</details>
+
 ## Comprueba el contraste en local
 
 ```sh
@@ -231,6 +180,57 @@ Sobre blanco, el primer gris ofrece **2,85:1**. El segundo alcanza **4,54:1** y 
 
 <img src="docs/contrast-example.svg" width="600" alt="">
 
+## ¿Para qué sirve este botón?
+
+Guarda este ejemplo como `cart.html`. La × se ve en pantalla, pero queda oculta para las tecnologías de apoyo. El botón se queda sin nombre accesible.
+
+```html
+<!doctype html>
+<html lang="en">
+<title>Cart</title>
+<main>
+  <h1>Cart</h1>
+  <button><span aria-hidden="true">×</span></button>
+</main>
+</html>
+```
+
+Ejecuta estos comandos en un entorno virtual de Python. Busca `data-a11y-id="m1"` en el código del botón en `annotated.html`. En `marks.json`, el mismo identificador apunta a `ctrl_name` (WCAG 4.1.2).
+
+```sh
+python -m pip install a11y-toolkit
+achander audit --file cart.html > report.json
+achander annotate cart.html --report report.json -o annotated.html --marks marks.json
+```
+
+Si la acción elimina el artículo, indica esa acción en el idioma de la página. Sustituye el botón en el archivo original.
+
+```html
+<button aria-label="Remove item"><span aria-hidden="true">×</span></button>
+```
+
+Repite la auditoría. Comprueba que ha desaparecido el aviso `ctrl_name` antes de guardar la nueva referencia. Una persona debe confirmar que el nombre describe lo que hace el botón.
+
+```sh
+achander audit --file cart.html > fixed.json
+achander budget --init --audit fixed.json > budget.json
+```
+
+En cambios posteriores, compara el resultado con ese límite. El código de salida 0 indica que se respeta, 1 que la comprobación quedó incompleta y 2 que se superó.
+
+```sh
+achander audit --file cart.html > next.json
+achander budget --budget budget.json --audit next.json
+```
+
+**Simula una regresión.** Cambia `next.json` por `report.json` en el último comando. El aviso original reaparece como bloqueo y el comando devuelve 2.
+
+¿Te preguntas por qué un control acabó con un nombre que no esperabas? El inspector reconstruye la cadena de decisiones: qué rama ganó, qué texto visible se ignoró, qué lo nombraría sin la rama equivocada.
+
+```sh
+achander why --file cart.html --query "Remove item"
+achander why --file cart.html --id cart-btn
+```
 ## pre-commit
 
 `.pre-commit-config.yaml`
@@ -238,7 +238,7 @@ Sobre blanco, el primer gris ofrece **2,85:1**. El segundo alcanza **4,54:1** y 
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.17
+    rev: v5.93.18
     hooks:
       - id: achander-audit
 ```

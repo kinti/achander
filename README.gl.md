@@ -37,6 +37,25 @@ Un botón de compra pode ter un nome accesible e quedar fóra do percorrido do t
 
 **WCAG 2.2** · Sinais automáticos en **50 de 55** criterios A/AA. O [informe ACT da versión 5.81.2](docs/act-report-summary.md) rexistrou **34 implementacións completas e 3 parciais** de regras aprobadas. Determinar a conformidade require avaliación humana.
 
+## MCP
+
+34 ferramentas MCP, 4 prompts e unha habilidade para axentes. Con uv instalado, engade esta configuración a un [cliente compatible](docs/clients.md).
+
+```json
+{
+  "mcpServers": {
+    "achander": {
+      "command": "uvx",
+      "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
+    }
+  }
+}
+```
+
+> Audita cart.html. Amósame o elemento que causa cada aviso, propón o cambio mínimo e repite a mesma proba cando o aprobe.
+
+[MCP](docs/tools.md)
+
 ## Audita unha páxina cun comando
 
 Con [uv](https://docs.astral.sh/uv/) instalado, substitúe o URL de exemplo polo teu. A primeira execución descarga Achander.
@@ -61,6 +80,45 @@ Este comando analiza o HTML que devolve o servidor. Se a interface se xera con J
 </details>
 
 <a id="cart"></a>
+
+<a id="browser"></a>
+
+## Proba nun navegador
+
+```sh
+python -m pip install playwright pillow
+python -m playwright install chromium
+achander dom https://example.com
+achander kbd https://example.com
+```
+
+Usa `dom` para a páxina renderizada e `kbd` para a navegación co teclado. Se se perde o foco ao pechar un diálogo, rexistra a [secuencia de accións](docs/TRANSITIONS.md). Usa un contorno de probas para accións que poidan enviar datos.
+
+<details>
+<summary>Máis exemplos de informes reais</summary>
+
+![O campo de correo da demo aparece enmarcado coa marca m1.](docs/annotated-page.png)
+
+![Un titular branco cruza un acantilado escuro e un ceo luminoso.](docs/photo-contrast.png)
+
+![Antes de corrixir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras engadir o texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras as correccións da demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
+
+![O formulario do boletín Acme Weekly xunto á súa árbore de accesibilidade en Chromium.](docs/blindfold-snapshot.png)
+
+[Vexa o intento de subscrición e o veredicto bloqueado (GIF animado)](docs/blindfold.gif)
+
+</details>
+
+## Comproba o contraste en local
+
+```sh
+uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+```
+
+Sobre branco, o primeiro gris ofrece **2,85:1**. O segundo acada **4,54:1** e supera por pouco o mínimo AA de 4,5:1 para texto normal. Esta proba só avalía as dúas cores indicadas.
+
+<img src="docs/contrast-example.svg" width="600" alt="">
 
 ## Para que serve este botón?
 
@@ -106,64 +164,15 @@ achander budget --budget budget.json --audit next.json
 ```
 
 **Simula unha regresión.** Cambia `next.json` por `report.json` no último comando. O aviso orixinal reaparece como bloqueo e o comando devolve 2.
-<a id="browser"></a>
 
-## Proba nun navegador
-
-```sh
-python -m pip install playwright pillow
-python -m playwright install chromium
-achander dom https://example.com
-achander kbd https://example.com
-```
-
-Usa `dom` para a páxina renderizada e `kbd` para a navegación co teclado. Se se perde o foco ao pechar un diálogo, rexistra a [secuencia de accións](docs/TRANSITIONS.md). Usa un contorno de probas para accións que poidan enviar datos.
-
-<details>
-<summary>Máis exemplos de informes reais</summary>
-
-![O campo de correo da demo aparece enmarcado coa marca m1.](docs/annotated-page.png)
-
-![Un titular branco cruza un acantilado escuro e un ceo luminoso.](docs/photo-contrast.png)
-
-![Antes de corrixir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras engadir o texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras as correccións da demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
-
-![O formulario do boletín Acme Weekly xunto á súa árbore de accesibilidade en Chromium.](docs/blindfold-snapshot.png)
-
-[Vexa o intento de subscrición e o veredicto bloqueado (GIF animado)](docs/blindfold.gif)
-
-</details>
-
-## MCP
-
-34 ferramentas MCP, 4 prompts e unha habilidade para axentes. Con uv instalado, engade esta configuración a un [cliente compatible](docs/clients.md).
-
-```json
-{
-  "mcpServers": {
-    "achander": {
-      "command": "uvx",
-      "args": ["--from", "a11y-toolkit", "a11y-toolkit-mcp"]
-    }
-  }
-}
-```
-
-> Audita cart.html. Amósame o elemento que causa cada aviso, propón o cambio mínimo e repite a mesma proba cando o aprobe.
-
-[MCP](docs/tools.md)
-
-## Comproba o contraste en local
+Pregúntasche por que un control acabou cun nome que non esperabas?
+O inspector reconstrúe a cadea de decisións: que rama gañou, que texto
+visible se ignorou e que o nomearía sen a rama equivocada.
 
 ```sh
-uvx --from a11y-toolkit achander pair "#999999" "#ffffff"
-uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
+achander why --file cart.html --query "Remove item"
+achander why --file cart.html --id cart-btn
 ```
-
-Sobre branco, o primeiro gris ofrece **2,85:1**. O segundo acada **4,54:1** e supera por pouco o mínimo AA de 4,5:1 para texto normal. Esta proba só avalía as dúas cores indicadas.
-
-<img src="docs/contrast-example.svg" width="600" alt="">
-
 ## pre-commit
 
 `.pre-commit-config.yaml`
@@ -171,7 +180,7 @@ Sobre branco, o primeiro gris ofrece **2,85:1**. O segundo acada **4,54:1** e su
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.17
+    rev: v5.93.18
     hooks:
       - id: achander-audit
 ```

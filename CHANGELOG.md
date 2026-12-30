@@ -2,6 +2,19 @@
 
 ## main — pendiente
 
+## 5.93.18 — 2026-12-30
+
+- `why` accepts `--path` (the engine path a finding carries): the
+  investigation card in a workflow UI can address the exact audited
+  element without any query text. The report now includes
+  `element.path`; a path that no longer matches the live document
+  returns honest not-found. Same contract, review only.
+
+- READMEs reordered in all three languages (founder direction): MCP and
+  the 34-tool table move up, right after the workflow table, and the
+  guided cart walkthrough moves below the local contrast section. The
+  `why` examples now appear in Galego too. Documentation only.
+
 ## 5.93.17 — 2026-12-30
 
 - The accessibility inspector, `why` CLI (`a11ywhy`, format
