@@ -180,7 +180,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.18
+    rev: v5.93.19
     hooks:
       - id: achander-audit
 ```

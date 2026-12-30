@@ -151,8 +151,13 @@ def explain(html_text, ident=None, by_id=False, path=None):
     p = _parse(html_text)
     cands = []
     for kind, a, text, imgs, family in _candidates(p):
-        if path is not None and p.element_path(a) != path:
-            continue
+        if path is not None:
+            full = p.element_path(a)
+            # el informe lleva la ruta de MUESTRA (un sufijo de la completa):
+            # casa exacto o por sufijo; si el sufijo casa con varios, la
+            # ambigüedad ya se declara abajo en vez de adivinar
+            if full != path and not full.endswith('>' + path):
+                continue
         chain = _name_chain(kind, a, text, imgs, p)
         winner = next((b for b in chain if b[1]), (_NAME_NONE, ''))
         hay = {_norm(winner[1]), _norm(text)}
@@ -161,7 +166,8 @@ def explain(html_text, ident=None, by_id=False, path=None):
         else:
             hay |= {_norm(v) for _b, v in chain}
         hay.discard('')
-        if ident and _norm(ident) and any(ident.casefold() in h for h in hay):
+        if path is not None or (ident and _norm(ident)
+                                 and any(ident.casefold() in h for h in hay)):
             cands.append((kind, a, text, imgs, family, chain, winner))
     if not cands:
         return {'format': 'a11y-why/1', 'found': False,

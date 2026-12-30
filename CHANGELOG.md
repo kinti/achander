@@ -2,6 +2,14 @@
 
 ## main — pendiente
 
+## 5.93.19 — 2026-12-30
+
+- `why --path` also matches the SAMPLE path a report carries (a suffix of
+  the full element path): reports ship display paths, `element_path`
+  returns the full rooted one, and the exact-only match made every
+  report-borne path miss. A suffix matching several elements stays
+  ambiguous instead of guessing.
+
 ## 5.93.18 — 2026-12-30
 
 - `why` accepts `--path` (the engine path a finding carries): the

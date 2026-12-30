@@ -121,6 +121,15 @@ def test_por_ruta_del_hallazgo():
     # una ruta que no existe en el documento: honesto, sin inventar
     fantasma = w.explain(BOTON_RENOMBRADO, path='html > body > ul > li:nth-of-type(9) > button')
     assert fantasma['found'] is False
+    # la ruta de MUESTRA del informe (sufijo de la completa) también casa
+    informe = a11ywhy.explain(BOTON_RENOMBRADO, ident='Más información')
+    sufijo = informe['element']['path'].split('>')[-1]
+    por_sufijo = w.explain(BOTON_RENOMBRADO, path=sufijo)
+    assert por_sufijo['found'] is True and por_sufijo['name']['source'] == 'aria-labelledby'
+    # un sufijo que casa con DOS botones: ambiguo, sin adivinar
+    dos = w.explain('<div><button aria-label="A">x</button></div><section><button aria-label="B">y</button></section>',
+                    path='button:nth-of-type(1)')
+    assert dos.get('ambiguous') is True
 
 
 def test_cli():
