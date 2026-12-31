@@ -2,6 +2,27 @@
 
 ## main — pendiente
 
+## 5.93.22 — 2026-12-31
+
+- Referent-name completion, closing the debt 5.93.21 left open (external
+  contribution, validated against the real desktop accessibility
+  interfaces of Chrome 159, Firefox 162 and Safari 27.3, 55 instrumented
+  cases). `aria-labelledby` now resolves the `aria-label` or `title` of a
+  plain referenced span (all three browsers name it; we flagged it) and
+  the `title` of a referenced presentation image. A nested image whose
+  tooltip is a span's only name contribution no longer names it (Safari
+  leaves it empty), and a named subtree (span or svg with `aria-label`)
+  replaces its content for outer references instead of leaking it.
+  Doctrine for browser disagreement, founder-confirmed: report whenever
+  AT LEAST ONE of the three browsers leaves the control unnamed — no
+  user is left behind even at the cost of warnings some browsers do not
+  need (exact-name agreement with Chrome drops 12→11 on the control
+  battery, declared). Empty controls without a warning: 0 across all
+  three browsers and batteries (was one per battery). Results CAN move
+  (a few previously flagged controls now resolve, Safari-only patterns
+  now flag); the validation panel and published ACT figures are
+  byte-identical; engine-precision contract F81 added.
+
 ## 5.93.21 — 2026-12-31
 
 - Accessible-name precision, verified against the NATIVE accessibility

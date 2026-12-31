@@ -73,3 +73,62 @@ cycle = '<button id=x aria-labelledby=y></button><button id=y aria-labelledby=x>
 assert hits(cycle, 'ctrl_name')[0]['count'] == 2
 assert not hits('<button aria-labelledby="x y">Search site</button>'
                 '<button id=x title=Search></button><span hidden id=y>site</span>', 'label_in_name')
+
+
+# A tooltip on a native image with no alt can name a referenced button.
+# Keep the image's own audit independent and preserve text order.
+from a11y_toolkit.a11ylocate import locate  # noqa: E402
+
+for fragment, expected in [
+    ('<img id=x title="Close">', 'Close'),
+    # Safari returns no name when only the nested image has a tooltip.
+    ('<span id=x><img title="Close"></span>', ''),
+    ('<span id=x>Go <img title="back"> now</span>', 'Go back now'),
+    ('<img id=x alt="Back" title="Close">', 'Back'),
+    ('<img id=x aria-label="Back" title="Close">', 'Back'),
+    ('<span id=x><img title="Close" hidden></span>', ''),
+    ('<span id=x><img title="Close" aria-hidden="true"></span>', ''),
+    ('<span id=x><img role="presentation" alt="Close"></span>', ''),
+    ('<span id=x><img alt=""></span>', ''),
+    ('<span id=x><img title="  "></span>', ''),
+    ('<span id=x></span><img id=x title="Close">', ''),
+    ('<template><img id=x title="Close"></template>', ''),
+]:
+    control = '<button aria-labelledby="x"></button>'
+    for markup in (fragment + control, control + fragment):
+        assert bool(hits(markup, 'ctrl_name')) == (not expected), markup
+        if expected:
+            assert locate(markup, expected, role='button')['found'], markup
+        else:
+            assert not locate(markup, 'Close', role='button')['found'], markup
+print('OK: image tooltip ID references')
+
+# IDREF traversal: an explicitly named subtree contributes once, in order.
+for fragment, expected in [
+    ('<span id=x> <img title="Close"> </span>', ''),
+    ('<span id=x><img title="Close"><img title="Back"></span>', ''),
+    ('<span id=x><svg aria-label="Close"><title>Wrong</title></svg></span>', 'Close'),
+    ('<span id=x title="Close"></span>', 'Close'),
+    ('<span id=x title="Wrong">Back</span>', 'Back'),
+    ('<span id=x aria-label="Close">Wrong</span>', 'Close'),
+    ('<span id=x><span aria-label="Close">Wrong</span></span>', 'Close'),
+    ('<span id=x><svg aria-label="Close"></svg></span>', 'Close'),
+    ('<span id=x>Go <svg aria-label="back"><title>Wrong</title></svg> now</span>', 'Go back now'),
+    ('<span id=x><svg role="img" aria-label="Close"></svg></span>', 'Close'),
+    ('<img id=x role="presentation" title="Close">', 'Close'),
+    ('<span id=x><svg hidden aria-label="Close"></svg></span>', ''),
+    ('<span id=x><svg aria-hidden="true" aria-label="Close"></svg></span>', ''),
+    ('<span id=x><span hidden aria-label="Close"></span></span>', ''),
+    ('<span id=x><svg><defs><svg aria-label="Close"></svg></defs></svg></span>', ''),
+    ('<span id=x aria-label=" "></span>', ''),
+    ('<span id=x></span><span id=x title="Close"></span>', ''),
+    ('<span id=x><img role="presentation" title="Close"></span>', ''),
+    ('<img id=x alt="" title="Close">', ''),
+    ('<span id=x><img alt="" title="Close"></span>', ''),
+]:
+    control = '<button aria-labelledby="x"></button>'
+    for markup in (fragment + control, control + fragment):
+        assert bool(hits(markup, 'ctrl_name')) == (not expected), markup
+        if expected:
+            assert locate(markup, expected, role='button')['found'], markup
+print('OK: named subtrees and direct ID references')

@@ -2638,6 +2638,7 @@ class _Auditor(HTMLParser):
         self._id_texts = {}
         self._id_text_parts = {}
         self._open_ids = []
+        self._named_id_scopes = []
         self._depth = 0
         self._scripts_text = ''    # contenido de <script>: ids de centinelos de foco
         self._styles_text = ''     # contenido de <style>: clases ocultas y fuentes-icono
@@ -3080,9 +3081,27 @@ class _Auditor(HTMLParser):
     def resolve_id_texts(self):
         """One-hop names shared by static auditing and element lookup."""
         for key, parts in self._id_text_parts.items():
+            # Nested tooltips are absent in Safari. Preserve the wording
+            # used by Chrome and Firefox only with independent name content.
+            if any(isinstance(part, tuple) for part in parts):
+                if not any(isinstance(part, str) and part.strip() for part in parts):
+                    continue
+                parts = [part[0] if isinstance(part, tuple) else part for part in parts]
             self._id_texts[key] = ' '.join(parts).strip()
         for key, (tag, attrs, _) in self._first_targets.items():
             author = (attrs.get('aria-label') or '').strip()
+            if tag == 'span' and not _explicit_role(attrs):
+                # Only a direct ID reference may fall back to a generic tooltip.
+                if author:
+                    self._id_texts[key] = author
+                elif not self._id_texts.get(key):
+                    self._id_texts[key] = (attrs.get('title') or '').strip()
+                continue
+            if tag == 'img' and _explicit_role(attrs) == 'presentation' and not (
+                    author or attrs.get('aria-labelledby') or 'alt' in attrs):
+                # Presentation images behave differently as descendants.
+                self._id_texts[key] = (attrs.get('title') or '').strip()
+                continue
             if tag == 'svg' and author:
                 self._id_texts[key] = author
                 continue
@@ -3516,6 +3535,17 @@ class _Auditor(HTMLParser):
                 self._inert_depth += 1
             if tag == 'html' or a.get('lang') or a.get('xml:lang'):
                 self._language_owners.append((tag, a))
+            # A named subtree replaces its content for outer references.
+            # IDs inside it can still be resolved independently.
+            if (self._open_ids and not self._in_template and not _hidden
+                    and (tag == 'svg' or (tag == 'span' and not _explicit_role(a)))
+                    and not a.get('aria-labelledby')):
+                subtree_name = (a.get('aria-label') or '').strip()
+                if subtree_name:
+                    for ref, depth, _ in self._open_ids:
+                        if not self._named_id_scopes or depth >= self._named_id_scopes[-1]:
+                            self._id_text_parts.setdefault(ref, []).append(subtree_name)
+                    self._named_id_scopes.append(self._depth)
             if first_id:
                 self._open_ids.append((a['id'], self._depth, _hidden or _skip_contents))
             if self._columns is not None:
@@ -3656,16 +3686,23 @@ class _Auditor(HTMLParser):
                 # bajo el display:none inicial.
                 self._ctrl[-1].setdefault('potential_img_attrs', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
+            # Keep explicit alt (including empty) and role overrides separate.
+            tooltip = ''
+            if (not image_name and 'alt' not in a and not _explicit
+                    and not a.get('aria-labelledby') and not self._in_template):
+                tooltip = (a.get('title') or '').strip()
             if not decorative:
                 self._collect_graphic(a, _hidden, native=True)
-            if image_name and not decorative and not self._in_template:
-                for ref, _, root_hidden in self._open_ids:
+            if (image_name or tooltip) and not decorative and not self._in_template:
+                for ref, depth, root_hidden in self._open_ids:
+                    if self._named_id_scopes and depth < self._named_id_scopes[-1]:
+                        continue
                     if root_hidden or not _hidden:
-                        self._id_text_parts.setdefault(ref, []).append(image_name)
-            if first_id and image_name:
+                        self._id_text_parts.setdefault(ref, []).append(image_name or (tooltip,))
+            if first_id and (image_name or tooltip):
                 # el alt de una img ES su nombre accesible: un aria-labelledby
                 # que apunte a esta img resuelve al alt (accname), no a ''
-                self._id_text_parts.setdefault(a['id'], []).append(image_name)
+                self._id_text_parts.setdefault(a['id'], []).append(image_name or tooltip)
             if alt and not _hidden and not decorative:
                 # el alt SE LEE: cuenta como texto bajo el lang de su
                 # contexto (de46e4 — una img con alt es contenido textual)
@@ -3979,6 +4016,8 @@ class _Auditor(HTMLParser):
                 self._collect_graphic(a, _hidden)
                 if image_name and not self._in_template:
                     for ref, depth, root_hidden in self._open_ids:
+                        if self._named_id_scopes and depth < self._named_id_scopes[-1]:
+                            continue
                         if depth < self._depth and (root_hidden or not _hidden):
                             self._id_text_parts.setdefault(ref, []).append(image_name)
             elif _role_v in _SVG_NAMED_ROLES - {'img'} and self._svg_depth and tag != 'use' \
@@ -4628,6 +4667,8 @@ class _Auditor(HTMLParser):
                 if 'inert' in _eattrs:
                     self._inert_depth = max(0, self._inert_depth - 1)
             self._depth = max(0, self._depth - _nframes)
+            while self._named_id_scopes and self._named_id_scopes[-1] > self._depth:
+                self._named_id_scopes.pop()
             while self._open_ids and self._open_ids[-1][1] > self._depth:
                 self._open_ids.pop()
             if self._spacing_fixed_open:
@@ -4999,6 +5040,8 @@ class _Auditor(HTMLParser):
             # dentro de un elemento con id alimenta su entrada (los ids dentro
             # de <template> no existen en el DOM)
             for _id, _d, root_hidden in self._open_ids:
+                if self._named_id_scopes and _d < self._named_id_scopes[-1]:
+                    continue
                 if self._hidden_stack[-1][0] and not root_hidden:
                     continue
                 # lista por id + join único post-parse: la concatenación por
