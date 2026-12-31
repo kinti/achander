@@ -2217,7 +2217,7 @@ def _fixed_width_px(frames):
 # con uno de estos roles (o al <svg>); lo que cuelga de un contenedor que no se
 # renderiza (defs, symbol, pattern…) no entra en el árbol de accesibilidad.
 _SVG_NAMED_ROLES = frozenset(('img', 'graphics-document', 'graphics-symbol'))
-_SVG_UNRENDERED = frozenset((
+_SVG_UNRENDERED = frozenset(tag.lower() for tag in (
     'defs', 'symbol', 'pattern', 'mask', 'marker', 'clipPath', 'filter',
     'linearGradient', 'radialGradient', 'view', 'cursor', 'font', 'metadata',
     'style', 'script', 'title', 'desc', 'animate', 'set', 'animateMotion',
@@ -2664,6 +2664,7 @@ class _Auditor(HTMLParser):
         self.imgs_all = []       # (attrs, hidden)
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
+        self.graphic_content = {}
         self.controls_raw = []   # (kind, attrs, texto, [nombres imgs internas], hidden)
         self.controls_initial_state = {}   # id(attrs) → estado inicial que lo oculta
         self.controls_potential_text = {} # id(attrs) → texto que nombraría al abrir
@@ -2909,6 +2910,8 @@ class _Auditor(HTMLParser):
             text = ''.join(c.get('text', [])).strip()
         # decisión de nombre POST-parse: los ids de un aria-labelledby pueden
         # declararse después del control; se registra todo en crudo
+        if not c.get('author_only') and (c.get('img_attrs') or c.get('text_alt')):
+            self.graphic_content[id(a)] = c.get('name_parts', [])
         if not c.get('unnamed_ok'):
             if _disabled_attr(tag, a):
                 self._disabled_controls.add(id(a))
@@ -2982,7 +2985,7 @@ class _Auditor(HTMLParser):
                     self.hay_skip = True
             href = (a.get('href') or '').strip()
             if href:
-                self._pending_links.append((a, href, text, c.get('link_parts', [])))
+                self._pending_links.append((a, href, text, c.get('name_parts', [])))
                 wording = (_vis or text or _al or a.get('title') or '').strip()
                 key = ' '.join(wording.lower().split())
                 if key in _GENERIC_TEXT:
@@ -3080,6 +3083,9 @@ class _Auditor(HTMLParser):
             self._id_texts[key] = ' '.join(parts).strip()
         for key, (tag, attrs, _) in self._first_targets.items():
             author = (attrs.get('aria-label') or '').strip()
+            if tag == 'svg' and author:
+                self._id_texts[key] = author
+                continue
             if author and (tag in ('button', 'img', 'input', 'select', 'textarea')
                            or _explicit_role(attrs) in ('img', 'button', 'link', 'heading')
                            or (not _explicit_role(attrs) and (
@@ -3092,11 +3098,27 @@ class _Auditor(HTMLParser):
                 # Only button captions, never user-entered values or implicit defaults.
                 self._id_texts[key] = (attrs.get('value') or '').strip()
 
+            # Keep tooltip fallback local to controls with known naming rules.
+            # Do not follow another aria-labelledby during IDREF traversal.
+            role = _explicit_role(attrs)
+            if not self._id_texts.get(key) and (
+                    (tag == 'button' and (not role or role == 'button'))
+                    or (tag == 'a' and _href_present(attrs) and (not role or role == 'link'))):
+                tooltip = (attrs.get('title') or '').strip()
+                if tooltip:
+                    self._id_texts[key] = tooltip
+
         # Resolve forward references once. Explicit and wrapping labels
         # contribute in document order, including multiple labels per field.
         parts = {}
         self.vague_labels.clear()
-        for reference, target, content in self._pending_labels:
+        for reference, target, content, visible in self._pending_labels:
+            # A hidden native label yields no text in the browser: the control
+            # stays unnamed (Chromium leaves it empty even when the label is
+            # display:none, hidden, aria-hidden or under a hidden ancestor).
+            # A hidden fragment of a VISIBLE label is skipped by _content_name.
+            if not visible:
+                continue
             txt = self._content_name(content)
             lowered = txt.lower()
             if txt and (len(txt) < 2 or re.fullmatch(
@@ -3108,6 +3130,16 @@ class _Auditor(HTMLParser):
             if target is not None and txt:
                 parts.setdefault(id(target), []).append(txt)
         self._native_names = {key: ' '.join(texts) for key, texts in parts.items()}
+
+        # Native labels outrank button content and title, but not aria-label.
+        for key, (tag, attrs, _) in self._first_targets.items():
+            if tag != 'button':
+                continue
+            role = _explicit_role(attrs)
+            if (not role or role == 'button') and not (attrs.get('aria-label') or '').strip():
+                native = self.native_label(attrs)
+                if native:
+                    self._id_texts[key] = native
 
     def _content_name(self, content):
         """Resolve graphic references after parsing, preserving sibling order."""
@@ -3121,13 +3153,21 @@ class _Auditor(HTMLParser):
                 (value.get('alt') or '').strip() if native else '') or (value.get('title') or '').strip()
         return ' '.join(filter(None, map(part, content))).strip()
 
+    def _collect_label_content(self, hidden):
+        return (self._label_depth and self._label_button is None and not hidden)
+
     def _collect_graphic(self, attrs, hidden, native=False):
-        if hidden or self._in_template:
+        if self._in_template:
             return
-        if self._role_text_stack:
+        if not hidden and self._role_text_stack:
             self._role_field_text[id(self._role_text_stack[-1])].append((attrs, native))
-        if self._label_depth and self._label_button is None:
+        if self._collect_label_content(hidden):
             self._label_text_current.append((attrs, native))
+
+    def svg_title(self, attrs):
+        # Keep the owner alive so a later element cannot reuse its identity.
+        entry = self._svg_titles.get(id(attrs))
+        return entry[1] if entry else ''
 
     def image_alt(self, attrs):
         """None distinguishes missing or unsupported alt from native alt=""."""
@@ -3382,7 +3422,11 @@ class _Auditor(HTMLParser):
         _in_closed_details = _in_closed_details and not _details_summary_exempt
         _display_hidden = (_in_closed_dialog or _in_closed_details
                            or _in_closed_popover or self._noscript_depth > 0)
-        _regular_css_hidden = (self._regular_css_hidden_stack[-1]
+        # SVG resources and descriptions have no rendered text of their own.
+        # Direct ID references still use the hidden-root traversal. A title
+        # is processed separately as the graphic's native alternative.
+        _svg_resource = self._svg_depth and tag != 'title' and tag in _SVG_UNRENDERED
+        _regular_css_hidden = (self._regular_css_hidden_stack[-1] or _svg_resource
                                or 'hidden' in a or _inline_display == 'none')
         _initial_state = ('closed_dialog' if _in_closed_dialog else
                           'closed_details' if _in_closed_details else
@@ -3545,8 +3589,7 @@ class _Auditor(HTMLParser):
                     and (a.get('aria-label') or a.get('aria-labelledby')) \
                     and (a.get('aria-hidden') or '').strip().lower() != 'true':
                 self._ctrl[-1]['img_attrs'].append(a)
-                if self._ctrl[-1]['tag'] == 'a':
-                    self._ctrl[-1].setdefault('link_parts', []).append(a)
+                self._ctrl[-1].setdefault('name_parts', []).append(a)
             # The generic role branch below opens the control exactly once.
             # A second push here would survive </svg> and swallow sibling text.
         elif tag == 'html':
@@ -3598,21 +3641,24 @@ class _Auditor(HTMLParser):
             alt = (a.get('alt') or '').strip()
             # una imagen oculta (aria-hidden, display:none…) NO aporta nombre
             # al control: accname la excluye del contenido
-            if self._ctrl and not _hidden:
+            decorative = (_explicit in ('none', 'presentation')
+                          and not _is_focusable('img', a)
+                          and not _ARIA_GLOBAL.intersection(a))
+            if self._ctrl and not _hidden and not decorative:
                 # la imagen interna aporta SU nombre completo al control
                 # (alt, aria-label, title, labelledby — resuelto post-parse)
                 self._ctrl[-1]['img_attrs'].append(a)
-                if self._ctrl[-1]['tag'] == 'a':
-                    self._ctrl[-1].setdefault('link_parts', []).append(a)
-            elif self._ctrl and _initial_state and not _hidden_aria \
+                self._ctrl[-1].setdefault('name_parts', []).append(a)
+            elif self._ctrl and not decorative and _initial_state and not _hidden_aria \
                     and not _regular_css_hidden and not self._in_template:
                 # E2: para el problema POTENCIAL al abrir el contenedor, la
                 # imagen interna también aportaría nombre aunque ahora esté
                 # bajo el display:none inicial.
                 self._ctrl[-1].setdefault('potential_img_attrs', []).append(a)
             image_name = (a.get('aria-label') or '').strip() or alt
-            self._collect_graphic(a, _hidden, native=True)
-            if image_name and not self._in_template:
+            if not decorative:
+                self._collect_graphic(a, _hidden, native=True)
+            if image_name and not decorative and not self._in_template:
                 for ref, _, root_hidden in self._open_ids:
                     if root_hidden or not _hidden:
                         self._id_text_parts.setdefault(ref, []).append(image_name)
@@ -3620,12 +3666,11 @@ class _Auditor(HTMLParser):
                 # el alt de una img ES su nombre accesible: un aria-labelledby
                 # que apunte a esta img resuelve al alt (accname), no a ''
                 self._id_text_parts.setdefault(a['id'], []).append(image_name)
-            if alt and not _hidden:
+            if alt and not _hidden and not decorative:
                 # el alt SE LEE: cuenta como texto bajo el lang de su
                 # contexto (de46e4 — una img con alt es contenido textual)
                 self._effective_lang_check()
-            if self._heading_level is not None and not _hidden \
-                    and (a.get('role') or '').strip().lower() not in ('presentation', 'none'):
+            if self._heading_level is not None and not _hidden and not decorative:
                 # nombre de la imagen (alt u otras fuentes) alimenta al
                 # encabezado — salvo presentación/none u oculta (ffd0e9).
                 # NOTA: una img DENTRO de un heading no es evidencia de
@@ -3930,8 +3975,7 @@ class _Auditor(HTMLParser):
                 if not _hidden and tag != 'svg' and self._ctrl and (
                         image_name or a.get('aria-labelledby') or a.get('title')):
                     self._ctrl[-1]['img_attrs'].append(a)
-                    if self._ctrl[-1]['tag'] == 'a':
-                        self._ctrl[-1].setdefault('link_parts', []).append(a)
+                    self._ctrl[-1].setdefault('name_parts', []).append(a)
                 self._collect_graphic(a, _hidden)
                 if image_name and not self._in_template:
                     for ref, depth, root_hidden in self._open_ids:
@@ -4605,26 +4649,20 @@ class _Auditor(HTMLParser):
                 _svgtxt = ' '.join(self._svg_title_buf).strip()
                 # el svg oculto (aria-hidden, display:none…) no aporta nombre
                 if _svgtxt and not self._hidden_stack[-1][0]:
-                    if self._ctrl:
+                    owner = self._el_stack[-1] if self._el_stack else None
+                    named_svg = owner and owner[0] == 'svg' and (
+                        owner[1].get('aria-label') or owner[1].get('aria-labelledby'))
+                    if self._ctrl and not named_svg:
                         # nombre SÍ (accname from content); VISIBLE no — el
                         # <title> de svg es texto alternativo, no renderizado.
                         # Canal aparte (4ª pasada): el nombre del control parte
                         # del texto VISIBLE y el título-vía-svg entra aquí
                         self._ctrl[-1]['text'].append(_svgtxt)
                         self._ctrl[-1].setdefault('text_alt', []).append(_svgtxt)
-                        if self._ctrl[-1]['tag'] == 'a':
-                            self._ctrl[-1].setdefault('link_parts', []).append(' ' + _svgtxt + ' ')
-                    for _fr in reversed(self._el_stack):
-                        # nombra al ancestro con rol explícito de gráfico más
-                        # cercano (ACT 7d6734: <circle role=graphics-symbol><title>)
-                        # y, si no lo hay, al <svg>
-                        if _fr[0] == 'svg' or (_fr[1].get('role') or '').strip().lower() \
-                                in _SVG_NAMED_ROLES:
-                            self._svg_titles[id(_fr[1])] = _svgtxt
-                            if (_fr[1].get('id') and
-                                    self._first_targets.get(_fr[1]['id'], (None, None))[1] is _fr[1]):
-                                self._id_text_parts.setdefault(_fr[1]['id'], []).append(_svgtxt)
-                            break
+                        self._ctrl[-1].setdefault('name_parts', []).append(' ' + _svgtxt + ' ')
+                    if owner and (owner[0] == 'svg' or _explicit_role(owner[1]) in _SVG_NAMED_ROLES):
+                        # handle_data has already registered the title for ID references.
+                        self._svg_titles.setdefault(id(owner[1]), (owner[1], _svgtxt))
                 self._in_svg_title = False
                 self._svg_title_buf = []
             else:
@@ -4648,8 +4686,8 @@ class _Auditor(HTMLParser):
                         self.orphan_labels += 1
                         if len(self.orphan_label_elems) < 40:
                             self.orphan_label_elems.append(element)
-                    if _lvisible and self._label_text_current and not self._in_template:
-                        self._pending_labels.append((_lfor, target, self._label_text_current))
+                    if self._label_text_current and not self._in_template:
+                        self._pending_labels.append((_lfor, target, self._label_text_current, _lvisible))
         elif tag == 'fieldset':
             self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
@@ -4997,7 +5035,7 @@ class _Auditor(HTMLParser):
                 if data.strip() and not self._css_hidden_stack[-1] \
                         and not self._hidden_class_style():
                     self._effective_lang_check()
-            if self._label_depth and self._label_button is None and not self._hidden_stack[-1][0]:
+            if self._collect_label_content(self._hidden_stack[-1][0]):
                 if not self._el_stack or self._el_stack[-1][0] not in \
                         ('select', 'option', 'optgroup', 'textarea', 'datalist'):
                     self._label_text_current.append(data)
@@ -5024,8 +5062,7 @@ class _Auditor(HTMLParser):
                 # oculto SOLO por recorte (.sr-only: clip, 1px, opacity 0)
                 # queda: el lector lo anuncia igual
                 self._ctrl[-1].setdefault('text_name', []).append(data)
-                if self._ctrl[-1]['tag'] == 'a':
-                    self._ctrl[-1].setdefault('link_parts', []).append(data)
+                self._ctrl[-1].setdefault('name_parts', []).append(data)
             if data.strip() and self._el_stack:
                 _top_style = self._el_stack[-1][1].get('style') or ''
                 if '!' in _top_style and _SPACING_QUICK_RX.search(_top_style):
@@ -5369,7 +5406,7 @@ def _oracle_questions(p, lang, name_sources):
         sources = [('aria-labelledby', labelled),
                    ('aria-label', _clean(a.get('aria-label')))]
         if tag == 'svg':
-            sources.append(('svg-title', _clean(p._svg_titles.get(id(a), ''))))
+            sources.append(('svg-title', _clean(p.svg_title(a))))
         elif tag == 'object':
             sources.append(('title', _clean(a.get('title'))))
         elif tag in ('img', 'input'):
@@ -5658,7 +5695,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
     def _name_sources(a):
         lb = ' '.join((p._id_texts.get(i, '') or '').strip()
                       for i in (a.get('aria-labelledby') or '').split()).strip()
-        return lb, (a.get('aria-label') or '').strip(), (a.get('title') or '').strip()
+        return (lb, (a.get('aria-label') or '').strip(),
+                p.svg_title(a) or (a.get('title') or '').strip())
 
     def _control_name(kind, a, text, img_attrs):
         """Nombre candidato para el
@@ -5715,7 +5753,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         lb, al, ti = _name_sources(a)
         # <svg role=img> con <title> hijo: el título ES su nombre (accname)
         # — la vía recomendada por el W3C para gráficos accesibles
-        _svgt = p._svg_titles.get(id(a), '')
+        _svgt = p.svg_title(a)
         if not (al or lb or ti or _svgt):
             p.imgs_no_alt.append((a.get('src') or a.get('aria-label')
                                   or '(role=%s)' % ((a.get('role') or 'img').strip().lower() or 'img'))[:100])

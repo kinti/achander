@@ -2,6 +2,31 @@
 
 ## main — pendiente
 
+## 5.93.21 — 2026-12-31
+
+- Accessible-name precision, verified against the NATIVE accessibility
+  engines of three browsers (Chromium and Firefox via their automation
+  protocols, WebKit via its inspector protocol; two builds each, 47
+  instrumented cases, 2026-12-31). Fixes real false approvals: a control
+  whose only content is a decorative image, text inside SVG
+  non-rendered resources (`defs`, `desc`, `symbol`, `mask`, `clipPath`,
+  gradients), and an inline SVG whose `<title>` leaked alongside its own
+  `aria-label` (`Wrong` instead of `Close`) or duplicated as a referent
+  (`Logo Logo`). Names now compose in document order across text, image
+  alts and SVG titles (`Pay by card now`, not `Paynow card`), and
+  `aria-labelledby` resolves a referenced button's native label and
+  tooltip. A hidden native label still yields NO name: only WebKit reads
+  it, Chromium and Firefox leave the control unnamed, so the finding
+  stays (screen-reader-only clipped labels still name). Contrast: ratios
+  within 0.005 of the 3/4.5/7 thresholds keep full precision instead of
+  rounding into a pass, PNG `tRNS` and palette alpha composite over
+  white, and sampling regions clip against the image edges. Results CAN
+  move: audits now flag controls that previously passed as named (the
+  SaaS `/motor` registry entry carries the flag); the validation panel
+  and the published ACT figures are byte-identical. External
+  contribution reviewed and corrected in the same commit;
+  engine-precision contracts F73–F80 added.
+
 ## 5.93.20 — 2026-12-31
 
 - Fixture hardening in seven rendered-test suites (`test_dom`,

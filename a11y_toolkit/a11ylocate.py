@@ -93,7 +93,8 @@ def _index(p):
     def _name_sources(a):
         lb = ' '.join((p._id_texts.get(i, '') or '').strip()
                       for i in (a.get('aria-labelledby') or '').split()).strip()
-        return lb, (a.get('aria-label') or '').strip(), (a.get('title') or '').strip()
+        return (lb, (a.get('aria-label') or '').strip(),
+                p.svg_title(a) or (a.get('title') or '').strip())
 
     def _add(a, role, name, match_extra=None):
         if not name or id(a) in seen:
@@ -115,15 +116,25 @@ def _index(p):
         if kind.startswith('input:'):
             _add(a, kind, lb or al or (a.get('value') or '').strip() or p.native_label(a) or ti)
             continue
-        img_names = []
-        for ia in img_attrs:
-            ilb, ial, iti = _name_sources(ia)
-            img_names.append(ilb or ial or (p.image_alt(ia) or '').strip() or iti)
+        ordered = []
+        for part in p.graphic_content.get(id(a), ()):
+            if isinstance(part, str):
+                ordered.append(part)
+            else:
+                ref, label, tip = _name_sources(part)
+                alternative = ref or label or (p.image_alt(part) or '').strip() or tip
+                if alternative:
+                    ordered.append(' ' + alternative + ' ')
+        content = ''.join(ordered).strip()
+        if not content and not text.strip():
+            for ia in img_attrs:
+                ilb, ial, iti = _name_sources(ia)
+                content += ' ' + (ilb or ial or (p.image_alt(ia) or '').strip() or iti)
+            content = content.strip()
         # orden accname de la spec: labelledby → aria-label → contenido
         # (texto, imgs internas, alt) → title
         label = p.native_label(a) if kind == 'button' else ''
-        _add(a, kind, lb or al or label or text.strip()
-             or ' '.join(x for x in img_names if x).strip()
+        _add(a, kind, lb or al or label or content or text.strip()
              or ((a.get('alt') or '').strip() if kind == 'area' else '') or ti)
 
     for level, a, text, hidden in p.headings_raw:

@@ -40,3 +40,36 @@ h, = hits('<input type=image>\n' * 5000, 'input_img_alt')
 assert len(h['paths']) == 5 and h['omitted_paths'] == 4995
 assert h['remaining_locations'] == [(i, 0) for i in range(6, 5001)]
 print('Static name evidence OK')
+
+# A referenced control can have a native label or a tooltip, even without text.
+for source in (
+    '<button id=x title="Search"></button>',
+    '<label for=x>Search</label><button id=x></button>',
+    '<button id=x></button><label for=x>Search</label>',
+    '<a id=x href="/" title="Search"></a>',
+    '<button hidden id=x title="Search"></button>',
+):
+    target = '<button aria-labelledby="missing x"></button>'
+    for markup in (target + source, source + target):
+        assert not hits(markup, 'ctrl_name'), markup
+assert hits('<button aria-labelledby=x></button><button id=x title=" "></button>', 'ctrl_name')
+assert hits('<button aria-labelledby=x></button><button id=x aria-labelledby=y></button>'
+            '<span id=y>Search</span>', 'ctrl_name')
+
+for source in (
+    '<button id=x title="Delete">Search</button>',
+    '<button id=x title="Delete"></button><label for=x>Search</label>',
+    '<button id=x aria-label="Search"></button><label for=x>Delete</label>',
+):
+    assert not hits('<button aria-labelledby=x>Search</button>' + source, 'label_in_name')
+    assert hits('<button aria-labelledby=x>Delete</button>' + source, 'label_in_name')
+print('Referenced native labels and title precedence OK')
+
+for source in ('<button role=button id=x title=Search></button>',
+               '<a role=link href="/" id=x title=Search></a>',
+               '<button role=button id=x></button><label for=x>Search</label>'):
+    assert not hits('<button aria-labelledby=x></button>' + source, 'ctrl_name')
+cycle = '<button id=x aria-labelledby=y></button><button id=y aria-labelledby=x></button>'
+assert hits(cycle, 'ctrl_name')[0]['count'] == 2
+assert not hits('<button aria-labelledby="x y">Search site</button>'
+                '<button id=x title=Search></button><span hidden id=y>site</span>', 'label_in_name')

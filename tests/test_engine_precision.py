@@ -136,9 +136,102 @@ class EnginePrecision(unittest.TestCase):
             self.assertNotIn('ctrl_name', signals(markup))
             self.assertTrue(locate(markup, 'Pay', role='button')['found'], markup)
         for markup in ('<button alt=Pay></button>', '<a href="/" alt=Pay></a>',
-                       '<label hidden for=x>Pay</label><button id=x></button>'):
+                       '<label hidden for=x>Pay</label><button id=x></button>',
+                       '<label for=x><span hidden>Pay</span></label><button id=x></button>'):
             self.assertIn('ctrl_name', signals(markup))
             self.assertFalse(locate(markup, 'Pay')['found'])
+
+    def test_decorative_image_content(self):
+        from a11y_toolkit.a11ylocate import locate
+        for role in ('none', 'presentation'):
+            icon = f'<img src="p.png" role="{role}" alt="Pay">'
+            for body in ('<button>{}</button>', '<a href="/">{}</a>',
+                         '<label for=x>{}</label><button id=x></button>',
+                         '<button aria-labelledby=x></button><span id=x>{}</span>'):
+                with self.subTest(role=role, body=body):
+                    self.assertIn('ctrl_name', signals(body.format(icon)))
+            self.assertFalse(locate('<button>' + icon + '</button>', 'Pay', role='button')['found'])
+            for attr in ('aria-label="Pay"', 'tabindex="0"', 'tabindex="-1"'):
+                html = '<button>' + icon.replace('<img ', f'<img {attr} ') + '</button>'
+                self.assertNotIn('ctrl_name', signals(html))
+            result = locate('<button>Save' + icon + '</button>', 'Save', role='button')
+            self.assertEqual(result['matches'][0]['name'], 'Save')
+
+    def test_graphic_order_across_control_roles(self):
+        from a11y_toolkit.a11ylocate import locate
+        for tag, attrs, role in (('button', '', 'button'), ('a', 'href="/"', 'link'),
+                                 ('div', 'role=button', 'button'), ('span', 'role=link', 'link')):
+            body = 'Pay<img alt="by"><svg><title>card</title></svg>now'
+            html = f'<{tag} {attrs}>{body}</{tag}>'
+            result = locate(html, 'Pay by card now', role=role)
+            self.assertTrue(result['found'], html)
+            self.assertEqual(result['matches'][0]['name'], 'Pay by card now')
+
+    def test_svg_resource_is_not_button_content(self):
+        from a11y_toolkit.a11ylocate import locate
+        for fragment in ('<desc>Pay</desc>', '<metadata>Pay</metadata>',
+                         '<defs><title>Pay</title></defs>',
+                         '<symbol><title>Pay</title></symbol>',
+                         '<clipPath><text>Pay</text></clipPath>',
+                         '<mask><text>Pay</text></mask>',
+                         '<linearGradient><title>Pay</title></linearGradient>'):
+            with self.subTest(fragment=fragment):
+                svg = f'<svg id="icon">{fragment}</svg>'
+                html = f'<button>{svg}</button>'
+                self.assertIn('ctrl_name', signals(html))
+                self.assertFalse(locate(html, 'Pay', role='button')['found'])
+                self.assertIn('ctrl_name', signals('<button aria-labelledby="icon"></button>' + svg))
+                self.assertNotIn('ctrl_name', signals('<button>Save' + svg + '</button>'))
+
+    def test_svg_names_and_order(self):
+        from a11y_toolkit.a11ylocate import locate
+        for fragment, expected in (
+                ('<svg><title>Pay</title></svg>', 'Pay'),
+                ('<svg aria-label="Pay"><title>Wrong</title></svg>', 'Pay'),
+                ('<svg aria-labelledby="m"><title>Wrong</title><desc id="m">Pay</desc></svg>', 'Pay'),
+                ('<svg aria-labelledby="missing"><title>Pay</title></svg>', 'Pay'),
+                ('<svg><title>Pay</title></svg>now', 'Pay now'),
+                ('Pay<svg><title>by</title></svg>card', 'Pay by card'),
+                ('Pay<img alt="by">card', 'Pay by card'),
+                ('<svg aria-hidden="true"><title>Wrong</title></svg>Pay', 'Pay'),
+                ('<svg><text>Pay</text></svg>', 'Pay')):
+            with self.subTest(fragment=fragment):
+                html = '<button>' + fragment + '</button>'
+                self.assertNotIn('ctrl_name', signals(html))
+                result = locate(html, expected, role='button')
+                self.assertTrue(result['found'], result)
+                self.assertEqual(result['matches'][0]['name'], expected)
+
+    def test_hidden_native_labels_do_not_name(self):
+        # Native Chromium (two builds, accessibility tree read through CDP,
+        # 2026-12-31): an associated label that is hidden yields an empty
+        # name, with no fallback to the control's own content. Only the
+        # clipped "screen-reader-only" technique keeps naming the control.
+        from a11y_toolkit.a11ylocate import locate
+        button = '<button id=x></button>'
+        for label in ('<label hidden for=x>Pay</label>',
+                      '<label for=x style="display:none"><b>Pay</b></label>',
+                      '<label for=x style="visibility:hidden">Pay</label>',
+                      '<label aria-hidden=true for=x>Pay</label>',
+                      '<div hidden><label for=x>Pay</label></div>',
+                      '<label hidden for=x><img alt=Pay></label>',
+                      '<label hidden for=x><span hidden>Pay</span></label>',
+                      '<label hidden for=y>Pay</label>',
+                      '<label hidden for=x> </label>',
+                      '<label for=x><img hidden alt=Pay></label>',
+                      '<label for=x><span hidden>Pay</span></label>',
+                      '<template><label hidden for=x>Pay</label></template>'):
+            for markup in (label + button, button + label):
+                with self.subTest(markup=markup):
+                    self.assertIn('ctrl_name', signals(markup))
+                    self.assertFalse(locate(markup, 'Pay', role='button')['found'])
+        for style in ('position:absolute;width:1px;height:1px;overflow:hidden;'
+                      'clip:rect(0 0 0 0)',
+                      'width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'):
+            markup = f'<label for=x style="{style}">Pay</label>' + button
+            with self.subTest(style=style):
+                self.assertNotIn('ctrl_name', signals(markup))
+                self.assertTrue(locate(markup, 'Pay', role='button')['found'])
 
     def test_f29_label_order(self):
         from a11y_toolkit.a11ylocate import locate

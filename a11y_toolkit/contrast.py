@@ -354,7 +354,13 @@ def load_image(path):
         return _load_ppm(path)
     try:
         from PIL import Image
-        im = Image.open(path).convert('RGB')
+        with Image.open(path) as source:
+            if 'A' in source.getbands() or 'transparency' in source.info:
+                rgba = source.convert('RGBA')
+                im = Image.new('RGB', source.size, 'white')
+                im.paste(rgba, mask=rgba.getchannel('A'))
+            else:
+                im = source.convert('RGB')
         return im.width, im.height, im.tobytes()
     except ImportError:
         pass
@@ -388,6 +394,7 @@ def decode_png(data):
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('not a PNG file')
     pos, idat, w, h, bd, ct, plte = 8, b'', 0, 0, 0, 0, None
+    transparency = b''
     interlace = 0
     while pos < len(data):
         ln = struct.unpack('>I', data[pos:pos + 4])[0]
@@ -398,6 +405,8 @@ def decode_png(data):
             interlace = body[12] if len(body) >= 13 else 0
         elif kind == b'IDAT':
             idat += body
+        elif kind == b'tRNS':
+            transparency = body
         elif kind == b'PLTE':
             plte = body
         elif kind == b'IEND':
@@ -445,25 +454,40 @@ def decode_png(data):
         f = rows[y]
         for x in range(w):
             o = x * channels
+            al = 255
             if ct == 0:
                 r = g = b = f[o]
+                if transparency and transparency == bytes((0, r)):
+                    al = 0
             elif ct == 2:
                 r, g, b = f[o], f[o + 1], f[o + 2]
+                if transparency and transparency == bytes((0, r, 0, g, 0, b)):
+                    al = 0
             elif ct == 3:
+                if f[o] < len(transparency):
+                    al = transparency[f[o]]
                 i = f[o] * 3
                 r, g, b = plte[i], plte[i + 1], plte[i + 2]
             else:  # ct 6
                 r, g, b, al = f[o], f[o + 1], f[o + 2], f[o + 3]
-                if al < 255:
-                    r = (r * al + 255 * (255 - al)) // 255
-                    g = (g * al + 255 * (255 - al)) // 255
-                    b = (b * al + 255 * (255 - al)) // 255
+            if al < 255:
+                r = (r * al + 255 * (255 - al) + 127) // 255
+                g = (g * al + 255 * (255 - al) + 127) // 255
+                b = (b * al + 255 * (255 - al) + 127) // 255
             p = (y * w + x) * 3
             out[p], out[p + 1], out[p + 2] = r, g, b
     return w, h, bytes(out)
 
 
 _LINEAR_BYTES = tuple(_lin(channel) for channel in range(256))
+
+
+def reported_ratio(value):
+    """Keep full precision when display rounding would change a verdict."""
+    rounded = round(value, 2)
+    if any(value < limit <= rounded for limit in (3, 4.5, 7)):
+        return value
+    return rounded
 
 
 def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
@@ -517,9 +541,9 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     ratios.sort()
     last = len(ratios) - 1
     out = {
-        'worst_ratio': round(ratios[0], 2),
-        'median_ratio': round(ratios[round(.50 * last)], 2),
-        'p95_ratio': round(ratios[round(.95 * last)], 2),
+        'worst_ratio': reported_ratio(ratios[0]),
+        'median_ratio': reported_ratio(ratios[round(.50 * last)]),
+        'p95_ratio': reported_ratio(ratios[round(.95 * last)]),
         'area_passes_aa_normal_text_4_5': round(100.0 * passes45 / len(ratios), 1),
         'area_passes_aa_min_3_0': round(100.0 * passes30 / len(ratios), 1),
         'sampled_pixels': len(ratios),
@@ -551,19 +575,6 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
             x, y, rw, rh = (int(v) for v in region.split(','))
         except ValueError:
             return {'error': t9['invalid_region']}
-    try:
-        w, h, rgb = load_image(path)
-    except Exception as e:  # noqa: BLE001
-        return {'error': f'{t9["load_error"]}: {e}'}
-    if region:
-        x, y = max(0, x), max(0, y)
-        rw = min(rw, w - x)
-        rh = min(rh, h - y)
-        if rw <= 0 or rh <= 0:
-            return {'error': t9['region_outside']}
-    else:
-        x, y, rw, rh = 0, 0, w, h
-
     # P3-1 (auditoría 24-dic segunda): sample es un paso de píxeles, y como
     # tal un entero positivo FINITO. Antes: 0 y negativos se normalizaban en
     # silencio a 1 (la ayuda promete "positive integer") y 1e400/inf
@@ -576,6 +587,19 @@ def image_contrast(path, text_color, region=None, sample=4, lang='en'):
         return {'error': t9['invalid_sample']}
     if sample <= 0:
         return {'error': t9['invalid_sample']}
+    try:
+        w, h, rgb = load_image(path)
+    except Exception as e:  # noqa: BLE001
+        return {'error': f'{t9["load_error"]}: {e}'}
+    if region:
+        right, bottom = min(w, x + rw), min(h, y + rh)
+        x, y = max(0, x), max(0, y)
+        rw, rh = right - x, bottom - y
+        if rw <= 0 or rh <= 0:
+            return {'error': t9['region_outside']}
+    else:
+        x, y, rw, rh = 0, 0, w, h
+
     # Guardián de rendimiento: regiones gigantes aumentan el paso automáticamente.
     budget = 2_000_000
     if (rw // sample) * (rh // sample) > budget:

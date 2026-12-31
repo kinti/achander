@@ -132,3 +132,54 @@ assert c and c.get('a') == 0.5, f'hsl con barra pierde alfa: {c}'
 c2 = _pc2('hsl(120 50% 40% / 25%)')
 assert c2 and c2.get('a') == 0.25, f'hsl con barra % pierde alfa: {c2}'
 print('hsl(… / alfa) conserva el canal ✓')
+
+# Clipping must preserve the original right and bottom edges.
+from unittest.mock import patch
+from a11y_toolkit.contrast import image_contrast
+
+with patch('a11y_toolkit.contrast.load_image',
+           return_value=(2, 2, bytes(3) + b'\xff' * 9)) as loader:
+    for roi in ('-1,0,2,1', '0,-1,1,2', '-1,-1,2,2'):
+        result = image_contrast('grid.png', '#fff', roi, sample=1)
+        assert result['region']['sampled_pixels'] == 1, (roi, result['region'], result['worst_ratio'])
+        assert result['worst_ratio'] == 21
+    for roi in ('-2,0,1,1', '0,-1,1,1', '2,0,1,1', '0,2,1,1'):
+        assert 'error' in image_contrast('grid.png', '#fff', roi)
+    loader.reset_mock()
+    assert 'error' in image_contrast('grid.png', '#fff', sample=0)
+    loader.assert_not_called()
+
+from a11y_toolkit.a11ydom import _sample_clips
+from a11y_toolkit.contrast import decode_png, load_image, sample_rgb, reported_ratio
+
+for limit in (3, 4.5, 7):
+    assert reported_ratio(limit - .000001) < limit <= reported_ratio(limit)
+for ink, limit in (('#0099ff', 3), ('#557e7d', 4.5)):
+    color = _pc2(ink)
+    white = (3, 3, bytes([255]) * 27)
+    before = (3, 3, bytes.fromhex(ink[1:]) * 9)
+    glyphs = _sample_clips(before, white, color)
+    assert glyphs['method'] == 'glyph-diff'
+    for m in (glyphs, sample_rgb(*white, color, sample=1)):
+        assert limit - .005 < m['worst_ratio'] < limit
+
+try:
+    from PIL import Image
+except ImportError:
+    print('Skipping Pillow comparison')
+else:
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / 'alpha.png'
+        for mode, key in [('L', 0), ('RGB', (0, 0, 0)), ('P', 0), ('RGBA', None)]:
+            im = Image.new(mode, (1, 1))
+            if mode == 'P':
+                im.putpalette(bytes(768))
+            im.save(path, transparency=key)
+            assert load_image(str(path)) == decode_png(path.read_bytes()) == (1, 1, bytes([255])*3)
+        im = Image.new('RGBA', (256, 1))
+        im.putdata([(1, 77, 201, a) for a in range(256)])
+        im.save(path)
+        assert load_image(str(path)) == decode_png(path.read_bytes())
+    print('PNG transparency and threshold checks OK')

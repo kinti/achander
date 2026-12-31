@@ -26,7 +26,7 @@ from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBI
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
-from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, composite
+from .contrast import reported_ratio, parse_color, decode_png, sample_rgb, hexs, luminance, composite
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
 # carga y limits): bilingües aquí, igual que el catálogo (invariante es/en)
@@ -5636,9 +5636,9 @@ def _sample_clips(clipA, clip, c):
                     ratios.append((l1 + 0.05) / (l2 + 0.05))
                 ratios.sort()
                 p95 = ratios[max(0, int(len(ratios) * 0.95) - 1)]
-                return {'worst_ratio': round(ratios[0], 2),
-                        'median_ratio': round(ratios[len(ratios) // 2], 2),
-                        'p95_ratio': round(p95, 2),
+                return {'worst_ratio': reported_ratio(ratios[0]),
+                        'median_ratio': reported_ratio(ratios[len(ratios) // 2]),
+                        'p95_ratio': reported_ratio(p95),
                         'area_passes_aa_normal_text_4_5': round(
                             100 * sum(1 for r in ratios if r >= 4.5) / len(ratios)),
                         'area_passes_aa_min_3_0': round(
