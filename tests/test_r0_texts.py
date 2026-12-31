@@ -507,7 +507,7 @@ a:focus{outline:3px solid #00f}main{margin-top:220px}</style></head><body>
     quieto = os.path.join(fx, 'focus_quiet.html')
     with open(quieto, 'w', encoding='utf-8') as fh:
         fh.write(r'''<!doctype html><html lang="en"><head><title>Q</title></head>
-<body><a href="#x" onfocus="this.style.color='red'">Stay</a></body></html>''')
+<body><a tabindex="0" href="#x" onfocus="this.style.color='red'">Stay</a></body></html>''')
     assert not any(h['signal'] == 'focus_navigates'
                    for h in audit_keyboard('file://' + quieto, lang='en')['findings'])
     print('N2. focus_navigates en Chromium: «an element» / «un elemento» segun lang '

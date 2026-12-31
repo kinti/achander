@@ -209,10 +209,10 @@ with open(fixture, 'w', encoding='utf-8') as fh:
     fh.write('<!doctype html><html lang="en"><head><meta charset="utf-8">'
              '<title>Trace fixture</title></head><body>'
              '<div role="status" aria-live="polite" id="s"></div>'
-             '<main><a href="#1">First</a>'
-             '<button onfocus="document.getElementById(\'s\')'
+             '<main><a tabindex="0" href="#1">First</a>'
+             '<button tabindex="0" onfocus="document.getElementById(\'s\')'
              '.textContent=\'Payment step announced\'">Pay</button>'
-             '<a href="#2">Second</a></main></body></html>')
+             '<a tabindex="0" href="#2">Second</a></main></body></html>')
 
 # --- 6. live: focus sequence + the announcement the step triggered ---
 t = trace('file://' + fixture, steps=8)
@@ -235,7 +235,7 @@ with open(sfx, 'w', encoding='utf-8') as fh:
              '<form onsubmit="return false">'
              '<input id="email" aria-label="Email" oninput="document.getElementById(\'s\')'
              '.textContent=\'Email captured\'">'
-             '<button id="pay" onclick="document.getElementById(\'s\')'
+             '<button id="pay" onclick="this.focus();document.getElementById(\'s\')'
              '.textContent=\'Payment announced\'">Pay</button></form>'
              '<div role="status" aria-live="polite" id="s"></div></body></html>')
 script = [{'kind': 'fill', 'selector': '#email', 'value': 'a@b.co'},

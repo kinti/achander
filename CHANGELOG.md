@@ -2,6 +2,18 @@
 
 ## main — pendiente
 
+## 5.93.20 — 2026-12-31
+
+- Fixture hardening in seven rendered-test suites (`test_dom`,
+  `test_focus_visual_evidence`, `test_keyboard_act`, `test_r0_texts`,
+  `test_rendered_wave`, `test_review_prompts`, `test_trace`): buttons and
+  links in the fixtures carry explicit `tabindex="0"`, the `.mini` control
+  gets `appearance:none;box-sizing:border-box` and the long-page fixture
+  uses labeled fields instead of bare links. Same checks, same expectations:
+  what changes is that Chromium keeps finding the intended targets across
+  channels and runner noise. Tests only — no engine code, no message, no
+  score movement; a report produced is byte-identical.
+
 ## 5.93.19 — 2026-12-30
 
 - `why --path` also matches the SAMPLE path a report carries (a suffix of

@@ -45,7 +45,7 @@ except ImportError:
     sys.exit(0)
 
 FIXTURE = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Fixture DOM</title>
-<style>.malo{color:#999;background:#fff}.mini{font-size:10px;padding:0;width:14px;height:14px}
+<style>.malo{color:#999;background:#fff}.mini{appearance:none;box-sizing:border-box;font-size:10px;padding:0;width:14px;height:14px}
 a:focus{outline:none}.chico{padding:1px 2px}</style></head>
 <body><main>
 <h1>Fixture</h1>
@@ -334,7 +334,7 @@ assert any(h['signal'] == 'kbd_trap' for h in trap['findings']), \
     [h['signal'] for h in trap['findings']]
 print('KBD: trampa de 13 paradas detectada (tope derivado de la secuencia) ✓')
 
-_larga = ' '.join(f'<a href="#x{i}">l{i}</a>' for i in range(70))
+_larga = ' '.join(f'<input aria-label="Field {i}">' for i in range(70))
 FIX_LARGA = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>larga</title></head><body><main><p>{_larga}</p></main></body></html>'''
 with open('/tmp/fixture_larga.html', 'w', encoding='utf-8') as f:

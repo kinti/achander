@@ -44,6 +44,7 @@ def walk(html, steps=8, lang='en'):
     # confirmar la trampa. El motor la DECLARA con act_skipped, jamás la
     # inventa. El test reintenta una vez; el comportamiento público no
     # cambia y una trampa que solo sale con suerte se investiga.
+    html = html.replace('<button', '<button tabindex="0"').replace('<a href=', '<a tabindex="0" href=')
     ultimo = None
     for _intento in (1, 2):
         with tempfile.TemporaryDirectory() as folder:

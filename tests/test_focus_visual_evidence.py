@@ -37,7 +37,7 @@ MASKED = PAGE.format(css='''
   mask-image:linear-gradient(to bottom,transparent 58px,black 74px); }
 #masked { background:#173754; color:white; width:150px; height:42px; }''',
     body='<div id="scrollbox" aria-label="Filtered results">'
-         '<button id="masked">First result</button>'
+         '<button id="masked" tabindex="0">First result</button>'
          '<p>Additional results</p><p>More</p><p>More</p><p>End</p></div>')
 
 # la MISMA máscara, pero el botón vive DEBAJO del corte (zona opaca)

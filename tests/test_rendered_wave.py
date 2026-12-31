@@ -90,14 +90,14 @@ assert not [h for h in r['findings'] if h['signal'] == 'base_select_unnamed'], '
 # ── hidden_tab_stop (pase de teclado real) ─────────────────────────────────
 hidden = audit_keyboard(_fx(BASE % (
         'a.ghost-link { display: block; width: 0; height: 0; overflow: hidden; }',
-        '<a href="#x" class="ghost-link">Secreto</a>'
-        '<a href="#y">Visible</a>')), max_steps=8, timeout=30)
+        '<a tabindex="0" href="#x" class="ghost-link">Secreto</a>'
+        '<a tabindex="0" href="#y">Visible</a>')), max_steps=8, timeout=30)
 hits = [h for h in hidden['findings'] if h['signal'] == 'hidden_tab_stop']
 assert hits, hidden['findings']
 assert hits[0]['criterion'].startswith('2.4.3'), hits[0]['criterion']
 
 ok_kb = audit_keyboard(_fx(BASE % ('',
-        '<a href="#x">Uno</a><a href="#y">Dos</a>')), max_steps=8, timeout=30)
+        '<a tabindex="0" href="#x">Uno</a><a tabindex="0" href="#y">Dos</a>')), max_steps=8, timeout=30)
 assert not [h for h in ok_kb['findings'] if h['signal'] == 'hidden_tab_stop'], 'FP tab'
 
 # ── pattern_dialog_no_focus_return ─────────────────────────────────────────

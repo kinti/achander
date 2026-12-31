@@ -55,9 +55,9 @@ with sync_playwright() as pw:
         assert not any(evidence['structure_changed']['Escape'].values())
         with tempfile.TemporaryDirectory() as folder:
             fixture = Path(folder) / 'keys.html'
-            fixture.write_text("""<button id="lock" onblur="if(!window.done)this.focus()"
+            fixture.write_text("""<button tabindex="0" id="lock" onblur="if(!window.done)this.focus()"
               onkeydown="if(event.ctrlKey && event.key==='m'){window.done=true;document.getElementById('out').focus()}">
-              Enter</button><button id="out">Next</button>""", encoding='utf-8')
+              Enter</button><button tabindex="0" id="out">Next</button>""", encoding='utf-8')
             page.goto(fixture.as_uri())
             trace = _observe(page, '80af7b')
             assert trace['control_m']['Tab']['before'][1] == 'lock', trace
