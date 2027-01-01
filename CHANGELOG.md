@@ -2,6 +2,38 @@
 
 ## main — pendiente
 
+## 5.93.27 — 2027-01-01
+
+- Findings now carry an explicit `outcome` (`fail` | `cantTell`). The boolean
+  `requires_review` mixed three different cases — an observed fact that
+  violates, a missing fact that prevents deciding, and a case needing human
+  judgement — and consumers could not tell them apart. Review findings also
+  carry `missing_facts`: a stable English phrase naming the concrete fact
+  that is missing (whether the video has an audio track, whether the user
+  agent sizes the control below 24 px, ...). Severity, message keys and
+  `requires_review` are unchanged; existing clients keep working.
+
+- The EARL export no longer derives `earl:failed` / `earl:cantTell` from
+  severity: an explicit observation is a failure at any severity and a
+  review finding is cantTell even at medium (the old line was
+  severity-based). Pinned with both shapes in test_act.
+
+- `a11y_diff`'s accessibility-tree comparison is semantic instead of a raw
+  line diff: the aria_snapshot is distilled into nodes (role, name, states,
+  depth — Playwright text nodes keep their visible content), paired by
+  longest common subsequence, and changes are classified as added, removed,
+  renamed or state_changed under `tree.semantic`. A sibling shift no longer
+  fabricates added+removed noise, a changed visible text surfaces as a
+  rename, and unpaired nodes never count as agreement. The legacy
+  `tree.changed` / `first_differences` keys remain as context. New
+  `snapshot_from_tree()` builds a capture from a bare aria_snapshot
+  (archived trees, tests).
+
+- READMEs catch up in the three languages: the target-size note for native
+  controls (`target_size_ua_review`, from 5.93.25) and the sealed Ladybird
+  differential corpus (`tests/fixtures/ladybird` + `scripts/ladybird_diff.py`,
+  from 5.93.24) join the dataset pointer that 5.93.26 added.
+
 ## 5.93.26 — 2027-01-01
 
 - Browser-agnostic pin for the 5.93.25 user-agent target exemption: the

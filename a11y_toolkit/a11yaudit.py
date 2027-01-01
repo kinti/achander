@@ -5644,11 +5644,37 @@ _REVIEW_SIGNALS = frozenset({
     'target_size_ua_review',
 })
 
+# Qué hecho concreto falta para poder decidir cada revisión (identificadores
+# estables en inglés, como los nombres de señal; la prosa localizada vive en
+# el mensaje del hallazgo). Informe del fundador, 1-ene-2027: un booleano
+# requires_review mezcla «incumple», «no se puede decidir» y «juicio humano»;
+# el outcome + missing_facts separa los tres sin romper compatibilidad.
+_REVIEW_MISSING_FACTS = {
+    'popover_no_role': 'whether the popover exposes any role when it opens',
+    'live_region_hidden': 'whether the hidden live region ever announces content',
+    'audio_desc_missing': 'whether the video needs audio description to be understood',
+    'video_autoplay': 'whether the autoplaying motion or sound blocks reading',
+    'video_captions': 'whether the video has an audio track and captions exist for it',
+    'audio_no_transcript': 'whether the audio clip needs a transcript',
+    'alt_quality': 'whether the text alternative describes what the image is for',
+    'svg_purpose_review': 'whether the unnamed shapes carry meaning',
+    'same_name_links': 'whether same-name links lead to the same destination',
+    'scroll_region_native_focus': 'whether this engine exposes scroll regions to keyboard focus',
+    'target_size_ua_review': 'whether the user agent itself sizes the control below 24 px',
+}
+
 
 def mark_review(finding):
-    """Keep the legacy media flag for clients while exposing one review flag."""
-    if finding.get('signal') in _REVIEW_SIGNALS or finding.get('requires_media_review'):
+    """Keep the legacy media flag for clients while exposing one review flag,
+    plus an explicit outcome: 'cantTell' with the missing fact, or 'fail'."""
+    signal = finding.get('signal')
+    if signal in _REVIEW_SIGNALS or finding.get('requires_media_review'):
         finding['requires_review'] = True
+        finding['outcome'] = 'cantTell'
+        finding['missing_facts'] = _REVIEW_MISSING_FACTS.get(
+            signal, 'human verification of the content')
+    else:
+        finding['outcome'] = 'fail'
     return finding
 
 

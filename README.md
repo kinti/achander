@@ -121,7 +121,7 @@ With [uv](https://docs.astral.sh/uv/) installed, replace the example URL with yo
 uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
-Autocomplete validation accepts the full HTML autofill field list, including every telephone piece (`tel-local-prefix`, `tel-local-suffix`) and honorific or organization titles. Rendered findings point at exactly one node: a short selector is kept only when it resolves to that element alone, otherwise the full `:nth-child` chain is emitted and verified. `requires_review` marks every observation that needs human eyes (media, SVG purpose, same-name link groups, scroll regions) in static and rendered reports alike. A select optgroup carries its `label` attribute as the group's accessible name, matching the Chromium and Ladybird native trees.
+Autocomplete validation accepts the full HTML autofill field list, including every telephone piece (`tel-local-prefix`, `tel-local-suffix`) and honorific or organization titles. Rendered findings point at exactly one node: a short selector is kept only when it resolves to that element alone, otherwise the full `:nth-child` chain is emitted and verified. `requires_review` marks every observation that needs human eyes (media, SVG purpose, same-name link groups, scroll regions) in static and rendered reports alike. A select optgroup carries its `label` attribute as the group's accessible name, matching the Chromium and Ladybird native trees. A sealed differential corpus built from Ladybird's parser fixtures (BSD-2) ships in `tests/fixtures/ladybird`, replayed with `scripts/ladybird_diff.py`. Every finding also carries an explicit `outcome`: `fail` for an observed violation, `cantTell` with a `missing_facts` phrase naming the fact a human still has to check (does the video have an audio track, does the browser itself size the control below 24 px). Native controls keep the size the browser gives them: a default-size button never fails the 24 px minimum, and when the user agent paints it smaller the report only adds a low `target_size_ua_review` note. The EARL export follows that outcome instead of the severity. In `a11y_diff`, the accessibility-tree comparison is semantic: nodes distilled from the aria_snapshot are paired and changes are classified as added, removed, renamed or state changes, so a sibling shift no longer fabricates noise and a changed visible text surfaces as a rename.
 
 In static HTML reports, role_authoring_review lists abstract roles mixed with a concrete role. Remove the abstract tokens and keep the concrete fallback order. The count covers elements, with up to five examples. This advisory does not affect scores or ACT results.
 
@@ -240,7 +240,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.26
+    rev: v5.93.27
     hooks:
       - id: achander-audit
 ```

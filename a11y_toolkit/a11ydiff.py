@@ -212,6 +212,87 @@ _NOTE = {
 }
 
 
+# ── diff semántico del árbol de accesibilidad ────────────────────────────────
+# El aria_snapshot de Playwright serializa rol, nombre y estados con la
+# indentación como profundidad. Compararlo por LÍNEAS crudas pierde cambios
+# (el mismo nodo desplazado) y fabrica ruido (una línea distinta no dice QUÉ
+# cambió). Aquí se destila a nodos y se compara semántica: pares emparejados
+# por subsecuencia común (rol+profundidad, como el diferencial Ladybird)
+# comparan nombre y estados; lo sin par es añadido o eliminado, jamás un
+# acierto (doctrina del panel paired). Informe del fundador, 1-ene-2027.
+import re as _re
+
+_SNAP_LINE = _re.compile(r'^( *)- (\S+)(?: "((?:[^"\\]|\\.)*)")?(?: \[([^\]]*)\])?$')
+_SNAP_TEXT = _re.compile(r'^( *)- text: (.+?)\s*$')
+
+
+def _parse_aria_snapshot(text):
+    """[{'role','name','states','depth'}] en orden de documento. Los nodos de
+    texto de Playwright van sin comillas («- text: Hola») y su CONTENIDO es
+    semántica: entra como nombre. Las líneas que no casan (marcador de
+    recorte, formatos futuros) se saltan, no se adivinan."""
+    out = []
+    for line in text.splitlines():
+        m = _SNAP_TEXT.match(line)
+        if m:
+            out.append({'role': 'text', 'name': m.group(2),
+                        'states': (), 'depth': len(m.group(1)) // 2})
+            continue
+        m = _SNAP_LINE.match(line)
+        if not m:
+            continue
+        indent, role, name, states = m.groups()
+        out.append({'role': role, 'name': name or '',
+                    'states': tuple(s.strip() for s in states.split(',') if s.strip())
+                    if states else (), 'depth': len(indent) // 2})
+    return out
+
+
+def _semantic_tree_diff(text_a, text_b):
+    """Clasifica los cambios semánticos entre dos aria_snapshots."""
+    import difflib
+    a = _parse_aria_snapshot(text_a)
+    b = _parse_aria_snapshot(text_b)
+    sm = difflib.SequenceMatcher(a=[(n['role'], n['depth']) for n in a],
+                                 b=[(n['role'], n['depth']) for n in b],
+                                 autojunk=False)
+    changes, used_a, used_b = [], set(), set()
+    for block in sm.get_matching_blocks():
+        for k in range(block.size):
+            i, j = block.a + k, block.b + k
+            used_a.add(i)
+            used_b.add(j)
+            na, nb = a[i], b[j]
+            if na['name'] != nb['name']:
+                changes.append({'kind': 'renamed', 'role': na['role'],
+                                'depth': na['depth'],
+                                'before': na['name'], 'after': nb['name']})
+            elif na['states'] != nb['states']:
+                changes.append({'kind': 'state_changed', 'role': na['role'],
+                                'name': na['name'], 'depth': na['depth'],
+                                'before': ','.join(na['states']) or '(none)',
+                                'after': ','.join(nb['states']) or '(none)'})
+    for i, n in enumerate(a):
+        if i not in used_a:
+            changes.append({'kind': 'removed', 'role': n['role'],
+                            'name': n['name'], 'depth': n['depth']})
+    for j, n in enumerate(b):
+        if j not in used_b:
+            changes.append({'kind': 'added', 'role': n['role'],
+                            'name': n['name'], 'depth': n['depth']})
+    return {'changes': changes[:60],
+            'counts': {k: sum(1 for c in changes if c['kind'] == k)
+                       for k in ('added', 'removed', 'renamed', 'state_changed')}}
+
+
+def snapshot_from_tree(tree, url='(tree)'):
+    """Captura mínima a partir de un aria_snapshot: materia prima del diff
+    cuando solo se tiene el árbol (tests, capturas archivadas)."""
+    return {'url': url, 'ts': '', 'browser': 'chromium', 'browser_version': '',
+            'elements': [], 'focus_order': [], 'focus_coverage': 'complete',
+            'accessibility_tree': tree}
+
+
 def diff(a, b, lang='en'):
     for capture in (a, b):
         if 'error' in capture:
@@ -257,14 +338,19 @@ def diff(a, b, lang='en'):
     first_divergence = next((i for i, (x, y) in enumerate(zip(common_a, common_b)) if x != y), None)
 
     # Árbol de accesibilidad: si ambos snapshots lo traen, detecta cambios en
-    # roles/nombres computados que la lista de interactivos no ve.
+    # roles/nombres/estados computados que la lista de interactivos no ve.
+    # El veredicto lo da el diff SEMÁNTICO (pares emparejados por rol y
+    # profundidad); las primeras líneas distintas se conservan como contexto
+    # legible, pero ya no deciden nada (informe del fundador, 1-ene-2027).
     tree_changed = None
     tree_diff = None
+    tree_semantic = None
     _ta = a.get('accessibility_tree', a.get('arbol_accesible'))   # clave vieja: compat
     _tb = b.get('accessibility_tree', b.get('arbol_accesible'))
     if _ta is not None and _tb is not None:
         la, lb = _ta.splitlines(), _tb.splitlines()
-        tree_changed = la != lb
+        tree_semantic = _semantic_tree_diff(_ta, _tb)
+        tree_changed = bool(tree_semantic['changes'])
         if tree_changed:
             tree_diff = [f'- {la[i]}' for i in range(min(len(la), len(lb)))
                           if la[i] != lb[i]][:5]
@@ -294,7 +380,8 @@ def diff(a, b, lang='en'):
         'focus': {'before': oa, 'after': ob, 'first_divergence': first_divergence,
                   'removed': focus_removed, 'added': focus_added,
                   'reordered': bool(focus_changed and not focus_removed and not focus_added)},
-        'tree': {'changed': tree_changed, 'first_differences': tree_diff},
+        'tree': {'changed': tree_changed, 'first_differences': tree_diff,
+                 'semantic': tree_semantic},
         'note': _NOTE.get(lang, _NOTE['en']),
     }
 

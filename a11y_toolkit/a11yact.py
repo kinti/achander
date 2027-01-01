@@ -198,7 +198,13 @@ def earl(report, url=None):
         rules = ACT_MAP.get(normalize_signal(h.get('signal', '')))
         if not rules:
             continue
-        outcome = 'earl:failed' if h.get('severity') in ('high', 'medium') else 'earl:cantTell'
+        # outcome por explícito-vs-revisión, NO por severidad (informe del
+        # fundador, 1-ene-2027): un medio en revisión es cantTell; un bajo
+        # explícito es failed. El campo outcome llega sellado desde el motor;
+        # para informes viejos sin él, la bandera de revisión decide.
+        outcome = ('earl:cantTell'
+                   if h.get('outcome') == 'cantTell' or h.get('requires_review')
+                   or h.get('requires_media_review') else 'earl:failed')
         for rid, name in rules:
             assertions.append({
                 '@type': 'earl:Assertion',

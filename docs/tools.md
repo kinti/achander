@@ -278,7 +278,7 @@ Capture interactive elements, Tab order and the computed accessibility tree with
 
 <sub>read-only</sub>
 
-Regression diff between two accessibility snapshots (before/after a deploy): added/removed/renamed interactives and focus-order changes. Incomplete walks return ok=false and focus_inconclusive=true. Review measured differences separately. Accepts inline JSON (starting with "{") or file paths. — Compares two existing snapshots; a11y_diff_urls snapshots both for you. Returns JSON with ok, summary, added, removed, renamed, focus, tree and optional focus_inconclusive.
+Regression diff between two accessibility snapshots (before/after a deploy): added/removed/renamed interactives and focus-order changes. The tree comparison is semantic under tree.semantic: added, removed, renamed and state changes between paired nodes. Incomplete walks return ok=false and focus_inconclusive=true. Review measured differences separately. Accepts inline JSON (starting with "{") or file paths. — Compares two existing snapshots; a11y_diff_urls snapshots both for you. Returns JSON with ok, summary, added, removed, renamed, focus, tree and optional focus_inconclusive.
 
 
 **Arguments**

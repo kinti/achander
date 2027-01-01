@@ -39,16 +39,22 @@ report = {
          'signal': 'generic_link', 'issue': 'generic links'},   # sin mapeo ACT → omitido
         {'criterion': '2.2.1 Timing Adjustable', 'severity': 'low',
          'signal': 'meta_refresh', 'issue': 'refresh 5s'},
+        {'criterion': '2.2.1 Timing Adjustable', 'severity': 'low',
+         'signal': 'meta_refresh', 'issue': 'refresh 8s', 'requires_review': True},
         {'criterion': '1.1.1', 'severity': 'high', 'signal': 'img_no_alt',
          'issue': 'x', 'status': 'rejected'},                    # desmentido → omitido
     ],
 }
 res = earl(report)
 assert isinstance(res['@graph'], list)
-# 4 = una aserción por regla mapeada: img_no_alt → 23a2a8 + 7d6734 (failed) y meta_refresh → bc659a + bisz58 (cantTell)
-assert len(res['@graph']) == 4, res['@graph']  # generic_link no mapea; el hallazgo «rejected» se omite
-outcomes = {a['earl:result']['outcome'] for a in res['@graph']}
-assert outcomes == {'earl:failed', 'earl:cantTell'}, outcomes
+# 6 = una aserción por regla mapeada: img_no_alt → 23a2a8 + 7d6734 (failed),
+# meta_refresh explícito → bc659a + bisz58 (failed: observado) y el mismo con
+# bandera de revisión → cantTell. Desde el 1-ene-2027 el outcome depende de
+# explícito-vs-revisión, NO de la severidad (antes un bajo era cantTell).
+assert len(res['@graph']) == 6, res['@graph']  # generic_link no mapea; «rejected» se omite
+from collections import Counter
+outcomes = Counter(a['earl:result']['outcome'] for a in res['@graph'])
+assert outcomes == {'earl:failed': 4, 'earl:cantTell': 2}, outcomes
 a0 = res['@graph'][0]
 assert a0['earl:test']['url'].startswith('https://www.w3.org/WAI/standards-guidelines/act/rules/23a2a8/')
 assert a0['earl:subject']['url'] == 'https://example.com'

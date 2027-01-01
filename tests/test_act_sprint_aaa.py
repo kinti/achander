@@ -27,7 +27,7 @@ from a11y_toolkit.a11ycrit import _C, _SIGNAL_CRIT, criterion  # noqa: E402
 from a11y_toolkit.contrast import parse_color, ratio  # noqa: E402
 
 SEÑAL = 'contrast_enhanced_fail'
-FORMA = {'severity', 'criterion', 'signal', 'issue', 'remediation', 'count', 'paths', 'examples'}
+FORMA = {'severity', 'criterion', 'signal', 'issue', 'remediation', 'count', 'paths', 'examples', 'outcome'}
 
 # ── 0. sin navegador ────────────────────────────────────────────────────────
 assert _SIGNAL_CRIT[SEÑAL] == '1.4.6'

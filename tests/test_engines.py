@@ -98,7 +98,7 @@ print('5. unknown engine reported ✓')
 # --- 6. accessibility-tree divergence is informational, NEVER blocks ---
 def tree_shift(url, engine, auth_state=None):
     s = snap()
-    s['arbol_accesible'] = '- heading [level=1]\n  engine: ' + engine
+    s['arbol_accesible'] = '- heading "Doc" [level=1]\n  - text: ' + engine
     return s
 
 r = matrix('https://web', capture=tree_shift)

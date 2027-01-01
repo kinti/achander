@@ -64,7 +64,7 @@ Con [uv](https://docs.astral.sh/uv/) instalado, substitúe o URL de exemplo polo
 uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
-A validación de autocomplete acepta a lista completa de campos autofill de HTML, incluídas todas as pezas do teléfono (`tel-local-prefix`, `tel-local-suffix`) e os tratamentos de cortesía ou organización. Os achados renderizados sinalan un único nodo: o selector curto consérvase só se resolve a ese elemento, e se non úsase e verifícase a cadea `:nth-child` completa. `requires_review` marca toda observación que pide ollos humanos (multimedia, propósito do SVG, grupos de ligazóns co mesmo nome, rexións con scroll) por igual en informes estáticos e renderizados. Un optgroup de select leva o seu atributo `label` como nome accesible do grupo, igual ca as árbores nativas de Chromium e Ladybird.
+A validación de autocomplete acepta a lista completa de campos autofill de HTML, incluídas todas as pezas do teléfono (`tel-local-prefix`, `tel-local-suffix`) e os tratamentos de cortesía ou organización. Os achados renderizados sinalan un único nodo: o selector curto consérvase só se resolve a ese elemento, e se non úsase e verifícase a cadea `:nth-child` completa. `requires_review` marca toda observación que pide ollos humanos (multimedia, propósito do SVG, grupos de ligazóns co mesmo nome, rexións con scroll) por igual en informes estáticos e renderizados. Un optgroup de select leva o seu atributo `label` como nome accesible do grupo, igual ca as árbores nativas de Chromium e Ladybird. Un corpus diferencial selado cos fixtures do parser de Ladybird (BSD-2) vive en `tests/fixtures/ladybird`, reproducible con `scripts/ladybird_diff.py`. Cada achado leva ademais un `outcome` explícito: `fail` para unha violación observada, `cantTell` cunha frase `missing_facts` que nomea o dato que falta por comprobar a man (se o vídeo ten pista de audio, se o propio navegador mide o control por debaixo de 24 px). Os controis nativos conservan o tamaño que lles dá o navegador: un botón con tamaño por defecto nunca falla o mínimo de 24 px, e cando o propio axente o pinta máis pequeno o informe só engade unha nota baixa `target_size_ua_review`. O export EARL segue ese outcome e non a severidade. En `a11y_diff`, a comparación da árbore de accesibilidade é semántica: os nodos destilados do aria_snapshot emparéllanse e os cambios clasifícanse en engadidos, eliminados, renomeados e cambios de estado, así un desprazamento entre irmáns non fabrica ruído e un texto visible que cambia aparece como renomeado.
 
 Nos informes HTML estáticos, role_authoring_review identifica roles abstractos mesturados cun rol concreto. Elimina os abstractos e conserva a orde dos roles concretos. Conta elementos e amosa ata cinco exemplos. O aviso non cambia a puntuación nin ACT.
 
@@ -186,7 +186,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.26
+    rev: v5.93.27
     hooks:
       - id: achander-audit
 ```

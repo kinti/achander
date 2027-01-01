@@ -250,6 +250,8 @@ TOOLS = [
         'name': 'a11y_diff',
         'description': ('Regression diff between two accessibility snapshots (before/after a '
                         'deploy): added/removed/renamed interactives and focus-order changes. '
+                        'The tree comparison is semantic under tree.semantic: added, removed, '
+                        'renamed and state changes between paired nodes. '
                         'Incomplete walks return ok=false and focus_inconclusive=true. '
                         'Review measured differences separately. Accepts inline JSON (starting '
                         'with "{") or file paths.'),
