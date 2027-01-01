@@ -185,8 +185,11 @@ def explain(html_text, ident=None, by_id=False, path=None):
     win_source = winner[0] if winner[1] else _NAME_NONE
     ignored = [{'branch': b, 'value': v} for b, v in chain
                if v and b != win_source]
-    rest = [v for b, v in chain if v and b != win_source]
-    sim_name = rest[0] if rest else ''
+    # la simulación nombra la rama REAL siguiente en la cadena, no la de
+    # content por defecto: sin la ganadora, el nombre pasa a la primera
+    # fuente no vacía que quede (aria-label antes que content)
+    rest = [(b, v) for b, v in chain if v and b != win_source]
+    sim_branch, sim_name = rest[0] if rest else (_NAME_NONE, '')
     role = _role_of(kind, a)
     name_value = winner[1]
     agreement = None
@@ -214,8 +217,7 @@ def explain(html_text, ident=None, by_id=False, path=None):
                       for b, v in chain if v or b == win_source],
             'ignored': ignored,
             'simulated_without_winner': {
-                'source': ('content' if any(b == 'content' for b, _ in chain) and sim_name
-                           else next((b for b, v in chain if v and b != win_source), _NAME_NONE)),
+                'source': sim_branch,
                 'value': sim_name,
                 'note': ('what would name the element if the winning author '
                          'branch were removed; empty means nothing else names it'),

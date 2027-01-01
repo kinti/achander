@@ -2,6 +2,47 @@
 
 ## main — pendiente
 
+## 5.93.28 — 2027-01-01
+
+- Second batch from the founder's 2027-01-01 methods report (items 3-6):
+
+  - Structured screen-reader transcript: `a11y_sr_transcript` keeps the
+    linearized announcements and adds reading `steps` typed Text, Element,
+    Start and End with depth (containers open and close; text content is a
+    step of its own) plus structural-navigation lists (`nav`: headings,
+    landmarks, links, fields, tables, in reading order). New
+    `a11ydiff.transcript_diff(a, b)` answers whether a DOM change altered
+    WHAT IS HEARD: paired steps with a different name are changed
+    announcements, unpaired ones are added or removed reading.
+  - Flutter web deferred semantics: a page serving Flutter markers
+    (`flt-*`) with no `flt-semantics` node gets a medium review finding
+    (`flutter_semantics_deferred`, 4.1.2, outcome cantTell): the Flutter
+    web accessibility tree only exists after the invisible "Enable
+    accessibility" activation, so the audit may be measuring a page with
+    no exposed semantics. The missing fact is named: whether activating
+    that control exposes the tree.
+  - Forced-colors static rules from Firefox's high-contrast checklist:
+    declarations inside a `forced-colors` media query that still point at
+    own colors (hex, rgb(), gradients, light-dark(), color-mix()) instead
+    of system colors become a low review finding
+    (`forced_colors_hardcoded`, 1.4.11). Queries written with a value
+    (`(forced-colors: active)` instead of the boolean form) and blend-
+    dependent effects (box-shadow, filter, backdrop-filter, opacity,
+    background-image) inside the query are reported in a score-free
+    `forced_colors_advisory` block, like role_authoring_review. Embedded
+    `<style>` only: external stylesheets are not seen by the static pass.
+  - Accessible-name precedence battery (tests/fixtures/name_precedence.json
+    + tests/test_name_precedence.py): five element rulesets (button, link,
+    img, field, input:submit) with every source present at once; the winner
+    is checked, the winning source is stripped from the HTML, the next
+    source must win, down the chain, and the API's simulated next-in-line
+    must match the real re-parse. Format inspired by the public Firefox
+    markuprules testing method, with our own cases.
+  - Bug found by that battery and fixed: `why`'s
+    `simulated_without_winner` labeled the next source as `content`
+    whenever a content branch existed, even when the next real source was
+    aria-label, alt or native-label. It now names the actual next branch.
+
 ## 5.93.27 — 2027-01-01
 
 - Findings now carry an explicit `outcome` (`fail` | `cantTell`). The boolean

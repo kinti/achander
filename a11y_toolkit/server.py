@@ -404,7 +404,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_sr_transcript',
-        'description': 'Screen reader transcript: what a blind user hears on the page. Walks the accessibility tree linearly and returns announcements as a list of strings (roles and names embedded in the text), the linearized reading order, plus the raw accessibility-tree snapshot. Read-only: for structure use the snapshot, for keyboard traps use a11y_keyboard. — read-only companion of a11y_audit_dom; for structure use a11y_snapshot.',
+        'description': 'Screen reader transcript: what a blind user hears on the page. Walks the accessibility tree linearly and returns announcements as a list of strings (roles and names embedded in the text), the linearized reading order, plus structured reading steps (Text/Element/Start/End with depth) and the structural-navigation lists (headings, landmarks, links, fields, tables), and the raw accessibility-tree snapshot. Read-only: for structure use the snapshot, for keyboard traps use a11y_keyboard. Compare two transcripts with a11ydiff.transcript_diff. — read-only companion of a11y_audit_dom; for structure use a11y_snapshot.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL to transcribe'},
             'lang': {'type': 'string', 'enum': ['es', 'en', 'pt-BR'], 'description': 'Output language (en default)'},

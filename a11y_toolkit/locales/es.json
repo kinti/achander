@@ -362,7 +362,11 @@
     "line_clamp_truncation": "{n} bloques ocultan texto desbordado con line-clamp. Comprueba si se puede mostrar el texto completo o consultarlo en otra página. {det}",
     "line_clamp_truncation_rem": "Elimina el recorte o permite ver el texto completo con un control operable mediante teclado o un enlace al contenido íntegro.",
     "fix_prompt": "Corrige este hallazgo de accesibilidad. Problema: {issue}. Corrección: {rem}.",
-    "fix_prompt_element": "Elemento: {path}."
+    "fix_prompt_element": "Elemento: {path}.",
+    "flutter_semantics_deferred": "La página sirve marcadores de Flutter web ({marks}) y ningún nodo flt-semantics: el árbol de accesibilidad de Flutter web se activa con el botón invisible «Enable accessibility» y, hasta entonces, esta auditoría mide una página sin semántica expuesta.",
+    "flutter_semantics_deferred_rem": "Activa la semántica de Flutter web (el botón de accesibilidad o SemanticsBinding.instance.ensureSemantics()) y vuelve a auditar; si la app debe ser accesible sin activación, revisa cómo publica su árbol.",
+    "forced_colors_hardcoded": "{n} declaraciones dentro de una consulta forced-colors fijan colores propios (hexadecimal, rgb() o degradados) en lugar de colores del sistema; en el modo de alto contraste forzado ese par puede perder su separación (p. ej. {example}).",
+    "forced_colors_hardcoded_rem": "Dentro de la consulta forced-colors usa los colores del sistema (CanvasText, Canvas, ButtonFace, Highlight, LinkText...) o deja que el navegador imponga los suyos; un tono de marca o un degradado no se adaptan al modo forzado."
   },
   "badge": {
     "name": "a11y-toolkit",

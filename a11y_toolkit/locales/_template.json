@@ -362,7 +362,11 @@
     "line_clamp_truncation": "",
     "line_clamp_truncation_rem": "",
     "fix_prompt": "",
-    "fix_prompt_element": ""
+    "fix_prompt_element": "",
+    "flutter_semantics_deferred": "The page serves Flutter web markers ({marks}) and no flt-semantics node: the Flutter web accessibility tree is enabled by the invisible «Enable accessibility» button, and until then this audit measures a page with no exposed semantics.",
+    "flutter_semantics_deferred_rem": "Enable Flutter web semantics (the accessibility button or SemanticsBinding.instance.ensureSemantics()) and audit again; if the app must be accessible without activation, review how it publishes its tree.",
+    "forced_colors_hardcoded": "{n} declarations inside a forced-colors query set their own colors (hex, rgb() or gradients) instead of system colors; in forced high-contrast mode that pair can lose its separation (e.g. {example}).",
+    "forced_colors_hardcoded_rem": "Inside the forced-colors query use system colors (CanvasText, Canvas, ButtonFace, Highlight, LinkText...) or let the browser impose its own; a brand tone or a gradient does not adapt to forced mode."
   },
   "badge": {
     "name": "",

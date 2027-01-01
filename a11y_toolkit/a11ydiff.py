@@ -293,6 +293,39 @@ def snapshot_from_tree(tree, url='(tree)'):
             'accessibility_tree': tree}
 
 
+def transcript_diff(a, b):
+    """Joya 3 (oro-extra 3): ¿un cambio de DOM alteró lo que se OYE? Difiere
+    dos transcripts estructurados (los `steps` de sr_transcript) por secuencia:
+    los pasos emparejados con nombre distinto son un cambio de anuncio, los no
+    emparejados añadidos/eliminados de la lectura. Los End cierran contenedores
+    y no se difieren por separado: su momento lo decide el Start que los abre."""
+    import difflib
+    from a11y_toolkit.a11ydom import sr_steps
+
+    def norm(steps):
+        # la firma del paso: qué oiría un lector y de qué tipo de parada va
+        return [(s.get('type'), s.get('role', ''), s.get('name', s.get('text', '')))
+                for s in steps if s.get('type') != 'End']
+
+    sa = norm(a.get('steps') or sr_steps(a.get('arbol_raw', ''))['steps'])
+    sb = norm(b.get('steps') or sr_steps(b.get('arbol_raw', ''))['steps'])
+    changed, added, removed = [], [], []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
+            a=sa, b=sb, autojunk=False).get_opcodes():
+        if tag == 'equal':
+            continue
+        if (i2 - i1) == (j2 - j1) == 1:
+            changed.append({'before': dict(zip(('type', 'role', 'name'), sa[i1])),
+                            'after': dict(zip(('type', 'role', 'name'), sb[j1]))})
+            continue
+        removed += [dict(zip(('type', 'role', 'name'), s)) for s in sa[i1:i2]]
+        added += [dict(zip(('type', 'role', 'name'), s)) for s in sb[j1:j2]]
+    return {'heard_changed': bool(changed or added or removed),
+            'changed': changed[:60], 'added': added[:60], 'removed': removed[:60],
+            'counts': {'changed': len(changed), 'added': len(added),
+                       'removed': len(removed)}}
+
+
 def diff(a, b, lang='en'):
     for capture in (a, b):
         if 'error' in capture:

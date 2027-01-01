@@ -960,7 +960,7 @@ MODES_BY_CRITERION = {
     '2.4.7': ('rendered', 'forced-colors', 'journey'),
     '2.4.11': ('rendered',),
     '2.5.8': ('rendered',),
-    '1.4.11': ('rendered',),
+     '1.4.11': ('rendered', 'site', 'static'),
     '3.2.1': ('keyboard', 'site', 'static'),
     '3.2.2': ('keyboard', 'site', 'static'),
     '3.3.1': ('forms', 'journey'),
@@ -979,6 +979,7 @@ MODES_BY_CRITERION = {
 _SIGNAL_CRIT = {
     # — emisiones no derivables por regex (llamada multi-línea / clave variable) —
     'target_small': '2.5.8', 'target_size_ua_review': '2.5.8',
+    'forced_colors_hardcoded': '1.4.11', 'flutter_semantics_deferred': '4.1.2',
     'vtt_malformed': '1.2.2', 'vtt_no_cues': '1.2.2', 'vtt_empty_cue': '1.2.2',
     'vtt_overlap': '1.2.2', 'vtt_too_fast': '1.2.2', 'vtt_coverage': '1.2.2',
     'accesskey_dup': '2.1.1',

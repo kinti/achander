@@ -1,0 +1,62 @@
+{
+  "_comment": "Declarative accessible-name precedence battery. Format and cases are ours (BSD-2-clause repo); the METHOD (ordered ruleset per element, strip the winning source, expect the next one) follows the public testing approach of Firefox's markuprules.xml without copying its code or fixtures. 'html' carries every source at once with id=t on the element under test; strip[i] is removed (replaced by '') before round i+1; expect[i] is the (source, value) that must win on round i. 'simulated' = the next-in-line the why API predicts must match the real winner after the strip.",
+  "cases": [
+    {
+      "kind": "button",
+      "html": "<span id=\"l1\">Etiqueta visible</span><button id=\"t\" aria-labelledby=\"l1\" aria-label=\"Aria nombre\" title=\"Titulo\">Contenido</button>",
+      "expect": [
+        ["aria-labelledby", "Etiqueta visible"],
+        ["aria-label", "Aria nombre"],
+        ["content", "Contenido"],
+        ["title", "Titulo"]
+      ],
+      "strip": ["aria-labelledby=\"l1\" ", "aria-label=\"Aria nombre\" ", "Contenido"]
+    },
+    {
+      "kind": "link",
+      "html": "<span id=\"l1\">Enlace por referencia</span><a id=\"t\" href=\"/x\" aria-labelledby=\"l1\" aria-label=\"Aria enlace\" title=\"Titulo\">Texto del enlace</a>",
+      "expect": [
+        ["aria-labelledby", "Enlace por referencia"],
+        ["aria-label", "Aria enlace"],
+        ["content", "Texto del enlace"],
+        ["title", "Titulo"]
+      ],
+      "strip": ["aria-labelledby=\"l1\" ", "aria-label=\"Aria enlace\" ", "Texto del enlace"]
+    },
+    {
+      "kind": "img",
+      "html": "<span id=\"l1\">Imagen por referencia</span><img id=\"t\" src=\"x.png\" aria-labelledby=\"l1\" aria-label=\"Aria imagen\" alt=\"Texto alternativo\" title=\"Titulo\">",
+      "expect": [
+        ["aria-labelledby", "Imagen por referencia"],
+        ["aria-label", "Aria imagen"],
+        ["alt", "Texto alternativo"],
+        ["title", "Titulo"]
+      ],
+      "strip": ["aria-labelledby=\"l1\" ", "aria-label=\"Aria imagen\" ", "alt=\"Texto alternativo\" "]
+    },
+    {
+      "kind": "field",
+      "html": "<span id=\"l1\">Campo por referencia</span><label for=\"t\">Etiqueta del campo</label><input id=\"t\" type=\"text\" aria-labelledby=\"l1\" aria-label=\"Aria campo\" title=\"Titulo\">",
+      "expect": [
+        ["aria-labelledby", "Campo por referencia"],
+        ["aria-label", "Aria campo"],
+        ["native-label", "Etiqueta del campo"],
+        ["title", "Titulo"]
+      ],
+      "strip": ["aria-labelledby=\"l1\" ", "aria-label=\"Aria campo\" ", "<label for=\"t\">Etiqueta del campo</label>"]
+    },
+    {
+      "kind": "input:submit",
+      "html": "<span id=\"l1\">Boton por referencia</span><input id=\"t\" type=\"submit\" aria-labelledby=\"l1\" aria-label=\"Aria boton\" value=\"Valor propio\" title=\"Titulo\">",
+      "expect": [
+        ["aria-labelledby", "Boton por referencia"],
+        ["aria-label", "Aria boton"],
+        ["value", "Valor propio"],
+        ["default", "default"]
+      ],
+      "strip": ["aria-labelledby=\"l1\" ", "aria-label=\"Aria boton\" ", "value=\"Valor propio\" "],
+      "sim_skip": [2],
+      "exhausts": false
+    }
+  ]
+}

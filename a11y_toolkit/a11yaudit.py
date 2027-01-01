@@ -2033,6 +2033,69 @@ _CTX_CHANGE = re.compile(
     r'\blocation(?:\.href)?\s*=(?!=)|\blocation\.(?:replace|assign|reload)\s*\('
     r'|\bwindow\.open\s*\(|\.submit\s*\(|\.focus\s*\(', re.I)
 
+# Joya 5 (oro-extra 3): las doce comprobaciones de alto contraste de Firefox
+# (HCMCSSChecklist) traducidas a señales ESTÁTICAS. La walker expone las
+# declaraciones que viven dentro de un @media que prueba forced-colors (a
+# cualquier profundidad; los @media anidados heredan el contexto del
+# ancestro). Solo <style> embebido: una hoja externa no se ve aquí y esa
+# limitación va declarada en el informe.
+_FORCED_COLOR_PROPS = re.compile(
+    r'^-{0,2}(color|background(?:-color)?|border(?:-(?:top|right|bottom|left))?'
+    r'-color|outline(?:-color)?|fill|stroke|text-decoration-color|caret-color'
+    r'|column-rule-color)\s*:', re.I)
+_FORCED_NONSYSTEM = re.compile(
+    r'#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|(?:linear|radial|conic)-gradient\('
+    r'|light-dark\(|color-mix\(', re.I)
+_FORCED_BLEND_EFFECTS = re.compile(
+    r'^-{0,2}(box-shadow|filter|backdrop-filter|opacity|background-image)\s*:', re.I)
+
+def _forced_colors_css(css):
+    """[(selector, declaración, prelude @media)] de lo declarado bajo una
+    consulta forced-colors. Mismo andamiaje sin recursión que la walker de
+    orientación: hojas hostiles con miles de llaves no rompen nada."""
+    css = _CSS_STRING_RX.sub('""', _CSS_COMMENT_RX.sub(' ', css or ''))
+    css = css.replace('<!--', ' ').replace('-->', ' ')
+    out = []
+    pending = [(css, None, '')]          # (texto, prelude forced vigente, ámbito)
+    while pending:
+        text, forced, scope = pending.pop()
+        pos, size = 0, len(text)
+        while pos < size:
+            brace = text.find('{', pos)
+            semi = text.find(';', pos)
+            if brace < 0 or 0 <= semi < brace:
+                end = semi + 1 if semi >= 0 else size
+                if forced and scope and ':' in text[pos:end]:
+                    out.append((scope, text[pos:end].strip(), forced.strip()))
+                pos = end
+                continue
+            prelude = text[pos:brace].strip()
+            end, level = brace + 1, 1
+            while end < size and level:
+                level += (text[end] == '{') - (text[end] == '}')
+                end += 1
+            if level:
+                end = size + 1
+            body, pos = text[brace + 1:end - 1], min(end, size)
+            if not prelude:
+                continue
+            if prelude.startswith('@'):
+                prelude = prelude.lower()
+                if 'keyframes' in prelude:
+                    continue
+                nxt = prelude if ('@media' in prelude and 'forced-colors' in prelude) else forced
+                pending.append((body, nxt, scope))
+            else:
+                scoped = scope
+                if scoped and ',' not in scoped:
+                    scoped = (prelude.replace('&', scoped) if '&' in prelude
+                              else scoped + ' ' + prelude)
+                elif not scoped:
+                    scoped = prelude
+                if scoped:
+                    pending.append((body, forced, scoped))
+    return out
+
 # contexto requerido por rol (ARIA 1.2; la misma tabla que la regla
 # aria-required-parent del motor de referencia). El ancestro vale por rol
 # explícito o por la etiqueta implícita de ese rol. `group` nunca es destino:
@@ -2566,6 +2629,7 @@ class _Auditor(HTMLParser):
         self._in_title = False
         self._in_script = False
         self._script_srcs = []   # src de cada <script>: huella de overlays de terceros
+        self._flt_tokens = set() # marcadores Flutter web servidos (flt-*): semántica diferida
         self._in_style = False
         self.headings = []        # (nivel, texto)
         self._heading_level = None
@@ -3653,7 +3717,16 @@ class _Auditor(HTMLParser):
             self._in_script = True
             if a.get('src'):
                 self._script_srcs.append(a['src'])
-        elif tag == 'style':
+        if tag.startswith('flt-') or tag == 'flutter-view':
+            # Joya 4 (oro-extra 3): Flutter web difiere su semántica — sin
+            # activar el botón invisible de accesibilidad no hay flt-semantics
+            # y el árbol medido está vacío. Los marcadores del HTML servido
+            # (tags/atributos flt-*) son la pista demostrable estáticamente.
+            self._flt_tokens.add(tag)
+        for _v in a.values():
+            for _m in re.findall(r'\bflt-[a-z][a-z0-9-]{2,}', str(_v)[:300]):
+                self._flt_tokens.add(_m)
+        if tag == 'style':
             self._in_style = True
         elif tag == 'link':
             if (a.get('rel') or '').lower() == 'stylesheet' and a.get('href'):
@@ -5641,7 +5714,8 @@ _REVIEW_SIGNALS = frozenset({
     'popover_no_role', 'live_region_hidden', 'audio_desc_missing',
     'video_autoplay', 'video_captions', 'audio_no_transcript', 'alt_quality',
     'svg_purpose_review', 'same_name_links', 'scroll_region_native_focus',
-    'target_size_ua_review',
+    'target_size_ua_review', 'forced_colors_hardcoded',
+    'flutter_semantics_deferred',
 })
 
 # Qué hecho concreto falta para poder decidir cada revisión (identificadores
@@ -5661,6 +5735,10 @@ _REVIEW_MISSING_FACTS = {
     'same_name_links': 'whether same-name links lead to the same destination',
     'scroll_region_native_focus': 'whether this engine exposes scroll regions to keyboard focus',
     'target_size_ua_review': 'whether the user agent itself sizes the control below 24 px',
+    'forced_colors_hardcoded': ('whether real user agents in forced mode override these '
+                                'declarations and the pairs still separate'),
+    'flutter_semantics_deferred': ('whether activating the Enable accessibility control '
+                                   'exposes the semantics tree'),
 }
 
 
@@ -6660,6 +6738,39 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         add_ej('low', '1.3.4', 'orientation_lock', p.orientation_locks,
                n=len(p.orientation_locks), example=', '.join(p.orientation_locks[:2]),
                paths=p._finding_paths(p.orientation_lock_elems))
+
+    # Joya 5 (oro-extra 3): forced-colors estático, de la guía de doce
+    # comprobaciones de alto contraste de Firefox. Un token que dentro de la
+    # consulta sigue apuntando a un color propio (hex, rgb(), degradado) no
+    # se adapta al modo forzado: revisión, no fallo — el hecho que falta es
+    # si el user agent real lo termina imponiendo. Las consultas escritas
+    # con valor ((forced-colors: active)) y los efectos que dependen de
+    # mezcla (sombra, filtro, transparencia) van de advisory sin tocar
+    # puntuación, como role_authoring_review. Solo <style> embebido: la
+    # hoja externa no se ve aquí.
+    _fc_hard, _fc_queries, _fc_blend = [], set(), []
+    try:
+        for _scope, _decl, _prelude in _forced_colors_css(p._styles_text):
+            if re.search(r'forced-colors\s*:\s*\w', _prelude):
+                _fc_queries.add(_prelude)
+            if _FORCED_COLOR_PROPS.match(_decl) and _FORCED_NONSYSTEM.search(_decl):
+                _fc_hard.append('%s {%s}' % (_scope[:40], _decl[:60]))
+            elif _FORCED_BLEND_EFFECTS.match(_decl):
+                _fc_blend.append('%s {%s}' % (_scope[:40], _decl[:60]))
+    except Exception:  # noqa: BLE001 — una hoja hostil jamás tira la auditoría
+        pass
+    if _fc_hard:
+        add_ej('low', '1.4.11', 'forced_colors_hardcoded', _fc_hard[:5],
+               n=len(_fc_hard), example=_fc_hard[0][:100])
+
+    # Joya 4 (oro-extra 3): Flutter web difiere su árbol de accesibilidad —
+    # sin activar el botón invisible «Enable accessibility» no existe el
+    # nodo flt-semantics y una auditoría del HTML servido mide una página
+    # sin semántica. Marcadores servidos sin flt-semantics: revisión.
+    _flt = getattr(p, '_flt_tokens', None) or set()
+    if _flt and 'flt-semantics' not in _flt:
+        add('medium', '4.1.2', 'flutter_semantics_deferred', n=1,
+            marks=', '.join(sorted(_flt)[:4]))
     if p.videos and p.videos_no_desc_elems:
         add('low', '1.2.3', 'audio_desc_missing', n=len(p.videos_no_desc_elems),
             paths=p._finding_paths(p.videos_no_desc_elems))
@@ -6813,6 +6924,16 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
             'samples': [{'path': p.element_path(attrs), 'effective_role': role[:80],
                          'abstract_roles': abstract}
                         for attrs, role, abstract in p.mixed_role_samples],
+        }
+    if _fc_queries or _fc_blend:
+        # advisory: sin puntuación, sin criterio — higiene de autoría bajo
+        # forced-colors (la guía HCM de Firefox: consulta booleana y efectos
+        # que dependen de mezcla no sobreviven al modo forzado)
+        res['forced_colors_advisory'] = {
+            'reason': 'forced_colors_checklist',
+            'count': len(_fc_queries) + len(_fc_blend),
+            'queries_with_value': sorted(_fc_queries)[:5],
+            'blend_effects': _fc_blend[:5],
         }
     if invisible_names:
         res['name_review'] = {

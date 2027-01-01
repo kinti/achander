@@ -19,6 +19,7 @@ CLI:
 import argparse
 import asyncio
 import json
+import re as _re
 import sys
 
 from . import __version__ as _ENGINE_VERSION
@@ -3900,6 +3901,86 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     }
 
 
+# Joya 3 (oro-extra 3): transcript ESTRUCTURADO. La lista plana de anuncios
+# no separa ejes: navegación estructural y lectura lineal. Los pasos con tipo
+# (Text/Element/Start/End, profundidad) declaran apertura y cierre de
+# contenedores, y las listas de navegación dicen qué encontraría un lector
+# por encabezados, landmarks, enlaces, campos y tablas, en orden de lectura.
+_SR_LINE = _re.compile(r'^( *)- (\S+)(?: "((?:[^"\\]|\\.)*)")?(?: \[([^\]]*)\])?$')
+_SR_TEXT = _re.compile(r'^( *)- text: (.+?)\s*$')
+_SR_LANDMARKS = frozenset((
+    'banner', 'complementary', 'contentinfo', 'main', 'nav', 'region',
+    'form', 'search'))
+_SR_FIELDS = frozenset((
+    'textbox', 'checkbox', 'radio', 'combobox', 'listbox', 'spinbutton',
+    'slider', 'switch'))
+
+def sr_steps(tree):
+    """Pasos estructurados + listas de navegación a partir de un
+    aria_snapshot: [(tipo, rol, nombre/estado, profundidad)] → dict con
+    steps (Text/Element/Start/End) y nav (headings/landmarks/links/
+    fields/tables, orden de lectura). Puro: sin navegador, testeable."""
+    nodes = []
+    for line in (tree or '').split('\n'):
+        m = _SR_TEXT.match(line)
+        if m:
+            nodes.append({'depth': len(m.group(1)) // 2, 'role': 'text',
+                          'name': m.group(2).strip(), 'states': ''})
+            continue
+        m = _SR_LINE.match(line)
+        if m and m.group(2):
+            nodes.append({'depth': len(m.group(1)) // 2, 'role': m.group(2),
+                          'name': (m.group(3) or '').strip(),
+                          'states': (m.group(4) or '').strip()})
+    steps = []
+    for i, n in enumerate(nodes):
+        nxt = nodes[i + 1]['depth'] if i + 1 < len(nodes) else 0
+        if n['role'] == 'text':
+            steps.append({'type': 'Text', 'text': n['name'], 'depth': n['depth']})
+            continue
+        base = {'role': n['role'], 'name': n['name'], 'depth': n['depth']}
+        if n['states']:
+            base['states'] = n['states']
+        if nxt > n['depth']:
+            # contenedor: cierra cuando la lectura vuelve a su nivel
+            j = i + 1
+            while j < len(nodes) and nodes[j]['depth'] > n['depth']:
+                j += 1
+            steps.append({'type': 'Start', **base, '_close_after': j - 1})
+        else:
+            steps.append({'type': 'Element', **base})
+    # End en el orden natural de cierre: un contenedor cierra cuando la
+    # lectura pasa su último descendiente (el interior siempre antes)
+    out, stack = [], []
+    for k, s in enumerate(steps):
+        while stack and stack[-1][1] < k:
+            _d, _ka, _r = stack.pop()
+            out.append({'type': 'End', 'role': _r, 'depth': _d})
+        if s['type'] == 'Start':
+            stack.append((s['depth'], s.pop('_close_after'), s['role']))
+        out.append(s)
+    while stack:
+        _d, _ka, _r = stack.pop()
+        out.append({'type': 'End', 'role': _r, 'depth': _d})
+    nav = {'headings': [], 'landmarks': [], 'links': [], 'fields': [], 'tables': []}
+    for s in out:
+        if s['type'] not in ('Element', 'Start') or not s.get('role'):
+            continue
+        r = s['role']
+        if r == 'heading':
+            lvl = next((x.split('=', 1)[1] for x in (s.get('states') or '').split()
+                        if x.startswith('level=')), '')
+            nav['headings'].append({'name': s.get('name', ''), 'level': lvl})
+        elif r in _SR_LANDMARKS:
+            nav['landmarks'].append({'role': r, 'name': s.get('name', '')})
+        elif r == 'link':
+            nav['links'].append(s.get('name', ''))
+        elif r in _SR_FIELDS:
+            nav['fields'].append({'role': r, 'name': s.get('name', '')})
+        elif r in ('table', 'grid'):
+            nav['tables'].append({'role': r, 'name': s.get('name', '')})
+    return {'steps': out, 'nav': {k: v[:50] for k, v in nav.items()}}
+
 def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     """Screen reader transcript: what a blind user HEARS on this page.
 
@@ -3948,6 +4029,7 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         if announcement:
             announcements.append(announcement)
 
+    structured = sr_steps(tree)
     return {
         'url': url,
         'mode': 'sr-transcript',
@@ -3956,10 +4038,14 @@ def sr_transcript(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         'browser': browser_kind,
         'announcements': announcements[:200],  # cap
         'total': len(announcements),
+        'steps': structured['steps'][:400],
+        'nav': structured['nav'],
         'arbol_raw': tree[:5000] if len(tree) > 5000 else tree,
-        'note': ('Linearized announcement order — what a screen reader user hears. '
-                 'Roles and names as computed by the browser. Use this to understand '
-                 'the page from a blind user\'s perspective.'),
+        'note': ('Structured reading steps (Text/Element/Start/End with depth) '
+                 'plus the structural-navigation lists (headings, landmarks, '
+                 'links, fields, tables). Linearized announcements kept as the '
+                 'plain reading order. Compare two transcripts with '
+                 'a11ydiff.transcript_diff.'),
     }
 # (6a pasada) identidad de los tooltips visibles AHORA: una sola
 # definicion para antes/durante/despues, en vez de tres literales
