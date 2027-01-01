@@ -1167,11 +1167,13 @@ _ARIA_ATTRS = frozenset('''aria-activedescendant aria-atomic aria-autocomplete a
     aria-posinset aria-pressed aria-readonly aria-relevant aria-required
     aria-roledescription aria-rowcount aria-rowindex aria-rowspan aria-selected
     aria-setsize aria-sort aria-valuemax aria-valuemin aria-valuenow aria-valuetext'''.split()) | frozenset((
-    # …más los cinco que añade el borrador WAI-ARIA 1.3 (Working Draft, 4-jun-2026).
+    # …más los seis que añade el borrador WAI-ARIA 1.3 (Working Draft, 4-jun-2026).
     # La regla fija 1.2, pero no son erratas: son atributos reales del W3C (sus
     # propias reglas ACT más recientes los usan) y acusarlos sería un falso positivo.
+    # aria-actions (objetos de acción, idrefs global): ronda 34, replay axe 4.14.1,
+    # la declara lib/standards/aria-attrs.js de axe (idrefs, global, allowEmpty).
     'aria-braillelabel', 'aria-brailleroledescription', 'aria-colindextext',
-    'aria-description', 'aria-rowindextext'))
+    'aria-description', 'aria-rowindextext', 'aria-actions'))
 # Estados y propiedades globales (WAI-ARIA 1.2 §6.5; la lista es la misma en
 # 1.1 §6.4): sobre un elemento marcado como decorativo obligan al agente a
 # exponerlo con su rol implícito (resolución de conflictos de roles
@@ -5639,6 +5641,7 @@ _REVIEW_SIGNALS = frozenset({
     'popover_no_role', 'live_region_hidden', 'audio_desc_missing',
     'video_autoplay', 'video_captions', 'audio_no_transcript', 'alt_quality',
     'svg_purpose_review', 'same_name_links', 'scroll_region_native_focus',
+    'target_size_ua_review',
 })
 
 

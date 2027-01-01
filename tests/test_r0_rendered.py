@@ -318,11 +318,15 @@ print('7. opacidad 0: el texto no se juzga (antes «1:1» alto); el visible se m
 # La sombra se compone sobre el fondo real con SU alfa; la casi del color del
 # glifo solo lo engorda y se ignora. rBg = texto contra el fondo real, rShadow
 # = texto contra la sombra compuesta. El color de la sombra CUENTA como fondo
-# cuando queda detrás de la letra (ACT afw4f7):
-#   1. pasa/pasa                      → sin hallazgo
-#   2. falla el fondo, pasa la sombra → revisión (baja): nunca aprobado
-#   3. pasa el fondo, falla la sombra → fallo
-#   4. falla/falla                    → fallo
+# cuando queda detrás de la letra (ACT afw4f7). Ronda 34 (ACT appt / modelo de
+# tres pares de axe): la SILUETA (sombra contra el fondo de la página) y el
+# trazo del glifo contra el halo también SALVAN — la sombra que salva lleva a
+# revisión (baja), nunca aprobado; el fallo solo cuando NINGUNA pareja alcanza
+# el umbral (acuerdo exacto con axe en la dirección del fallo):
+#   1. pasa/pasa                                    → sin hallazgo
+#   2. falla el fondo, salva alguna pareja de sombra → revisión (baja)
+#   3. pasa el fondo, falla la sombra               → fallo
+#   4. falla/falla en TODAS las parejas             → fallo
 # En todo fallo la evidencia nombra el fondo que da la peor razón.
 def _shadow(name, css):
     _st, _rd = both(name, f'<p style="{css}">texto</p>')
@@ -367,9 +371,11 @@ assert _f is not None and _f['severity'] == 'high' and '2.85:1' in _f['examples'
 _f, _rv = _shadow('som_e', 'color:#777;text-shadow:0 1px 0 #aaa')
 assert _f is not None and 'over rgb(170,170,170)' in _f['examples'][0] \
     and 'rgb(255,255,255)' not in _f['examples'][0], _f
-# …o el de la página, cuando es él el que da la peor razón
+# …o el de la página, cuando es él el que da la peor razón. som_f (#aaa sobre
+# blanco con halo #666: la SILUETA #666-blanco = 5,74 salva): revisión, como
+# manda la casa y como lo aprueba axe (ronda 34); el fallo alto era FP
 _f, _rv = _shadow('som_f', 'color:#aaa;text-shadow:0 1px 0 #666')
-assert _f is not None and 'over rgb(255,255,255) → 2.32:1' in _f['examples'][0], _f
+assert _f is None and _rv is not None and _rv['severity'] == 'low', (_f, _rv)
 print('8. text-shadow: tabla de 4 casos (pasa, revisión, fallo con la evidencia nombrando la sombra, '
       'fallo) + sombra compuesta con su alfa + sombra ≈ glifo ignorada ✓')
 

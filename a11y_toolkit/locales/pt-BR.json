@@ -544,7 +544,9 @@
     "target_small": "{n} controles com área de toque menor que 24×24 px (WCAG 2.2 2.5.8): {det}.",
     "target_small_rem": "Dê aos controles pelo menos 24×24 px CSS (44×44 é melhor) via padding ou min-width/min-height. Exceções: links inline equivalentes e espaçamento ao redor suficiente.",
     "error_not_persistent": "{n} mensagens de erro que somem quando o campo perde o foco (blur): ao voltar, não há nada dizendo o que estava errado. {example}",
-    "error_not_persistent_rem": "Uma mensagem de erro deve persistir enquanto o erro existe, não apenas enquanto o campo está focado: não a limpe no blur."
+    "error_not_persistent_rem": "Uma mensagem de erro deve persistir enquanto o erro existe, não apenas enquanto o campo está focado: não a limpe no blur.",
+    "target_size_ua_review": "{n} controles nativos medem menos de 24×24 px mas mantêm o tamanho padrão do navegador (sem estilos de tamanho do autor): WCAG 2.2 2.5.8 os isenta (exceção de controle do user agent). Se seu CSS redimensiona controles, verifique que fiquem com pelo menos 24×24.",
+    "target_size_ua_review_rem": "Se você dimensiona controles com CSS (width, height, padding ou font-size), mantenha pelo menos 24×24 px CSS, ou deixe espaçamento ao redor; a isenção só cobre alvos cujo tamanho decide o navegador."
   },
   "fix": {
     "between": "Informe um número entre %a e %b.",

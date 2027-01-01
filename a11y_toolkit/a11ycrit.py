@@ -978,7 +978,7 @@ MODES_BY_CRITERION = {
 # re-deriva este mapa del código y compara: una señal nueva sin entrada falla.
 _SIGNAL_CRIT = {
     # — emisiones no derivables por regex (llamada multi-línea / clave variable) —
-    'target_small': '2.5.8',
+    'target_small': '2.5.8', 'target_size_ua_review': '2.5.8',
     'vtt_malformed': '1.2.2', 'vtt_no_cues': '1.2.2', 'vtt_empty_cue': '1.2.2',
     'vtt_overlap': '1.2.2', 'vtt_too_fast': '1.2.2', 'vtt_coverage': '1.2.2',
     'accesskey_dup': '2.1.1',

@@ -2,6 +2,49 @@
 
 ## main — pendiente
 
+## 5.93.25 — 2027-01-01
+
+- Precision round 34, from a case-by-case investigation of the 124 axe-core
+  4.14.1 pass fixtures where a signal of ours appeared in BOTH replay
+  profiles (Precision33 closure). Most are catches our engine makes that
+  axe's sibling rules score under the same WCAG criterion (the oracle
+  matches per criterion, not per rule) — unchanged. Six corrections:
+
+  - `aria-actions` joins the known WAI-ARIA attribute set (it is a real
+    WAI-ARIA 1.3 attribute that axe-core declares; `aria-cats`/`aria-scale`
+    stay flagged). Comes from the same family as the five 1.3 attributes
+    already accepted.
+  - Rendered contrast with a text halo: the SILHOUETTE pair (shadow color
+    against the page behind it) and the glyph-against-shadow pair also
+    credit the character, matching axe's three-pair model (ACT appt); and
+    `-webkit-text-stroke` ≥ 0.025em now feeds the same halo pipeline
+    (axe's official fixtures pass 0.03em and fail 0.02em). A shadow that
+    saves the character still lands on `contrast_review`, never a clean
+    pass (house doctrine); a useless glow still fails.
+  - `color_only_link` credits non-hue indicators: the exact same color as
+    the surrounding text (the author is not using color), a different font
+    size, and an opaque background with ≥3:1 luminance against the block
+    background (axe `allowSameColor` + `link-in-text-block-style`).
+  - `label_in_name` normalizes with NFKC before comparing (fullwidth
+    `Ｍｏｄｅｌ ＡＢＣ１２３` matches `model ABC123`, axe fixture pass17) and
+    zero-area-clipped text (clip rect closed, inset ≥50%, zero-radius
+    circle/ellipse) no longer counts as VISIBLE label text (ACT 59br37
+    compares what is SEEN; the naming path is unchanged — native Chromium
+    still names through those labels).
+  - `table_no_th` accepts `td` cells carrying `columnheader`/`rowheader`
+    roles as header cells (axe fixtures pass4/pass5; ARIA allows the roles
+    on td).
+  - New `target_size_ua_review` (low, 2.5.8, requires_review): native
+    controls smaller than 24×24 that keep the user-agent default size (no
+    author size styles found — inline or matching CSS rules) move from a
+    medium fail to an honest review, per the standard's user-agent-control
+    exception. Author-resized controls keep failing.
+
+  What it does NOT do: no severity change on any signal outside the six
+  patterns above; the panel, the historical CSV and published ACT figures
+  stay untouched; video without a `src` on its captions track still flags
+  (HTML: a track without src defines no text track).
+
 ## 5.93.24 — 2027-01-01
 
 - Autocomplete tokens straight from the HTML standard that were missing

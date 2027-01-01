@@ -1294,7 +1294,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     + '[role~="switch" i], [role~="menuitem" i], [role~="menuitemcheckbox" i], '
     + '[role~="menuitemradio" i], [role~="tab" i], [role~="option" i], [role~="treeitem" i], '
     + '[role~="slider" i], [role~="spinbutton" i], [role~="combobox" i]';
-  const out = { actTargets: {'0ssw9k': 0, afw4f7: 0, "09o5cg": 0}, contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], roles: [], fields: [],
+  const out = { actTargets: {'0ssw9k': 0, afw4f7: 0, "09o5cg": 0}, contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], targetsUA: [], targetsUATotal: 0, unnamed: [], named: [], roles: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, videoReview: [], tables: 0, tableTh: 0,
@@ -1689,6 +1689,15 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       const shCols = (s.textShadow && s.textShadow !== 'none')
         ? (s.textShadow.match(/rgba?\([^)]+\)/g) || []).map(parseCol).filter(Boolean)
         : [];
+      // -webkit-text-stroke: el trazo pinta detrás del glifo y hace de borde;
+      // mismo tratamiento que una sombra-halo (ronda 34: umbral 0.025em de
+      // axe-core, get-foreground-color.js getStrokeColor; su fixture oficial
+      // aprueba 0.03em y falla 0.02em)
+      const _strokeW = parseFloat(s.webkitTextStrokeWidth || '0');
+      if (_strokeW > 0 && s.fontSize && _strokeW / parseFloat(s.fontSize) >= 0.025) {
+        const _strokeCol = parseCol(s.webkitTextStrokeColor);
+        if (_strokeCol) shCols.push(_strokeCol);
+      }
       const bgRaw = bgOf(el);
       if (bgRaw.image) {
         out.contrastReview++;
@@ -1788,13 +1797,21 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
         if (sbPairs.length) {
           let rShadow = Infinity;
           let worstPair = null;
+          let silhSave = false;
           for (const p of sbPairs) {
             const tOverS = blend(over_({ r: fg.r, g: fg.g, b: fg.b, a: fa }, p.in));
             const rs = ratioOf(tOverS, p.eff);
             if (rs < rShadow) { rShadow = rs; worstPair = p; }
+            // ronda 34 (ACT appt / axe color-contrast-evaluate): el carácter
+            // pasa si ALGUNA pareja alcanza el umbral — texto-fondo, texto-
+            // sombra y SILUETA (el halo visto contra la página: la sombra
+            // #444 sobre fondo #aaa son 4,19:1 aunque el glifo se funda con
+            // su halo). Casa: sombra que salva → revisión, nunca aprobado.
+            if (ratioOf(p.eff, bg) >= threshold
+                || ratioOf(glyph, p.eff) >= threshold) silhSave = true;
           }
           shadowRatio = rShadow; shadowBg = worstPair.eff; worstBg = worstPair.eff;
-          if (rBg < threshold && rShadow >= threshold) {
+          if (rBg < threshold && (rShadow >= threshold || silhSave)) {
             out.contrastReview++;
             continue;
           }
@@ -1851,6 +1868,16 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     if (el.querySelector('img, svg')) continue;                    // icon = extra cue
     const cl = parseCol(s.color), cp = parseCol(getComputedStyle(cont).color);
     if (cl && cp && ratioOf(cl, cp) < 3) {
+      // ronda 34 (axe allowSameColor:true + check link-in-text-block-style;
+      // Understanding 1.4.1: lo que no puede depender es del TONO — la
+      // luminancia del fondo y el tamaño valen): indicadores que salvan
+      const cs = getComputedStyle(cont);
+      const sameColor = s.color === cs.color;          // el autor no usa color
+      const _fl = parseFloat(s.fontSize), _cf = parseFloat(cs.fontSize);
+      const sizeCue = _fl > 0 && _cf > 0 && Math.abs(_fl - _cf) >= 1;
+      const _bl = parseCol(s.backgroundColor), _cl2 = parseCol(cs.backgroundColor);
+      const bgCue = _bl && _bl.a === 1 && _cl2 && _cl2.a === 1 && ratioOf(_bl, _cl2) >= 3;
+      if (sameColor || sizeCue || bgCue) continue;
       out.colorOnlyTotal++;
       if (out.colorOnly.length < 12) out.colorOnly.push(path(el));
     }
@@ -2028,9 +2055,38 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       }
     }
   }
+  // ¿el autor fijó un tamaño? (ronda 34, exención UA de 2.5.8): inline y
+  // reglas CSS que alcancen al elemento; hoja CORS ilegible → conservador
+  const authorSized = el => {
+    if (/width|height|padding|font-size|line-height/i.test(el.getAttribute('style') || '')) return true;
+    try {
+      for (const sheet of document.styleSheets) {
+        let rules;
+        try { rules = sheet.cssRules; } catch (e) { continue; }   // CORS: conservador
+        for (const rule of rules || []) {
+          if (!rule.selectorText || !rule.style) continue;
+          let ok = false;
+          try { ok = el.matches(rule.selectorText); } catch (e) { continue; }
+          if (ok && /\b(width|height|padding|font-size|line-height)\b/.test(rule.style.cssText || '')) return true;
+        }
+      }
+    } catch (e) { /* escáner defensivo: sin decidir, revisión */ }
+    return false;
+  };
   for (const row of targetRows) {
     const r = row.r;
     if (r.width >= 24 && r.height >= 24) continue;
+    // ronda 34 (2.5.8, excepción "user agent control"): el control nativo que
+    // conserva el tamaño del navegador está exento aunque mida menos de 24 —
+    // lo que NO puede hacer el autor es reducirlo él (inline o por CSS con
+    // selector que lo alcance). Revisión honesta, no fallo (fixtures axe:
+    // botón y select por defecto pasan la regla target-size).
+    if (row.el.matches('button, select, textarea, input:not([type="hidden"])')
+        && !authorSized(row.el)) {
+      out.targetsUATotal++;
+      if (out.targetsUA.length < 12) out.targetsUA.push(path(row.el));
+      continue;
+    }
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const near = new Set();
     const gx1 = Math.floor((r.left - 12) / CELL), gx2 = Math.floor((r.right + 12) / CELL);
@@ -2078,7 +2134,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   const nameTarget = /*__NAME_TARGET__*/;
   // 2.5.3 compara la etiqueta pintada, incluidos los textos visibles con
   // aria-hidden, con el nombre efectivo tras resolver aria-labelledby.
-  const labelWords = text => text.replace(/\([^)]*\)/g, ' ').toLowerCase()
+  const labelWords = text => text.normalize('NFKC').replace(/\([^)]*\)/g, ' ').toLowerCase()
     .replace(/[^\p{L}\p{N}\p{M}\s]/gu, '').trim().split(/\s+/).filter(Boolean);
   const visibleLabel = el => {
     if (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes(el.type)) return el.value;
@@ -2089,6 +2145,20 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
         const p = node.parentElement;
         if (!p || p.closest('script, style, template') || !visibleBox(p)) continue;
         const s = getComputedStyle(p);
+        // ronda 34 (ACT 59br37): para 2.5.3 la etiqueta VISIBLE es lo que se
+        // ve; un recorte de área NULA no se ve aunque la caja conserve su
+        // tamaño (clip rect cerrado, inset ≥50%, circle/ellipse radio 0). El
+        // NOMBRADO no cambia: Chromium nativo nombra igual por ese camino.
+        if (s.position === 'absolute') {
+          const _m = s.clip !== 'auto'
+            ? /rect\(\s*([\d.]+)(?:px)?\s*,\s*([\d.]+)(?:px)?\s*,\s*([\d.]+)(?:px)?\s*,\s*([\d.]+)(?:px)?\s*\)/.exec(s.clip)
+            : null;
+          if (_m && (parseFloat(_m[3]) <= parseFloat(_m[1])
+                     || parseFloat(_m[2]) <= parseFloat(_m[4]))) continue;
+          if (s.clipPath !== 'none'
+              && (/^inset\(\s*(?:[5-9]\d|100)(?:\.\d+)?%/.test(s.clipPath)
+                  || /^(circle|ellipse)\(\s*0/.test(s.clipPath))) continue;
+        }
         const r = p.getBoundingClientRect();
         if ((s.clip !== 'auto' || s.clipPath !== 'none') && r.width <= 2 && r.height <= 2) continue;
         if (parseFloat(s.textIndent || '0') < -100 && /hidden|clip/.test(s.overflowX)) continue;
@@ -2109,7 +2179,8 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     // pseudo-elementos («★Favorito») vale subcadena, no solo palabra entera
     if (!nameWords.length
         || (' ' + nameWords.join(' ') + ' ').includes(' ' + words.join(' ') + ' ')
-        || name.replace(/\s+/g, ' ').includes(visible.replace(/\s+/g, ' '))) continue;
+        || name.normalize('NFKC').replace(/\s+/g, ' ').toLowerCase()
+             .includes(visible.normalize('NFKC').replace(/\s+/g, ' ').toLowerCase())) continue;
     out.labelInNameTotal++;
     if (out.labelInName.length < 20)
       out.labelInName.push({example: nameTarget(el), visible: visible.slice(0, 80), name: name.slice(0, 120)});
@@ -2692,7 +2763,10 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   for (const el of deepQ('table')) {
     if (paintedHidden(el) || computedRoleOf(el) === 'none') continue;
     out.tables++;
-    if ([...el.querySelectorAll('th')].some(th => th.closest('table') === el)) out.tableTh++;
+    // th o celdas con rol de encabezado: ARIA permite columnheader/rowheader
+    // sobre td (ronda 34: fixtures oficiales axe td-has-header pass4/pass5)
+    if ([...el.querySelectorAll('th, [role="columnheader"], [role="rowheader"]')]
+        .some(h => h.closest('table') === el)) out.tableTh++;
   }
   for (const r of roots) {
     for (const el of r.querySelectorAll('[id]')) out.ids[el.id] = (out.ids[el.id] || 0) + 1;
@@ -3181,6 +3255,12 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
                              if t.get('spacing') is not None else '')
                           + ')' for t in targets],
                 n=data.get('targetsTotal') or len(targets), det=det)
+    # ronda 34: controles nativos con tamaño del user agent — revisión, no
+    # fallo (2.5.8 los exenta; el autor que reduzca por CSS sí falla)
+    ua_targets = data.get('targetsUA') or []
+    if ua_targets:
+        _add(findings, lang, 'low', '2.5.8', 'target_size_ua_review',
+             examples=ua_targets, n=data.get('targetsUATotal') or len(ua_targets))
 
     # 2.bis Estados focus/hover
     states = list(data.get('focusContrast') or []) + list(data.get('hover') or [])
@@ -4932,7 +5012,7 @@ _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields',
 _IFRAME_COUNTERS = ('reviewPromptTotal', 'audioReviewTotal', 'svgReviewTotal', 'blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
-                    'targetsTotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
+                    'targetsTotal', 'targetsUATotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
                     'tabindexTotal', 'ariaHiddenTotal', 'scrollUnfocusableTotal', 'scrollNativeFocusTotal',
                     'labelInNameTotal', 'dlBadTotal', 'colorOnlyTotal',
                     'canvasNoNameTotal', 'chartsNoEquivTotal', 'roleOrphansTotal', 'badOwnedTotal',

@@ -518,7 +518,9 @@
     "target_small": "",
     "target_small_rem": "",
     "error_not_persistent": "",
-    "error_not_persistent_rem": ""
+    "error_not_persistent_rem": "",
+    "target_size_ua_review": "",
+    "target_size_ua_review_rem": ""
   },
   "fix": {
     "between": "",
