@@ -35,7 +35,7 @@ A checkout button can have a perfectly good name and still be unreachable by key
 | **[MCP](#mcp)** | Give your coding agent 34 tools and 4 prompts to investigate and recheck findings. |
 | **CI and [pre-commit](#pre-commit)** | Compare reports and block changes that exceed your accessibility budget. |
 
-**WCAG 2.2** · Automated signals for **50 of 55** A/AA criteria. The [5.81.2 ACT report](docs/act-report-summary.md) recorded **34 complete and 3 partial** implementations of approved rules. Conformance still requires human evaluation.
+**WCAG 2.2** · Automated signals for **50 of 55** A/AA criteria. The [5.81.2 ACT report](docs/act-report-summary.md) recorded **34 complete and 3 partial** implementations of approved rules. Conformance still requires human evaluation. A public companion dataset, [achander-corpus-dataset](https://github.com/kinti/achander-corpus-dataset) (MIT), pins 101 accessible-name cases measured against the native engines of Chromium, Firefox, WebKit and Cloudflare's Kitesurf — never hand-written.
 
 ## MCP
 
@@ -240,7 +240,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.25
+    rev: v5.93.26
     hooks:
       - id: achander-audit
 ```

@@ -4,7 +4,7 @@
 #
 #   repos:
 #     - repo: https://github.com/kinti/achander
-#       rev: v5.93.25
+#       rev: v5.93.26
 #       hooks:
 #         - id: achander-audit
 #

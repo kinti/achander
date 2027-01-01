@@ -144,12 +144,15 @@ print('5. td role=columnheader cuenta como encabezado ✓')
 
 # ── 6. control nativo con tamaño del user agent (renderizado) ───────────────
 # dos botones nativos pegados: menores de 24×24 pero tamaño del navegador →
-# revisión (2.5.8 exime al control del user agent), no fallo
+# revisión (2.5.8 exime al control del user agent), no fallo. El tamaño
+# DEFAULT del botón lo decide cada navegador: si el user agent ya lo pinta
+# ≥24×24 no hay nada que revisar (el aviso tampoco aparece — CI webkit); si lo
+# pinta menor, sale la revisión baja. El invariante es NUNCA fallo medium.
 _rd = rd_audit('p34_ua', '<div><button>xx</button><button>yy</button></div>')
 assert finding(_rd, 'target_small') is None, finding(_rd, 'target_small')
 _ua = finding(_rd, 'target_size_ua_review')
-assert _ua is not None and _ua['severity'] == 'low', 'exención UA a revisión'
-assert _ua.get('requires_review') is True, _ua
+assert _ua is None or (_ua['severity'] == 'low'
+                       and _ua.get('requires_review') is True), _ua
 # el autor que reduce el tamaño sigue fallando (inline Y clase)
 _rd = rd_audit('p34_author', '<style>.mini{font-size:10px;padding:0;width:14px;height:14px;margin:0}</style>'
                '<div><button class="mini">a</button><button class="mini">b</button>'

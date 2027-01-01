@@ -35,7 +35,7 @@ Un botón de compra pode ter un nome accesible e quedar fóra do percorrido do t
 | **[MCP](#mcp)** | O teu axente dispón de 34 ferramentas e 4 prompts para investigar avisos e verificar correccións. |
 | **CI e [pre-commit](#pre-commit)** | Compara informes e bloquea os cambios que superen o límite de incidencias que definas. |
 
-**WCAG 2.2** · Sinais automáticos en **50 de 55** criterios A/AA. O [informe ACT da versión 5.81.2](docs/act-report-summary.md) rexistrou **34 implementacións completas e 3 parciais** de regras aprobadas. Determinar a conformidade require avaliación humana.
+**WCAG 2.2** · Sinais automáticos en **50 de 55** criterios A/AA. O [informe ACT da versión 5.81.2](docs/act-report-summary.md) rexistrou **34 implementacións completas e 3 parciais** de regras aprobadas. Determinar a conformidade require avaliación humana. Un dataset compañeiro público, [achander-corpus-dataset](https://github.com/kinti/achander-corpus-dataset) (MIT), pinea 101 casos de nome accesible medidos contra os motores nativos de Chromium, Firefox, WebKit e o Kitesurf de Cloudflare, xamais escritos á man.
 
 ## MCP
 
@@ -186,7 +186,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.25
+    rev: v5.93.26
     hooks:
       - id: achander-audit
 ```

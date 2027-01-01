@@ -2,6 +2,21 @@
 
 ## main — pendiente
 
+## 5.93.26 — 2027-01-01
+
+- Browser-agnostic pin for the 5.93.25 user-agent target exemption: the
+  test demanded the `target_size_ua_review` note on default-size buttons,
+  but the default button SIZE belongs to each user agent — CI's WebKit
+  paints it at 24×24 or larger, where correctly nothing fires. The
+  invariant is now what the standard says: default-size native controls
+  never fail `target_small`; the low review note appears only when the
+  user agent actually paints them smaller. No engine behavior changes.
+
+- READMEs now point to the public companion dataset
+  (achander-corpus-dataset v1.0.0, MIT): 101 accessible-name cases whose
+  expectations are measured against the native engines of Chromium,
+  Firefox, WebKit and Cloudflare's Kitesurf, never hand-written.
+
 ## 5.93.25 — 2027-01-01
 
 - Precision round 34, from a case-by-case investigation of the 124 axe-core
