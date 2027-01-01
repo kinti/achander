@@ -2,6 +2,69 @@
 
 ## main — pendiente
 
+## 5.93.24 — 2027-01-01
+
+- Autocomplete tokens straight from the HTML standard that were missing
+  (`tel-local-prefix`, `tel-local-suffix`, `honorific-suffix`,
+  `organization-title`): six purpose-mismatch advisories fired on legal
+  markup (verified against axe-core 4.14.1 `autocomplete-valid` fixtures).
+  No invented tokens: only the field names the autofill grammar defines,
+  and the contact-modifier rules keep their adjacency.
+
+- The rendered field-tab probe closes its cycle by node IDENTITY, not by
+  matching stop labels: two different stops sharing one label ("BUTTON" ==
+  "BUTTON") no longer end the walk early, so short keyboard orderings are
+  measured to the real end of the loop. Step budgets are unchanged.
+
+- One review flag for every surface. `mark_review()` stamps
+  `requires_review` on media observations AND on svg purpose reviews,
+  same-name link groups and native-focus scroll regions (previously only
+  media carried it in HTML reports, inconsistently in DOM reports), and
+  `explicit_finding()` keeps review-only evidence out of explicit counts:
+  panel and static panel count as a finding only high/medium severity
+  that is not a review. Counts move in the conservative direction: fewer
+  explicit findings, same observations. Client-visible JSON gains the
+  flag on those signals; message keys and severities do not change.
+
+- Example selectors that point at ONE node. When the short hint does not
+  resolve to a unique element, rendered reports emit the full
+  `:nth-child` chain with CSS.escape and verify it by querying back
+  before using it (shadow roots keep the short hint, a document query
+  cannot cross the boundary). `iframe_taborder_excluded` now carries the
+  owner iframe's `paths` next to the human label, so excluded frames can
+  be located mechanically.
+
+- New `bench/paired_panel.py`: paired static+DOM measurement over the
+  frozen panel with separate channels (static, dom, combined,
+  cross-browser compatibility) and conservative target matching —
+  `no_signal` / `different_rule` / `unknown_target` /
+  `unverified_target` instead of claimed hits — and it refuses incomplete
+  reports (unfinished pages, truncated coverage, wrong browser, URL
+  mismatch). `bench/targets.json` pins the five hand-checked targets for
+  the 2.1.1 cross-browser checks. This is a bench instrument: the frozen
+  panel, the historical CSV and published figures stay untouched.
+
+- `<optgroup label="Fruits">` now names the group. The `label` attribute
+  is the group's accessible name per HTML-AAM and its children are its
+  listed content, never its name; Chromium and Ladybird both expose
+  `group name="Fruits"` on the native tree, and the engine returned
+  empty. Surfaced by the Ladybird corpus differential below; the option
+  rule gains its optgroup twin, no other naming step changes.
+
+- New validation instrument: the Ladybird accessibility corpus vendored
+  under `tests/fixtures/ladybird` (67 fixtures with expected tree dumps,
+  BSD 2-Clause, sealed by MANIFEST.sha256) plus
+  `scripts/ladybird_diff.py`, which replays each fixture through the
+  engine's own naming primitives and compares trees by paired alignment
+  (unpaired nodes are structural divergence, never a hit). First
+  measurement: 635/638 measurable names agree (99.53%), 379
+  agreements-of-absence, 22 row-name exposure conventions, and 3
+  divergences that are all one visibility limit: a heading inside a
+  CLOSED shadow root, which the in-page primitives cannot reach and
+  Ladybird (being the browser) includes. Documented in
+  docs/VALIDATION.md; the corpus is sealed and the result stays out of
+  the historical CSV and the reserved panel.
+
 ## 5.93.23 — 2027-01-01
 
 - Rendered audits demand a name from every element with an EFFECTIVE img

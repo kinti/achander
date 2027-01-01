@@ -22,7 +22,7 @@ import json
 import sys
 
 from . import __version__ as _ENGINE_VERSION
-from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
+from .a11yaudit import (CRIT, T, mark_review, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
@@ -698,9 +698,13 @@ _JS_NAMEOF = r'''
     // 4. content: input value/image alt, element text, descendant img alt
     if (!n && el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type)) n = el.value || '';
     if (!n && el.tagName === 'INPUT' && el.type === 'image') n = el.alt || '';
-    // <option label="…">: el atributo label es el nombre de la opción y el
-    // contenido queda como texto visible (HTML-AAM); vacío, manda el contenido
-    if (!n && el.tagName === 'OPTION' && (el.getAttribute('label') || '').trim()) n = el.getAttribute('label').trim();
+    // <option>/<optgroup label="…">: el atributo label es el nombre y el
+    // contenido queda como texto visible (HTML-AAM); vacío, en la opción
+    // manda el contenido. El optgroup NUNCA toma nombre de sus opciones:
+    // sus hijos son su contenido listado (Ladybird y Chromium exponen
+    // group name="Fruits"; corpus Ladybird, fixture select-optgroup).
+    if (!n && (el.tagName === 'OPTION' || el.tagName === 'OPTGROUP')
+        && (el.getAttribute('label') || '').trim()) n = el.getAttribute('label').trim();
     // name-from-content vale también para un control HECHO con otra etiqueta
     // (<div role="button">Guardar</div>): batería ARIA del 29-nov, salía
     // como «sin nombre» con severidad alta
@@ -811,7 +815,7 @@ _JS_SEQ_HELPERS = r'''
   const chain = function* (el) {
     for (let n = el; n && n.nodeType === 1; n = n.parentElement || hostOf(n)) yield n;
   };
-  const where = el => {
+  const shortwhere = el => {
     if (el.id) return '#' + el.id;
     let p = el.tagName.toLowerCase(), n = el, depth = 0;
     while (n.parentElement && depth < 3) {
@@ -820,6 +824,22 @@ _JS_SEQ_HELPERS = r'''
       depth++;
     }
     return p;
+  };
+  const where = el => {
+    const hint = shortwhere(el);
+    if (el.getRootNode() !== document) return hint;
+    try {
+      const match = document.querySelectorAll(hint);
+      if (match.length === 1 && match[0] === el) return hint;
+    } catch {}
+    const parts = [];
+    for (let n = el; n; n = n.parentElement) {
+      let i = 1;
+      for (let prev = n.previousElementSibling; prev; prev = prev.previousElementSibling) i++;
+      parts.push(CSS.escape(n.localName) + ':nth-child(' + i + ')');
+    }
+    const selector = parts.reverse().join(' > ');
+    return document.querySelector(selector) === el ? selector : hint;
   };
   const alphaOf = c => { const m = /rgba?\(([^)]+)\)/.exec(String(c || ''));
     if (!m) return 1; const p = m[1].split(','); return p.length > 3 ? parseFloat(p[3]) : 1; };
@@ -1471,7 +1491,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     }
     return false;
   };
-  const path = el => {
+  const shortpath = el => {
     let p = el.tagName.toLowerCase();
     if (el.id) return '#' + el.id;
     let n = el, depth = 0;
@@ -1489,6 +1509,22 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
       depth++;
     }
     return p;
+  };
+  const path = el => {
+    const hint = shortpath(el);
+    if (el.getRootNode() !== document) return hint;
+    try {
+      const match = document.querySelectorAll(hint);
+      if (match.length === 1 && match[0] === el) return hint;
+    } catch {}
+    const parts = [];
+    for (let n = el; n; n = n.parentElement) {
+      let i = 1;
+      for (let prev = n.previousElementSibling; prev; prev = prev.previousElementSibling) i++;
+      parts.push(CSS.escape(n.localName) + ':nth-child(' + i + ')');
+    }
+    const selector = parts.reverse().join(' > ');
+    return document.querySelector(selector) === el ? selector : hint;
   };
 
   // ---- contraste real: fondo efectivo con composición de alfas ----
@@ -3035,7 +3071,7 @@ def _add(findings, lang, severity, code, key, examples=None, **fmt):
     # Same line as add() in a11yaudit.py: no rendered report carried it.
     if type(fmt.get('n')) is int and fmt['n'] > 0:
         h['count'] = fmt['n']
-    findings.append(h)
+    findings.append(mark_review(h))
 
 
 def _stop_label(lang, i):
@@ -3221,6 +3257,8 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light', browser=N
         _add(findings, lang, 'high', '2.1.1', 'iframe_taborder_excluded',
              examples=data['iframeTabExcluded'], n=len(data['iframeTabExcluded']),
              det=', '.join(data['iframeTabExcluded'][:2]))
+        if data.get('iframeOwnerPaths'):
+            findings[-1]['paths'] = data['iframeOwnerPaths']
     if data.get('scrollUnfocusable'):
         _add(findings, lang, 'medium', '2.1.1', 'scroll_region_unfocusable',
              examples=data['scrollUnfocusable'],
@@ -4057,7 +4095,7 @@ _JS_FRAME_OWNER = r'''(f) => {
   const src = f.hasAttribute('srcdoc') ? 'srcdoc' : 'src=' + (f.getAttribute('src') || '').slice(0, 60);
   return { ti: f.tabIndex, inert: inInert(f) || !!(modal && !modal.contains(f)),
            shown: !!(box && box.w >= 2 && box.h >= 2 && reachable(f)),
-           label: where(f) + ' [' + src + ']' };
+           selector: where(f), label: where(f) + ' [' + src + ']' };
 }'''
 
 _JS_FRAME_SEQ = r'''() => {
@@ -4092,6 +4130,7 @@ def _iframes_excluded_from_tab(page, data):
     """akn7bn: iframes con tabindex negativo cuyo documento trae controles
     visibles en su orden de foco (el teclado nunca llega a ellos)."""
     excluded = []
+    owner_paths = []
     data.setdefault('actTargets', {})['akn7bn'] = 0
     try:
         frames = page.frames[1:21]
@@ -4111,10 +4150,13 @@ def _iframes_excluded_from_tab(page, data):
                 if inner.get('examples'):
                     label += ' → ' + ', '.join(inner['examples'][:2])
                 excluded.append(label)
+                owner_paths.append(owner.get('selector') if frame.parent_frame == page.main_frame else None)
         except Exception:  # noqa: BLE001 — marco desmontado o no legible: se salta
             continue
     if excluded:
         data['iframeTabExcluded'] = excluded[:10]
+        if all(owner_paths[:10]):
+            data['iframeOwnerPaths'] = owner_paths[:10]
 
 
 # 59br37 (1.4.4): texto que al 200 % (viewport de 640×512 = 1280×1024 ampliado)
@@ -4841,21 +4883,25 @@ def _probe_field_tab(page, data, nodes):
         page.evaluate("() => { const a = document.activeElement; "
                       "if (a && a !== document.body && a.blur) a.blur(); }")
         first = None
-        for _ in range(_FTAB_BUDGET):
-            page.keyboard.press('Tab')
-            info = page.evaluate('''() => {
-                const a = document.activeElement;
-                if (!a || a === document.body) return {k: 'body', m: null};
-                const m = a.getAttribute('data-a11yftab');
-                return m === null ? {k: a.tagName, m: null} : {k: 'c' + m, m: Number(m)}; }''')
-            stops += 1
-            if info.get('m') is not None:
-                probes.append(info['m'])
-            if first is None:
-                first = info.get('k')
-            elif info.get('k') == first:
-                complete = True
-                break
+        try:
+            for _ in range(_FTAB_BUDGET):
+                page.keyboard.press('Tab')
+                if first is None:
+                    first = page.evaluate_handle('() => document.activeElement')
+                info = page.evaluate("""first => {
+                    const a = document.activeElement;
+                    const marker = a && a.getAttribute('data-a11yftab');
+                    return {same: !!a && a === first, m: marker == null ? null : Number(marker)};
+                }""", first)
+                stops += 1
+                if info.get('m') is not None:
+                    probes.append(info['m'])
+                if stops > 1 and info['same']:
+                    complete = True
+                    break
+        finally:
+            if first is not None:
+                first.dispose()
     finally:
         try:
             page.evaluate('(nodes) => nodes.forEach(el => el.removeAttribute("data-a11yftab"))', nodes)

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bench.panel import DIGEST, read_panel
 from a11y_toolkit import __version__
-from a11y_toolkit.a11yaudit import audit_html
+from a11y_toolkit.a11yaudit import audit_html, explicit_finding
 
 
 def measure(row, corpus):
@@ -29,7 +29,7 @@ def measure(row, corpus):
     matches = [f for f in report['findings'] if f['criterion'].split()[0] == row['criterion']]
     if any(f['severity'] not in ('high', 'medium', 'low') for f in matches):
         raise ValueError(f'Unexpected severity: {url}')
-    explicit = any(f['severity'] in ('high', 'medium') for f in matches)
+    explicit = any(explicit_finding(f) for f in matches)
     result = {k: row[k] for k in ('example', 'sha256', 'criterion', 'act_rule', 'expected', 'status')}
     result.update(match='explicit' if explicit else 'review_only' if matches else 'neither',
                   signals=[f['signal'] for f in matches], score=report['score'])

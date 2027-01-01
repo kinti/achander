@@ -1041,6 +1041,7 @@ _AUTOFILL_TOKENS = {
     'home', 'work', 'mobile', 'fax', 'pager',
     # nombres de campo que faltaban
     'cc-additional-name', 'tel-extension', 'webauthn',
+    'honorific-suffix', 'organization-title', 'tel-local-prefix', 'tel-local-suffix',
 }
 # 1.3.5 contradicción de propósito: el type y el token de autocomplete que
 # dicen cosas incompatibles (type=email con autocomplete="postal-code").
@@ -1048,7 +1049,7 @@ _AUTOFILL_TOKENS = {
 # legal queda fuera (type=email + username es EL patrón de login por correo y
 # es legítimo: username queda exento en todas las familias).
 _AC_FAMILIA_TEL = {'tel', 'tel-country-code', 'tel-national', 'tel-area-code',
-                   'tel-local', 'tel-extension'}
+                   'tel-local', 'tel-local-prefix', 'tel-local-suffix', 'tel-extension'}
 _AC_FAMILIA_ADDR = {'street-address', 'address-line1', 'address-line2',
                     'address-line3', 'address-level1', 'address-level2',
                     'address-level3', 'address-level4', 'country',
@@ -1076,7 +1077,7 @@ _MOD_CONTACT = {'home', 'work', 'mobile', 'fax', 'pager'}
 _MOD_ADDRESS = {'shipping', 'billing'}
 # el modificador de contacto solo vale pegado a estos campos (ABNF 73f2c2)
 _FIELDS_AFTER_CONTACT = {'email', 'impp', 'tel', 'tel-country-code', 'tel-national',
-                         'tel-area-code', 'tel-local', 'tel-extension'}
+                         'tel-area-code', 'tel-local', 'tel-local-prefix', 'tel-local-suffix', 'tel-extension'}
 _FIELDS_AFTER_ADDRMOD = {'street-address', 'address-line1', 'address-line2', 'address-line3',
                          'address-level1', 'address-level2', 'address-level3', 'address-level4',
                          'country', 'country-name', 'postal-code'}
@@ -5634,6 +5635,26 @@ def _with_fix_prompt(lang, h):
     return h
 
 
+_REVIEW_SIGNALS = frozenset({
+    'popover_no_role', 'live_region_hidden', 'audio_desc_missing',
+    'video_autoplay', 'video_captions', 'audio_no_transcript', 'alt_quality',
+    'svg_purpose_review', 'same_name_links', 'scroll_region_native_focus',
+})
+
+
+def mark_review(finding):
+    """Keep the legacy media flag for clients while exposing one review flag."""
+    if finding.get('signal') in _REVIEW_SIGNALS or finding.get('requires_media_review'):
+        finding['requires_review'] = True
+    return finding
+
+
+def explicit_finding(finding):
+    return (finding.get('severity') in ('high', 'medium')
+            and not finding.get('requires_review') and not finding.get('requires_media_review')
+            and finding.get('signal') not in _REVIEW_SIGNALS)
+
+
 def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *, review_context=False, _http_status=None):
     """Analiza una cadena HTML y devuelve el informe de hallazgos (es/en)."""
     if isinstance(html_text, str) and len(html_text) > MAX_HTML:
@@ -6013,9 +6034,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                     for _l, _c in _locs]
         # Structure alone cannot establish audibility, equivalent
         # alternatives or the purpose of an image. Keep the observation.
-        if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing',
-                       'video_autoplay', 'video_captions', 'audio_no_transcript', 'alt_quality'):
-            h['requires_review'] = True
+        mark_review(h)
         findings.append(_with_fix_prompt(lang, h))
 
     def add_ej(severity, code, key_msg, examples, **fmt):

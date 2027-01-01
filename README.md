@@ -121,6 +121,8 @@ With [uv](https://docs.astral.sh/uv/) installed, replace the example URL with yo
 uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
+Autocomplete validation accepts the full HTML autofill field list, including every telephone piece (`tel-local-prefix`, `tel-local-suffix`) and honorific or organization titles. Rendered findings point at exactly one node: a short selector is kept only when it resolves to that element alone, otherwise the full `:nth-child` chain is emitted and verified. `requires_review` marks every observation that needs human eyes (media, SVG purpose, same-name link groups, scroll regions) in static and rendered reports alike. A select optgroup carries its `label` attribute as the group's accessible name, matching the Chromium and Ladybird native trees.
+
 In static HTML reports, role_authoring_review lists abstract roles mixed with a concrete role. Remove the abstract tokens and keep the concrete fallback order. The count covers elements, with up to five examples. This advisory does not affect scores or ACT results.
 
 This checks the HTML returned by the server. For JavaScript interfaces, use the [browser checks](#browser). For a reproducible local example, [fix a button and test for regressions](#cart).
@@ -238,7 +240,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.23
+    rev: v5.93.24
     hooks:
       - id: achander-audit
 ```

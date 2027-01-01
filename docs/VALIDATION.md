@@ -104,6 +104,45 @@ exact-node total is published here (the historical exact-node figures
 463/731 and 405/731 quoted in the README belong to their dated
 measurements; this document reports the live protocol, not those runs).
 
+## Ladybird corpus differential
+
+`tests/fixtures/ladybird` vendors Ladybird's own accessibility corpus
+(BSD 2-Clause, sealed by MANIFEST.sha256): 67 fixtures with the EXPECTED
+accessibility-tree dump (role token + accessible name per node, document
+order). `scripts/ladybird_diff.py` serves each fixture, injects the
+engine's own naming primitives (the same `_JS_NAMEOF`/`_JS_ROLEOF` that
+measure the WPT AccName corpus), walks the DOM mirroring Ladybird's
+documented exclusion rules, and aligns both trees by longest common
+subsequence on (token, depth). Names are compared ONLY on aligned pairs:
+an unpaired node is structural divergence, never a claimed hit (the paired
+panel doctrine).
+
+```sh
+python3 scripts/ladybird_diff.py --json /tmp/a11y-audit/ladybird-diff.json
+```
+
+First measurement (engine 5.93.24-tree, 2027-01-01): 67 fixtures,
+638 measurable names, 635 agree (99.53%), 379 agreement-of-absence,
+22 row-name exposure conventions (Ladybird concatenates cell content as
+the row name; Chromium and this engine leave rows unnamed), 44+86
+unpaired nodes on either side. The 3 remaining name divergences are all
+one fixture (shadow-dom): the heading inside a CLOSED shadow root.
+Ladybird is the browser and includes closed-root content in its tree;
+the engine's primitives run in the page, where `.shadowRoot` is null for
+closed roots. That is a visibility limit of in-page measurement, not a
+naming disagreement. The differential surfaced one real gap, fixed in
+5.93.24: `<optgroup label>` now names the group (HTML-AAM; Chromium and
+Ladybird both expose `group name="…"`, confirmed on the native tree).
+
+What this is NOT: not a WCAG conformance test of Ladybird, not a
+replacement for the WPT AccName corpus, and not a live Ladybird
+measurement (the corpus carries Ladybird's authors' expectations, not a
+running build). Agreements mean two independent implementations coincide;
+disagreements flag review zones. The corpus is sealed: fixture or
+expectation edits to win a comparison are forbidden (MANIFEST.sha256).
+The differential result does not enter the historical CSV or the
+reserved panel.
+
 ## Reserved evaluation protocol v1
 
 This is a design and offline scorer. A test of the scorer is not a study.

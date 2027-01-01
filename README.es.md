@@ -122,6 +122,8 @@ Con [uv](https://docs.astral.sh/uv/) instalado, sustituye la URL de ejemplo por 
 uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
+La validación de autocomplete acepta la lista completa de campos autofill de HTML, incluidas todas las piezas del teléfono (`tel-local-prefix`, `tel-local-suffix`) y los tratamientos de cortesía u organización. Los hallazgos renderizados señalan a un único nodo: el selector corto se conserva solo si resuelve a ese elemento, y si no se emite y verifica la cadena `:nth-child` completa. `requires_review` marca toda observación que pide ojos humanos (multimedia, propósito del SVG, grupos de enlaces con el mismo nombre, regiones con scroll) por igual en informes estáticos y renderizados. Un optgroup de select lleva su atributo `label` como nombre accesible del grupo, igual que los árboles nativos de Chromium y Ladybird.
+
 En informes HTML estáticos, role_authoring_review identifica roles abstractos mezclados con un rol concreto. Elimina los abstractos y conserva el orden de los roles concretos. Cuenta elementos y muestra hasta cinco ejemplos. El aviso no cambia la puntuación ni ACT.
 
 Este comando analiza el HTML que devuelve el servidor. Si la interfaz se genera con JavaScript, usa las [pruebas en navegador](#browser). Para probarlo en local, [corrige un botón y simula una regresión](#cart).
@@ -242,7 +244,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.23
+    rev: v5.93.24
     hooks:
       - id: achander-audit
 ```

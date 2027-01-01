@@ -1,0 +1,29 @@
+Ladybird accessibility tree fixtures
+====================================
+
+Origin:    Ladybird browser source, Tests/LibWeb/Accessibility/
+           (input/ and expected/), release 2026.53.1.
+License:   BSD 2-Clause — see LICENSE in this directory
+           ("Copyright (c) 2018-present, the Ladybird developers.").
+Pin:       source tarball ladybird-2026.53.1-source.tar.xz
+           sha256 17ffecd1bf7376af1e905984f5c441e108350b543004b68a82603ffbe0ba8181
+Contents:  67 input/*.html fixtures + 67 expected/*.txt tree dumps
+           (byte-identical copies of the release; only this NOTICE,
+           LICENSE and MANIFEST.sha256 are added).
+Integrity: MANIFEST.sha256 seals every fixture file; the regression
+           tests/test_ladybird_accname.py verifies it before measuring.
+
+Re-derivation (upstream moves on, the pin must not):
+
+    curl -LO https://github.com/LadybirdBrowser/ladybird/releases/download/2026.53.1/ladybird-2026.53.1-source.tar.xz
+    shasum -a 256 ladybird-2026.53.1-source.tar.xz   # must match the pin above
+    tar -xJf ladybird-2026.53.1-source.tar.xz
+    cp -R ladybird-2026.53.1/Tests/LibWeb/Accessibility/input  tests/fixtures/ladybird/
+    cp -R ladybird-2026.53.1/Tests/LibWeb/Accessibility/expected tests/fixtures/ladybird/
+    cp ladybird-2026.53.1/LICENSE tests/fixtures/ladybird/LICENSE
+
+These are Ladybird's own expectations for its accessibility tree dumps
+(role token, accessible name, per node). We use them as an INDEPENDENT
+second-browser oracle for this engine's nameOf/computedRoleOf: a
+conservative differential, never a claim of Ladybird conformance with
+WCAG or of Ladybird endorsing this engine.
