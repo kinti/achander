@@ -988,6 +988,8 @@ def _lang_bad_subtag(value):
 # section, sectionhead, select, structure, widget, window): la especificación
 # prohíbe usarlos y el navegador los ignora. sectionheader y sectionfooter sí
 # están: son roles concretos del borrador 1.3, no el abstracto sectionhead.
+_ABSTRACT_ROLES = frozenset(
+    'command composite input landmark range roletype section sectionhead select structure widget window'.split())
 _ROLES_ARIA = set('''alert alertdialog application article banner button caption cell
 checkbox code columnheader combobox complementary contentinfo definition deletion dialog
 directory document emphasis feed figure form generic grid gridcell group heading img image
@@ -2712,6 +2714,8 @@ class _Auditor(HTMLParser):
         self.aria_lists = []      # (attr, (ids…), attrs) referenciados por el elemento
         self.aria_links = []      # (attr, id, attrs) de controls/activedescendant/owns/flowto
         self.aria_values = []    # valores aria-* inválidos
+        self.mixed_role_count = 0
+        self.mixed_role_samples = []
         self.unknown_roles = []
         # elemento de cada hallazgo de arriba: para localizarlo (paths)
         self.aria_value_elems = []
@@ -4255,7 +4259,16 @@ class _Auditor(HTMLParser):
                 # role=" " llega como atributo presente pero sin tokens: nada
                 # que acusar y nada que rompa (crash: _tokens[0] sin tokens)
                 _tokens = _role_raw.lower().split()
-                if not any(_role_known(_tk) for _tk in _tokens):
+                _effective = next((_tk for _tk in _tokens if _role_known(_tk)), None)
+                if _effective is not None and len(_tokens) > 1:
+                    # WAI-ARIA 1.2 prohibits abstract roles in markup. ACT
+                    # 674b10 still accepts a list with a concrete fallback.
+                    _abstract = list(dict.fromkeys(t for t in _tokens if t in _ABSTRACT_ROLES))
+                    if _abstract:
+                        self.mixed_role_count += 1
+                        if len(self.mixed_role_samples) < MAX_PATHS:
+                            self.mixed_role_samples.append((a, _effective, _abstract))
+                if _effective is None:
                     self.unknown_roles.append(_tokens[0])
                     if len(self.unknown_role_elems) < 400:
                         self.unknown_role_elems.append(a)
@@ -5998,7 +6011,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
                 h['locations'] = [
                     {'line': _l, 'column': _c} if _l else None
                     for _l, _c in _locs]
-        if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing'):
+        # Structure alone cannot establish audibility, equivalent
+        # alternatives or the purpose of an image. Keep the observation.
+        if key_msg in ('popover_no_role', 'live_region_hidden', 'audio_desc_missing',
+                       'video_autoplay', 'video_captions', 'audio_no_transcript', 'alt_quality'):
             h['requires_review'] = True
         findings.append(_with_fix_prompt(lang, h))
 
@@ -6742,6 +6758,14 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None, *
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if p.mixed_role_count:
+        res['role_authoring_review'] = {
+            'reason': 'abstract_role_in_fallback_list',
+            'count': p.mixed_role_count,
+            'samples': [{'path': p.element_path(attrs), 'effective_role': role[:80],
+                         'abstract_roles': abstract}
+                        for attrs, role, abstract in p.mixed_role_samples],
+        }
     if invisible_names:
         res['name_review'] = {
             'reason': 'format_characters_only',

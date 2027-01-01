@@ -122,6 +122,8 @@ Con [uv](https://docs.astral.sh/uv/) instalado, sustituye la URL de ejemplo por 
 uvx --from a11y-toolkit achander audit --url https://example.com
 ```
 
+En informes HTML estáticos, role_authoring_review identifica roles abstractos mezclados con un rol concreto. Elimina los abstractos y conserva el orden de los roles concretos. Cuenta elementos y muestra hasta cinco ejemplos. El aviso no cambia la puntuación ni ACT.
+
 Este comando analiza el HTML que devuelve el servidor. Si la interfaz se genera con JavaScript, usa las [pruebas en navegador](#browser). Para probarlo en local, [corrige un botón y simula una regresión](#cart).
 <details>
 <summary>Ver la auditoría y la nueva comprobación (GIF)</summary>
@@ -149,6 +151,8 @@ python -m playwright install chromium
 achander dom https://example.com
 achander kbd https://example.com
 ```
+
+La auditoría renderizada también comprueba el nombre accesible de gráficos div, span y SVG cuyo rol efectivo es img.
 
 Usa `dom` para la página renderizada y `kbd` para la navegación con teclado. Si se pierde el foco al cerrar un diálogo, registra la [secuencia de acciones](docs/TRANSITIONS.md). Usa un entorno de pruebas para acciones que puedan enviar datos.
 
@@ -238,7 +242,7 @@ achander why --file cart.html --id cart-btn
 ```yaml
 repos:
   - repo: https://github.com/kinti/achander
-    rev: v5.93.22
+    rev: v5.93.23
     hooks:
       - id: achander-audit
 ```

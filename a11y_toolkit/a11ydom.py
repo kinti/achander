@@ -26,7 +26,7 @@ from .a11yaudit import (CRIT, T, _zoom_restrictions, _ARIA_GLOBAL, _NAME_PROHIBI
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
                         _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
-from .contrast import reported_ratio, parse_color, decode_png, sample_rgb, hexs, luminance, composite
+from .contrast import _area_percent, reported_ratio, parse_color, decode_png, sample_rgb, hexs, luminance, composite
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
 # carga y limits): bilingües aquí, igual que el catálogo (invariante es/en)
@@ -2310,13 +2310,17 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
   // explícito de imagen es una imagen semántica; el <svg> sin role es
   // graphics-document y no se le exige nombre — iconos decorativos). Su
   // <title> hijo ES su nombre (accname), como en el estático (_svg_titles).
-  for (const el of deepQ('img, svg[role="img" i]')) {
+  // Resolve fallback tokens before testing graphical containers. Only
+  // native HTML images can use alt, including the decorative empty value.
+  for (const el of deepQ('img, svg[role], div[role], span[role]')) {
+    const nativeImage = el.tagName === 'IMG';
+    const imageRole = explicitRole(el);
+    if (!nativeImage && imageRole !== 'img') continue;
     if (hiddenStatic(el) || notRendered(el)) continue;
     const _ti = (el.getAttribute('tabindex') || '').trim();
-    const _role = (el.getAttribute('role') || '').trim().toLowerCase();
-    if ((_role === 'presentation' || _role === 'none')
+    if ((imageRole === 'presentation' || imageRole === 'none')
         && !(/^\d+$/.test(_ti) && parseInt(_ti, 10) >= 0)) continue;
-    if (el.hasAttribute('alt')
+    if (nativeImage && el.hasAttribute('alt')
         && (el.getAttribute('alt').trim() || el.getAttribute('alt') === '')) continue;
     let _nom = nameOf(el);
     const _svg = el.tagName.toLowerCase() === 'svg';
@@ -2327,7 +2331,7 @@ _JS = r'''(maxEj, maskNodes = [], fieldTabNodes = null) => {
     if (!_nom) {
       out.imgsTotal++;
       if (out.imgs.length < 30)
-        out.imgs.push(el.getAttribute('src') || (_svg ? '(role=img)' : ''));
+        out.imgs.push(nativeImage ? (el.getAttribute('src') || '') : el.localName + '[role=img]');
     }
   }
   // canvas: el pase rendered es el JUEZ del nombre computado (el estático es
@@ -3512,6 +3516,16 @@ _JS_FORM_FILL = r'''(pre) => {
       else if (kindV === 'checkbox' || kindV === 'radio') { continue; }
       else if (!needs) continue;
       else val = kindV === 'number' ? 'abc' : '';
+      // Tel, min and pattern alone may accept the empty value.
+      // Avoid changing a live field when the probe would be valid.
+      if (kindV !== 'email' && kindV !== 'url') {
+        if (el.getAttribute('aria-required') === 'true') val = '';
+        else {
+          const probe = el.cloneNode(el.tagName === 'SELECT');
+          probe.value = val;
+          if (!probe.willValidate || probe.validity.valid) continue;
+        }
+      }
       pre.touched.add(el);
       el.value = val;
       el.dispatchEvent(new Event('input', {bubbles: true}));
@@ -3609,7 +3623,9 @@ _JS_FORM_STATE = r'''(pre) => {
       }
       const nearby = el.closest('div, p, li, td, fieldset');
       const ctxNow = nearby ? (nearby.innerText || '').trim().slice(0, 400) : '';
-      if (nearby && RX_ERR.test(ctxNow) && !RX_ERR.test(shot_before.ctx || '')) {
+      // A shared wrapper cannot associate a message with a particular field.
+      const isolated = nearby && nearby.querySelectorAll('input:not([type=hidden]), textarea, select').length === 1;
+      if (isolated && RX_ERR.test(ctxNow) && !RX_ERR.test(shot_before.ctx || '')) {
         sources.add('context');
         const newPart = ctxNow.replace((shot_before.ctx || ''), '');
         if (RX_SUG.test(newPart)) suggested = true;
@@ -3719,6 +3735,13 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
                            and not f['alert']]
         if unidentified:
             add('high', '3.3.1', 'form_error_missing', n=len(unidentified))
+        # A summary or one identified field does not prove that each
+        # invalid field is described. Surface gaps without grading them.
+        for form in state['forms']:
+            if form['fields'] > form['identified'] and (form['alert'] or form['identified']):
+                form['fields_for_review'] = form['fields'] - form['identified']
+        if any(f.get('fields_for_review') for f in state['forms']):
+            gaps.append('field_error_association')
         error_fields = sum(f['identified'] for f in state['forms'])
         suggested_fields = sum(f['suggested'] for f in state['forms'])
         if error_fields > 0 and suggested_fields == 0:
@@ -5639,10 +5662,10 @@ def _sample_clips(clipA, clip, c):
                 return {'worst_ratio': reported_ratio(ratios[0]),
                         'median_ratio': reported_ratio(ratios[len(ratios) // 2]),
                         'p95_ratio': reported_ratio(p95),
-                        'area_passes_aa_normal_text_4_5': round(
-                            100 * sum(1 for r in ratios if r >= 4.5) / len(ratios)),
-                        'area_passes_aa_min_3_0': round(
-                            100 * sum(1 for r in ratios if r >= 3.0) / len(ratios)),
+                        'area_passes_aa_normal_text_4_5': _area_percent(
+                            sum(1 for r in ratios if r >= 4.5), len(ratios)),
+                        'area_passes_aa_min_3_0': _area_percent(
+                            sum(1 for r in ratios if r >= 3.0), len(ratios)),
                         'sampled_pixels': len(ratios),
                         'method': 'glyph-diff'}
     except Exception:  # noqa: BLE001

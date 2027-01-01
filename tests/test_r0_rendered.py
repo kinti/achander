@@ -127,6 +127,13 @@ if isinstance(probe_browser, a11ydom._NoPoolBrowser):
 with open(os.path.join(TMP, 'blank.html'), 'w', encoding='utf-8') as _f:
     _f.write('<!doctype html><html lang="en"><head><title>b</title></head><body></body></html>')
 
+# Non-native alt cannot name a graphic. Preserve named and hidden controls.
+for report in both('image-role', '<div role="img"></div><span role="future img" alt="x"></span>'
+                   '<svg role="img" alt="x"></svg><div role="img" aria-label="Sales"></div>'
+                   '<span role="img" hidden></span><svg role="img"><title>Sales</title></svg>',
+                   '<style>div,span,svg{display:inline-block;width:60px;height:60px} [hidden]{display:none}</style>'):
+    assert count(report, 'img_no_alt') == 3, examples(report, 'img_no_alt')
+
 # ── 1. img_no_alt (alto, 1.1.1): las reglas del estático ─────────────────────
 # ANTES el renderizado exigía el atributo alt: 3 hallazgos contra 1 del estático
 st, rd = both('img', img('i1', 'aria-label="Equipo directivo"') + img('i2', 'title="Equipo"')

@@ -208,6 +208,14 @@ def disprove(url, report=None, timeout=30, lang='en', auth_state=None):
         'executed': True,
         'confirmed': sum(h.get('status') == 'confirmed' for h in current),
         'rejected': len(rejected),
+        # A missing signal may also mean a removed control. Do not equate
+        # the historical status with proof of a functioning replacement.
+        'retest_required': [
+            {'signal': row.get('signal'), 'criterion': row.get('criterion'),
+             'paths': list(_location_evidence(row)[0]),
+             'reason': 'signal_absent_or_moved', 'function_verified': False}
+            for row in rejected
+        ],
         'previous_findings': historical,
         'note': ('La puntuación y la cobertura corresponden a la nueva auditoría. '
                  'Se conservan los descartes y las coincidencias dudosas para su revisión.'

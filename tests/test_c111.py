@@ -323,7 +323,9 @@ st, rd = both('c111-svg-sin-nombre', '<p>' + svg('id="s3" role="img"') + '</p>')
 assert total(st, 'img_no_alt') == 1 and total(rd, 'img_no_alt') == 1, (st['findings'], rd['findings'])
 _h = finding(rd, 'img_no_alt')
 assert _h['severity'] == 'high' and _h['criterion'].startswith('1.1.1'), _h
-assert _h['examples'] == ['(role=img)'], _h['examples']
+# el ejemplo renderizado nombra elemento y rol (svg[role=img]) en vez del
+# comodín viejo (role=img): distinguir div/span/svg en el informe
+assert _h['examples'] == ['svg[role=img]'], _h['examples']
 
 # negativo: con nombre por cada vía, u oculto → ninguno de los dos pases
 _cuerpo = (svg('role="img" aria-label="Ventas por trimestre"')

@@ -162,6 +162,8 @@ def from_report(report, driver_version=None, standard=None, target=None):
             results.append({
                 'ruleId': rule_id,
                 'level': LEVEL.get(h.get('severity'), 'note'),
+                **({'kind': 'review', 'properties': {'requiresReview': True}}
+                   if h.get('requires_review') else {}),
                 'message': {'text': message},
                 'locations': [{'physicalLocation': _phys}],
             })

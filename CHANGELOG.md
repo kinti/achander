@@ -2,6 +2,38 @@
 
 ## main — pendiente
 
+## 5.93.23 — 2027-01-01
+
+- Rendered audits demand a name from every element with an EFFECTIVE img
+  role: `div[role=img]` and `span[role=img]` graphics (CSS-drawn charts,
+  icon fonts), SVG with fallback role lists resolved per ARIA, and native
+  images. Only `<img>` can supply `alt` (including the decorative empty
+  value); anything else names through `aria-label` or `aria-labelledby`.
+  Findings label element and role (`div[role=img]`) instead of a generic
+  placeholder. Instrumented 20-case battery, external contribution: 8/8
+  previously missed failures now caught, 0/12 false alarms, Chrome,
+  Firefox and Safari agreeing. This checks naming, never whether the
+  drawing is informative. Results CAN move in rendered audits; the
+  validation panel and published ACT figures stay byte-identical.
+
+- Static reports expose `role_authoring_review`, an advisory listing
+  abstract roles mixed with a concrete fallback (`role="img widget"`):
+  WAI-ARIA 1.2 forbids abstract roles in markup while ACT 674b10 accepts
+  the list, so the advisory reports the authoring problem without
+  touching the effective role, the score or ACT outcomes. Related
+  honesty fix: structure alone can no longer clear `video_autoplay`,
+  `video_captions`, `audio_no_transcript` or `alt_quality` observations.
+
+- `a11y_disprove` no longer accepts a vanished signal as a verified
+  repair: absent-or-moved findings return as `retest_required` with the
+  reason spelled out, `function_verified: false`. Form probing never
+  mutates a live field when the probe value would already be valid
+  (tel/min/pattern accept empty), and an error message is only
+  associated with a field when its wrapper isolates exactly one field.
+  The `img_no_alt` finding and its remediation were recomposed in es/en/
+  pt-BR around "unnamed image" with guidance per technique (alt,
+  aria-label, aria-labelledby, or dropping the image role).
+
 ## 5.93.22 — 2026-12-31
 
 - Referent-name completion, closing the debt 5.93.21 left open (external

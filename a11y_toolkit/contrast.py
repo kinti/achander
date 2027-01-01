@@ -490,6 +490,14 @@ def reported_ratio(value):
     return rounded
 
 
+def _area_percent(passed, total):
+    """Keep 0% and 100% exclusive to unanimous samples."""
+    value = round(100.0 * passed / total, 1)
+    if 0 < passed < total and value in (0.0, 100.0):
+        return 100.0 * passed / total
+    return value
+
+
 def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
     """Núcleo de muestreo compartido: bytes RGB + color de texto sRGB → métricas.
 
@@ -544,8 +552,8 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
         'worst_ratio': reported_ratio(ratios[0]),
         'median_ratio': reported_ratio(ratios[round(.50 * last)]),
         'p95_ratio': reported_ratio(ratios[round(.95 * last)]),
-        'area_passes_aa_normal_text_4_5': round(100.0 * passes45 / len(ratios), 1),
-        'area_passes_aa_min_3_0': round(100.0 * passes30 / len(ratios), 1),
+        'area_passes_aa_normal_text_4_5': _area_percent(passes45, len(ratios)),
+        'area_passes_aa_min_3_0': _area_percent(passes30, len(ratios)),
         'sampled_pixels': len(ratios),
     }
     if exclude_text:
@@ -560,7 +568,7 @@ def sample_rgb(w, h, rgb, text_color, sample=4, exclude_text=False):
             'x': x, 'y': y,
             'width': (w * (px_ + 1) + 2) // 3 - x,
             'height': (h * (py_ + 1) + 2) // 3 - y,
-            'pct_passes_aa': round(100.0 * cells[worst][0] / cells[worst][1], 1) if cells[worst][1] else None,
+            'pct_passes_aa': _area_percent(*cells[worst]) if cells[worst][1] else None,
         }
     return out
 

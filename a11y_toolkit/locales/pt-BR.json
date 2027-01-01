@@ -129,10 +129,10 @@
     "overlay_widgets_note": "Foi detectado um widget de sobreposição (overlay) de acessibilidade de terceiros (veja overlay_widgets). Overlays não tornam um site acessível — veja o Overlay Fact Sheet da comunidade (overlayfactsheet.com). Reportado como informação para diligência de contratação, não como constatação da WCAG.",
     "statement_note": "Nenhum link visível para uma declaração de acessibilidade. A Diretiva (UE) 2016/2102 (art. 7) e suas transposições nacionais exigem que ela esteja linkada; reportado como dado para revisão jurídica, não como falha da WCAG.",
     "img_no_alt": {
-      "one": "1 <img> sem atributo alt (nem alt=\"\").",
-      "other": "{n} <img> sem atributo alt (nem alt=\"\")."
+      "one": "1 imagem sem nome acessível.",
+      "other": "{n} imagens sem nome acessível."
     },
-    "img_no_alt_rem": "Adicione alt a todo <img>: texto descritivo quando a imagem transmite informação, alt=\"\" quando é decorativa. O mesmo vale para <input type=\"image\"> e <area>.",
+    "img_no_alt_rem": "Em imagens <img> informativas, use alt descritivo. Para role=\"img\", use aria-labelledby ou aria-label. Em gráficos decorativos, remova o papel de imagem e use alt=\"\" em <img>.",
     "canvas_no_accessible_layer": {
       "one": "1 <canvas> sem camada acessível estática (sem aria-label/labelledby/title/role e sem texto alternativo interno).",
       "other": "{n} <canvas> sem camada acessível estática (sem aria-label/labelledby/title/role e sem texto alternativo interno)."

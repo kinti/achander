@@ -30,7 +30,7 @@ f = audit_html('<img src="x.png">', lang='pt-BR')['findings'][0]
 check('criterio oficial pt-BR (W3C autorizada)',
       f['criterion'] == '1.1.1 Conteúdo Não Textual', f['criterion'])
 check('issue en portugués (pack existente consultado)',
-      'sem atributo alt' in f['issue'], f['issue'][:80])
+      'imagem sem nome acessível' in f['issue'] and 'Em imagens' in f['remediation'], f['issue'][:80])
 
 # 2. idioma desconocido: fallback INGLÉS documentado, no español
 g = audit_html('<img src="x.png">', lang='xx')['findings'][0]

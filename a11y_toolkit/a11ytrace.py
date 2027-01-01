@@ -777,7 +777,13 @@ def trace_diff(a, b, gate_dialog_state=False, lang='en'):
     expect = _expectation_gate(a, b, messages)
     if error is None and expect and expect.get('error'):
         error = expect['error']
-    ok = not (error or lost or reordered or gate['status'] == 'regression'
+    # A repeated focus target can survive elsewhere in the sequence.
+    # Compare matched scripted steps too, never unrelated navigation.
+    dropped = []
+    if not error and actions_a == actions_b:
+        dropped = [n for n, (action, old, new) in enumerate(zip(actions_a, fa, fb), 1)
+                   if action and old and not new]
+    ok = not (error or lost or reordered or dropped or gate['status'] == 'regression'
               or bool(expect and expect['regressions']))
     return {
         'ok': ok,
@@ -790,7 +796,8 @@ def trace_diff(a, b, gate_dialog_state=False, lang='en'):
                     'announcements': {'before': ann_a, 'after': ann_b,
                                       'collapsed': collapsed}},
         'focus': {'before': fa, 'after': fb, 'lost': lost, 'gained': gained,
-                  'first_divergence': first_divergence},
+                  'first_divergence': first_divergence,
+                  **({'dropped_at_steps': dropped} if dropped else {})},
         **({'dialog_gate': gate} if gate_dialog_state else {}),
         'note': messages['comparison_note'] + (' ' + messages['dialog_note'] if gate_dialog_state else '')
                 + (' ' + messages['expect_note'] if expect else ''),
